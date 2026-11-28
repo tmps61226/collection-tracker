@@ -988,7 +988,7 @@ function drawEd(){
     <div class="msg" id="msg"></div><div class="msg" id="gu"></div>
     <details class="adv" data-adv="gk" ${(!k||ADV.gk)?'open':''}><summary>金鑰設定</summary><div class="fr"><span>Gemini Key</span><input id="gk" type="password" placeholder="貼上免費金鑰" value="${esc(k)}"></div><button class="btn" id="tk">測試金鑰</button></details></div>
   <div class="cd"><h3>訂單明細圖片（點一下設為封面）</h3>
-    <div class="thumbs">${cur.imgs.map((m,i)=>`<div class="th ${i===cur.cover?'cv':''}" data-c="${i}"><img loading="lazy" decoding="async" ${IS(m.s,'t')}>${i===cur.cover?'<b>封面</b>':''}<i data-rm="${i}">×</i></div>`).join('')}</div>
+    <div class="thumbs">${cur.imgs.map((m,i)=>`<div class="th ${i===cur.cover?'cv':''}" data-c="${i}"><img loading="lazy" decoding="async" ${IS(m.s,'f')}>${i===cur.cover?'<b>封面</b>':''}<i data-rm="${i}">×</i></div>`).join('')}</div>
     <input type="file" id="imgf" accept="image/*" multiple hidden><div class="itools"><button class="btn" id="addimg">＋新增</button>${cover(cur)?(cur.imgs[cur.cover]&&cur.imgs[cur.cover].o?'<button class="btn" id="undo">還原</button><button class="btn" id="cclc">🧹清殘影</button>':'<button class="btn" id="bg">✂️去背</button>')+'<button class="btn" id="crc">✂裁切</button><button class="btn" id="pstc">📋貼上去背</button>':''}</div>
     <div class="msg" id="msg2"></div></div>
   <div class="cd">${seg('status',[['wish','想買'],['pre','預購中'],['have','已到貨'],['sold','已售出']])}
@@ -997,7 +997,7 @@ function drawEd(){
   <div class="cd"><h3>來源</h3>${sel('類型','src',srcOpts())}${storeRow()}${fr('連結','link','url','https://')}${fr('購買日期','buyDate','date')}<div class="fr"><span>發售年月</span><input data-f="rel" type="month" value="${esc((cur.rel||'').slice(0,7))}"></div></div>
   <div class="cd"><h3>品項</h3>
     ${cur.items.map((it,i)=>`<div class="it">
-      <div class="ir"><div class="ith" data-ip="${i}">${it.img?`<img loading="lazy" decoding="async" ${IS(it.img.s,'t')}>`:'📷'}</div><input data-i="${i}" data-k="name" placeholder="品名" value="${esc(it.name)}"><span class="ixb"><button class="x cp" data-cp="${i}">複製</button><button class="x" data-del="${i}">刪除</button></span></div> 
+      <div class="ir"><div class="ith" data-ip="${i}">${it.img?`<img loading="lazy" decoding="async" ${IS(it.img.s,'f')}>`:'📷'}</div><input data-i="${i}" data-k="name" placeholder="品名" value="${esc(it.name)}"><span class="ixb"><button class="x cp" data-cp="${i}">複製</button><button class="x" data-del="${i}">刪除</button></span></div> 
 ${it.img?`<div class="itools">${it.img.o?`<button class="btn" data-iun="${i}">還原</button><button class="btn" data-icl="${i}">🧹清殘影</button>`:`<button class="btn" data-ibg="${i}">✂️去背</button>`}<button class="btn" data-icr="${i}">✂裁切</button><button class="btn" data-ipst="${i}">📋貼上去背</button><button class="btn" data-irm="${i}">移除</button></div>`:''}
       ${cur.status==='pre'?`<label class="gotl"><input type="checkbox" data-got="${i}" ${it.got?'checked':''}> 這個品項已到貨</label>`:''}
       <input data-i="${i}" data-k="note" placeholder="這個品項的備註（選填）" value="${esc(it.note||'')}" style="width:100%;margin:2px 0 6px">
