@@ -390,7 +390,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（小數點後一位加 1、日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v472.12・11/29';
+const APPV='v472.13・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3210,7 +3210,7 @@ function flView(){const L=flPick(flList());
   if(flPg==='rec')return flRecs()||'<div class="empty">沒有結算紀錄</div>';
   if(flPg==='done'){const G=flGrp(flSort(L.filter(x=>x.done))),P=flGrp(L.filter(x=>!x.done));
     return [...G.keys()].sort((a,b)=>a.localeCompare(b,'zh-Hant')).map(f=>{const A=G.get(f),s=flSum(A),op=FOPEN.has('d:'+f),pn=P.has(f)?P.get(f).reduce((a,x)=>a+x.q,0):0;
-      const sub=['應收 '+NTf(s.due),pn?'另有 '+pn+' 件待處理':''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
+      const sub=['應收 '+NTf(s.due)].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
       return `<div class="ffc${op?' open':''}">${fhead('d:'+f,f,op,fpl('完成 '+s.n+' 件','g'),sub)}${op?A.map(flCard).join(''):''}</div>`}).join('')||'<div class="empty">還沒有已完成的商品<br><small>已到貨、已交貨、付款結清（或送禮）的商品會移到這裡</small></div>'}
   const T=L.filter(x=>!x.done),G=flGrp(T),F=FST[flF.st]||FST.all;
   const fs=[...G.keys()].filter(f=>G.get(f).some(F)).map(f=>[f,flSum(G.get(f))]).sort((a,b)=>(b[1].owe>0)-(a[1].owe>0)||(b[1].hand>0)-(a[1].hand>0)||(b[1].chk>0)-(a[1].chk>0)||a[0].localeCompare(b[0],'zh-Hant'));
