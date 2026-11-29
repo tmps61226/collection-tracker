@@ -3120,7 +3120,7 @@ function mergeCheck(ch,ev){if(new Set(ch.map(o=>o.cur||'TWD')).size>1)return {wh
   const A=finRows(ch),B=finRows([m]),z=x=>({R:x.R.map(r=>Object.assign({},r,{c:0})),T:x.T});const d=finDiff(z(A),z(B));if(d)return {why:d};
   const cc=[];for(let k=0;k<A.R.length;k++){const x=A.R[k],y=B.R[k];
     if(x.fr!==y.fr){const u=v=>+String(v).split('|')[1]||0,who='「'+String(x.n).slice(0,16)+'」是幫'+(x.fn||'朋友')+'買的，';return {why:who+(u(x.fr)!==u(y.fr)?'合併後朋友應收會從 NT$'+u(x.fr).toLocaleString()+' 變 NT$'+u(y.fr).toLocaleString()+'，朋友的帳會對不上':'合併後朋友付款的分配會改變，朋友的帳會對不上')}}
-    if(Math.abs(x.c-y.c)>0.5){if(Math.abs(y.c-x.c)>Math.max(x.c,1)*0.1)return {why:'「'+String(x.n).slice(0,16)+'」的單件成本會從 NT$'+Math.round(x.c).toLocaleString()+' 變 NT$'+Math.round(y.c).toLocaleString()+'（差超過一成），這幾筆換算台幣的匯率差太多，可能不是同一張收據，或有一筆匯率／刷卡金額填錯'};cc.push({n:x.n,a:x.c,b:y.c,q:x.q})}}
+    if(Math.round(x.c)!==Math.round(y.c)){if(Math.abs(y.c-x.c)>Math.max(x.c,1)*0.1)return {why:'「'+String(x.n).slice(0,16)+'」的單件成本會從 NT$'+Math.round(x.c).toLocaleString()+' 變 NT$'+Math.round(y.c).toLocaleString()+'（差超過一成），這幾筆換算台幣的匯率差太多，可能不是同一張收據，或有一筆匯率／刷卡金額填錯'};cc.push({n:x.n,a:x.c,b:y.c,q:x.q})}}
   return {m,cc}}
 const ccTxt=cc=>cc.slice(0,8).map(c=>'・'+String(c.n).slice(0,16)+'：NT$'+Math.round(c.a).toLocaleString()+' → '+Math.round(c.b).toLocaleString()).join('\n')+(cc.length>8?'\n…另外 '+(cc.length-8)+' 件':'');
 function buildMerge(ch,ev){const f=ch[0];if(new Set(ch.map(o=>o.cur||'TWD')).size>1)return null;
