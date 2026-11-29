@@ -2000,9 +2000,9 @@ async function zoomView(v,k){let u=v;try{if(isRef(v))u=await imgURL(v,'f')}catch
   const im=e.querySelector('img'),sc=e.querySelector('.zs');im.src=u;let w=100,w0=100;
   /* 以手指位置為中心放大，放大後那個位置還在手指下面 */
   const set=(x,cx,cy)=>{const r=sc.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}const px=cx-r.left,py=cy-r.top,fx=(sc.scrollLeft+px-im.offsetLeft)/(im.offsetWidth||1),fy=(sc.scrollTop+py-im.offsetTop)/(im.offsetHeight||1);
-    w=Math.max(100,Math.min(500,x));im.style.width=w+'%';sc.scrollLeft=im.offsetLeft+fx*im.offsetWidth-px;sc.scrollTop=im.offsetTop+fy*im.offsetHeight-py};
+    w=Math.max(100,Math.min(300,x));im.style.width=w+'%';sc.scrollLeft=im.offsetLeft+fx*im.offsetWidth-px;sc.scrollTop=im.offsetTop+fy*im.offsetHeight-py};
   e.querySelector('#zmx').onclick=()=>e.remove();
-  let lt=0;im.addEventListener('touchend',ev=>{const t=Date.now();if(t-lt<300){ev.preventDefault();const p=ev.changedTouches&&ev.changedTouches[0];set(w>100?100:250,p&&p.clientX,p&&p.clientY);lt=0;return}lt=t});im.addEventListener('dblclick',ev=>set(w>100?100:250,ev.clientX,ev.clientY));
+  let lt=0;im.addEventListener('touchend',ev=>{const t=Date.now();if(t-lt<300){ev.preventDefault();const p=ev.changedTouches&&ev.changedTouches[0];set(w>100?100:160,p&&p.clientX,p&&p.clientY);lt=0;return}lt=t});im.addEventListener('dblclick',ev=>set(w>100?100:160,ev.clientX,ev.clientY));
   let gx,gy;sc.addEventListener('gesturestart',ev=>{ev.preventDefault();w0=w;gx=ev.clientX;gy=ev.clientY});sc.addEventListener('gesturechange',ev=>{ev.preventDefault();set(w0*ev.scale,gx,gy)});sc.addEventListener('gestureend',ev=>ev.preventDefault())}
 const BOOTK='bootLeg';
 /* 已經順利開好之後才重新整理或關閉（例如切換儲存方式、確認用過舊版）→ 不算當機 */
