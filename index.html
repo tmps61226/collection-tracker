@@ -396,7 +396,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v478・11/29';
+const APPV='v479・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2994,13 +2994,13 @@ function drawDel(){
   const q=mgQ.trim().toLowerCase(),list=items.slice().reverse().filter(o=>(!q||(mgSum(o)+(o.seller||'')+o.items.map(i=>i.name).join(' ')).toLowerCase().includes(q))&&(!mgNoImg||!hasImg(o)));
   const ids=list.map(o=>o.id),all=ids.length&&ids.every(i=>mgSel.includes(i));
   $('mg').innerHTML=`<div class="mh"><button id="mgx">取消</button><b>批次刪除</b><span style="width:48px"></span></div>
-  <div style="padding:0 16px 150px"><input id="mgq" class="mgq" placeholder="搜尋品名／賣家" value="${esc(mgQ)}">
+  <div style="padding:0 16px 150px"><input id="mgq" class="mgq" enterkeyhint="search" placeholder="搜尋品名／賣家" value="${esc(mgQ)}">
   <div class="msg" style="margin:6px 0 10px">最近新增的在最上面。可以勾「只看沒有圖片」，再按「全選」。</div>
   <label class="mgv" style="display:flex;gap:8px;margin-bottom:8px"><input type="checkbox" id="mgni" ${mgNoImg?'checked':''}> 只看沒有圖片的</label>
   <button class="btn" id="mgall" style="margin-bottom:10px">${all?'取消全選':'全選目前清單（'+ids.length+' 筆）'}</button>
   ${list.map(o=>{const on=mgSel.includes(o.id);return `<label class="mgr${on?' on':''}"><input type="checkbox" data-mg="${o.id}" ${on?'checked':''}><span class="mgt"><b>${esc(mgSum(o))}</b><small>${esc(ST[o.status])} · ${esc(o.seller||o.src||'')} · ${units(o)} 件${hasImg(o)?'':' · 無圖'}</small></span><span class="mgp">${money(o,total(o))}</span></label>`}).join('')||'<div class="empty">沒有符合的訂單</div>'}</div>
   <div class="mgb"><div class="msg">${mgSel.length?'已選 '+mgSel.length+' 筆':'還沒選'}</div><button class="btn mgg" id="mgdel" style="color:#b05545" ${mgSel.length?'':'disabled'}>刪除所選的 ${mgSel.length} 筆</button></div>`;
-  const qi=$('mgq');if(qi&&mgQ){qi.focus();const l=qi.value.length;qi.setSelectionRange(l,l)}}
+  const qi=$('mgq');if(qi&&mgQ&&mgTyp){mgTyp=false;qi.focus();const l=qi.value.length;qi.setSelectionRange(l,l)}}
 
 /* ===== 找重複、確認後覆蓋 ===== */
 let dupG=[],dupKeep={},dupSkip={},dupAddImg=true;
@@ -3036,7 +3036,7 @@ function drawRc(){
 async function doRc(){if(!rcSel.length)return;
   const ok=[],no=[];for(const g of rcSel.map(i=>rcG[i])){const ids=new Set(g.map(o=>o.id)),ch=items.filter(o=>ids.has(o.id)),nm=title(g[0]).slice(0,14);if(ch.length<2){no.push(nm+'：只剩一筆');continue}const mc=mergeCheck(ch,false);if(!mc.m){no.push(nm+'：'+mc.why);continue}ok.push({ids,ch,cc:mc.cc})}
   if(!ok.length){alert('選的 '+rcSel.length+' 組都不能合併（合併會改變成本、付款或退稅）：\n'+no.slice(0,6).join('\n')+'\n\n資料沒有被動到。');return}
-  const rcc=[].concat(...ok.map(g=>g.cc));if(!confirm('可以合併：'+ok.length+' 組'+(rcc.length?'\n\n原本分開記的訂單各自換算台幣，合併後會用整張收據的換算比例重新分攤，有 '+rcc.length+' 件單件成本會差幾塊錢（總成本、付款、退稅、朋友的帳都不變）：\n'+ccTxt(rcc):'')+(no.length?'\n不能合併（會保持原樣）：'+no.length+' 組\n'+no.slice(0,6).join('\n'):'')+'\n\n要合併可以合併的 '+ok.length+' 組嗎？（合併前會先自動備份，可以復原）'))return;
+  const rcc=[].concat(...ok.map(g=>g.cc));if(!confirm('可以合併：'+ok.length+' 組'+(rcc.length?'\n\n原本分開記的訂單各自換算台幣，合併後會用整張收據的換算比例重新分攤，有 '+rcc.length+' 件金額會差幾塊錢（總成本、已付、退稅都不變'+(rcc.some(c=>c.fn)?'；幫朋友買的，朋友應收會跟著變，合併後可以到「朋友」頁自己調整':'')+'）：\n'+ccTxt(rcc):'')+(no.length?'\n不能合併（會保持原樣）：'+no.length+' 組\n'+no.slice(0,6).join('\n'):'')+'\n\n要合併可以合併的 '+ok.length+' 組嗎？（合併前會先自動備份，可以復原）'))return;
   const sid=await putPrev('op');if(!sid)return snapFail();let L=items.slice(),c=0;
   for(const g of ok){const ch=L.filter(o=>g.ids.has(o.id));const mc=mergeCheck(ch,false);if(!mc.m||ch.length!==g.ch.length){toast('⚠ 資料剛剛有變動，已取消（沒有改任何東西）',6000);return}const at=L.indexOf(ch[0]);L=L.filter(o=>!g.ids.has(o.id));L.splice(Math.min(at,L.length),0,mc.m);c++}
   items=L;render();if(!(await save({undo:sid})))return;
@@ -3053,11 +3053,11 @@ function drawDupM(){
   const q=mgQ.trim().toLowerCase(),L=[];
   items.slice().reverse().forEach(o=>o.items.forEach((it,i)=>{if(!q||[it.name,it.cat,o.seller,o.src,o.cat].join(' ').toLowerCase().includes(q))L.push([o,it,i])}));
   $('mg').innerHTML=`<div class="mh"><button id="mgx">取消</button><b>自己挑重複的商品</b><span style="width:48px"></span></div>
-  <div style="padding:0 16px 150px"><input id="mgq" class="mgq" placeholder="搜尋品名／賣家" value="${esc(mgQ)}">
+  <div style="padding:0 16px 150px"><input id="mgq" class="mgq" enterkeyhint="search" placeholder="搜尋品名／賣家" value="${esc(mgQ)}">
   <div class="msg" style="margin:6px 0 10px">每一行是一個商品。勾選「其實是同一件」的幾個（至少 2 個），再按下面的按鈕，選要保留哪一個。只會刪掉那一個商品，同一張訂單的其他商品不動。</div>
   ${L.map(([o,it,i])=>{const k=dmKey(o,i),on=dmSel.includes(k);return `<label class="mgr${on?' on':''}"><input type="checkbox" data-dm="${k}" ${on?'checked':''}>${dmRow(o,it,i)}</label>`}).join('')||'<div class="empty">沒有符合的商品</div>'}</div>
   <div class="mgb"><div class="msg">${dmSel.length?'已選 '+dmSel.length+' 個':'還沒選'}</div><button class="btn mgg" id="dupmgo" ${dmSel.length>1?'':'disabled'}>這 ${dmSel.length} 個是同一件，下一步</button></div>`;
-  const qi=$('mgq');if(qi&&mgQ){qi.focus();const l=qi.value.length;qi.setSelectionRange(l,l)}}
+  const qi=$('mgq');if(qi&&mgQ&&mgTyp){mgTyp=false;qi.focus();const l=qi.value.length;qi.setSelectionRange(l,l)}}
 const dmGet=k=>{const [id,i]=k.split('|'),o=items.find(x=>x.id===id);return o&&o.items[+i]?[o,o.items[+i],+i]:null};
 function drawDupI(){
   const g=dmG.map(dmGet).filter(Boolean);
@@ -3097,13 +3097,13 @@ function drawMg(){
   const list=items.filter(o=>!q||(mgSum(o)+(o.seller||'')+o.items.map(i=>i.name).join(' ')).toLowerCase().includes(q));
   const ch=mgSel.map(id=>items.find(o=>o.id===id)).filter(Boolean),un=ch.reduce((a,o)=>a+units(o),0),sh=ch.reduce((a,o)=>a+(+o.ship||0),0);
   $('mg').innerHTML=`<div class="mh"><button id="mgx">取消</button><b>合併訂單</b><span style="width:48px"></span></div>
-  <div style="padding:0 16px 150px"><input id="mgq" class="mgq" placeholder="搜尋品名／賣家" value="${esc(mgQ)}">
+  <div style="padding:0 16px 150px"><input id="mgq" class="mgq" enterkeyhint="search" placeholder="搜尋品名／賣家" value="${esc(mgQ)}">
   <div class="msg" style="margin:6px 0 10px">勾選要合併的訂單。需要「幣別」相同，且同為預購中、或同為已到貨／已售出，不符合的會變灰色。</div>
   ${list.map(o=>{const on=mgSel.includes(o.id),dis=!on&&!ok(o);return `<label class="mgr${on?' on':''}${dis?' dis':''}"><input type="checkbox" data-mg="${o.id}" ${on?'checked':''} ${dis?'disabled':''}><span class="mgt"><b>${esc(mgSum(o))}</b><small>${esc(ST[o.status])} · ${esc(o.seller||o.src||'')} · ${units(o)} 件</small></span><span class="mgp">${money(o,total(o))}</span></label>`}).join('')||'<div class="empty">沒有訂單</div>'}</div>
   <div class="mgb"><label class="mgv"><input type="checkbox" id="mgev" ${mgEven?'checked':''}> 每件平均分（不勾＝依各品項原價比例分，運費、手續費也照比例）</label>
   <div class="msg">${ch.length?`已選 ${ch.length} 筆，共 ${un} 件${sh?'，運費合計 '+money(ch[0],sh):''}`:'還沒選'}</div>
   <button class="btn mgg" id="mgo" ${ch.length<2?'disabled':''}>合併成一筆</button></div>`;
-  const qi=$('mgq');if(qi&&mgQ){qi.focus();const l=qi.value.length;qi.setSelectionRange(l,l)}
+  const qi=$('mgq');if(qi&&mgQ&&mgTyp){mgTyp=false;qi.focus();const l=qi.value.length;qi.setSelectionRange(l,l)}
 }
 /* 合併：先在副本上算出結果（不動現有資料），快照成功、存檔成功才算數；不同幣別不合併；保留每筆來源明細 m.mf */
 const MFK=['id','src','seller','buyDate','recvDate','soldDate','eta','status','pay','deposit','twPaid','ship','cur','rate','pm','fee','feeAmt','feeLater','taxf','fpaid','fpd','link'];
@@ -3115,15 +3115,16 @@ function finDiff(a,b){if(a.R.length!==b.R.length)return '品項數不同';const 
   const T={cost:'總成本',paid:'已付金額',bal:'待付金額',rev:'賣出回血',tx:'退稅總額'};for(const f of Object.keys(T))if(Math.abs(a.T[f]-b.T[f])>1)return T[f]+'會改變（NT$'+Math.round(a.T[f])+' → NT$'+Math.round(b.T[f])+'）';return ''}
 /* 回傳 {m} 或 {why}；任何財務數字會變就不合併 */
 /* 同一張收據：原本各筆各自換算台幣，合併後用整張的換算比例重新分攤。
-   只有「自己的品項單件成本」差幾塊錢（一成以內）時可以合併（總成本、退稅、付款都不變，會先列出來讓使用者確認）；
-   幫朋友買的品項只要朋友應收／付款結果會變就不合併，朋友的帳不動 */
+   單件成本差一成以內可以合併，會先逐件列出來讓使用者確認（總成本、退稅、已付不變）；
+   幫朋友買的品項朋友應收會跟著變，也一併列出，使用者確認後自己到朋友分頁調整；差超過一成不合併 */
 function mergeCheck(ch,ev){if(new Set(ch.map(o=>o.cur||'TWD')).size>1)return {why:'幣別不同'};const m=buildMerge(ch,ev);if(!m)return {why:'無法合併'};
   const A=finRows(ch),B=finRows([m]),z=x=>({R:x.R.map(r=>Object.assign({},r,{c:0})),T:x.T});const d=finDiff(z(A),z(B));if(d)return {why:d};
   const cc=[];for(let k=0;k<A.R.length;k++){const x=A.R[k],y=B.R[k];
-    if(x.fr!==y.fr){const u=v=>+String(v).split('|')[1]||0,who='「'+String(x.n).slice(0,16)+'」是幫'+(x.fn||'朋友')+'買的，';return {why:who+(u(x.fr)!==u(y.fr)?'合併後朋友應收會從 NT$'+u(x.fr).toLocaleString()+' 變 NT$'+u(y.fr).toLocaleString()+'，朋友的帳會對不上':'合併後朋友付款的分配會改變，朋友的帳會對不上')}}
-    if(Math.round(x.c)!==Math.round(y.c)){if(Math.abs(y.c-x.c)>Math.max(x.c,1)*0.1)return {why:'「'+String(x.n).slice(0,16)+'」的單件成本會從 NT$'+Math.round(x.c).toLocaleString()+' 變 NT$'+Math.round(y.c).toLocaleString()+'（差超過一成），這幾筆換算台幣的匯率差太多，可能不是同一張收據，或有一筆匯率／刷卡金額填錯'};cc.push({n:x.n,a:x.c,b:y.c,q:x.q})}}
+    const u=v=>+String(v).split('|')[1]||0;const frc=x.fr!==y.fr;
+    if(Math.round(x.c)!==Math.round(y.c)){if(Math.abs(y.c-x.c)>Math.max(x.c,1)*0.1)return {why:'「'+String(x.n).slice(0,16)+'」的單件成本會從 NT$'+Math.round(x.c).toLocaleString()+' 變 NT$'+Math.round(y.c).toLocaleString()+'（差超過一成），這幾筆換算台幣的匯率差太多，可能不是同一張收據，或有一筆匯率／刷卡金額填錯'};cc.push({n:x.n,a:x.c,b:y.c,q:x.q,fn:frc?(x.fn||'朋友'):'',fa:u(x.fr),fb:u(y.fr)})}
+    else if(frc)cc.push({n:x.n,a:x.c,b:y.c,q:x.q,fn:x.fn||'朋友',fa:u(x.fr),fb:u(y.fr)})}
   return {m,cc}}
-const ccTxt=cc=>cc.slice(0,8).map(c=>'・'+String(c.n).slice(0,16)+'：NT$'+Math.round(c.a).toLocaleString()+' → '+Math.round(c.b).toLocaleString()).join('\n')+(cc.length>8?'\n…另外 '+(cc.length-8)+' 件':'');
+const ccTxt=cc=>cc.slice(0,8).map(c=>'・'+String(c.n).slice(0,16)+(c.fn?'（幫'+c.fn+'買）':'')+'：'+(c.fn&&c.fa!==c.fb?'朋友應收 NT$'+c.fa.toLocaleString()+' → '+c.fb.toLocaleString():c.fn&&Math.round(c.a)===Math.round(c.b)?'朋友付款的分配會改變':'NT$'+Math.round(c.a).toLocaleString()+' → '+Math.round(c.b).toLocaleString())).join('\n')+(cc.length>8?'\n…另外 '+(cc.length-8)+' 件':'');
 function buildMerge(ch,ev){const f=ch[0];if(new Set(ch.map(o=>o.cur||'TWD')).size>1)return null;
   const m=JSON.parse(JSON.stringify(f));m.id='o'+Date.now();
   m.items=[];ch.forEach(o=>JSON.parse(JSON.stringify(o.items)).forEach(i=>{if(i.p0!==undefined){i.price=i.p0;delete i.p0}m.items.push(i)}));
@@ -3151,15 +3152,19 @@ async function doMerge(){
     const lst=ch.map(o=>'・'+title(o).slice(0,18)+'（'+o.items.length+' 項，NT$'+Math.round(tw(o,total(o))).toLocaleString()+'）').join('\n');
     if(!confirm('把這 '+ch.length+' 筆合併成一筆：\n'+lst+'\n\n合併後共 '+ch.reduce((a,o)=>a+o.items.length,0)+' 個品項，總額 NT$'+Math.round(ch.reduce((a,o)=>a+tw(o,total(o)),0)).toLocaleString()+'（運費加總，不會重複算）'+(warn.length?'\n\n'+warn.join('\n')+'\n（以上以第一筆為準，原本每筆的來源、日期、付款會保留在合併明細裡）':'')+(bds.length>1?'\n購買日用最早的 '+bds[0]:'')+'\n\n合併後可以按「復原」'))return}
   const ev=!!($('mgev')&&$('mgev').checked);
-  const mc=mergeCheck(ch,ev);if(!mc.m){alert('不能合併：'+mc.why+'。\n合併會改變原本的成本、退稅或付款紀錄，所以已取消（資料沒有被動到）。\n如果只是想放在一起看，可以用同一個名字或分類。');return}if(mc.cc.length&&!confirm('這幾筆原本是分開記的，每筆各自用自己的刷卡金額／匯率換成台幣。\n合併成同一張收據後，會用整張收據的換算比例重新分攤，所以有 '+mc.cc.length+' 件的單件成本會差幾塊錢：\n\n'+ccTxt(mc.cc)+'\n\n總成本不變（NT$'+Math.round(ch.reduce((a,o)=>a+tw(o,total(o)),0)).toLocaleString()+'），付款、退稅、朋友的帳都不會變。\n要合併嗎？（可以按「復原」）'))return;const m=mc.m;const sid=await putPrev('op');if(!sid)return snapFail();const old=items,at=old.indexOf(f),L=old.filter(o=>!mgSel.includes(o.id));L.splice(Math.min(at,L.length),0,m);
+  const mc=mergeCheck(ch,ev);if(!mc.m){alert('不能合併：'+mc.why+'。\n合併會改變原本的成本、退稅或付款紀錄，所以已取消（資料沒有被動到）。\n如果只是想放在一起看，可以用同一個名字或分類。');return}if(mc.cc.length&&!confirm('這幾筆原本是分開記的，每筆各自用自己的刷卡金額／匯率換成台幣。\n合併成同一張收據後，會用整張收據的換算比例重新分攤，所以有 '+mc.cc.length+' 件的金額會差幾塊錢：\n\n'+ccTxt(mc.cc)+'\n\n總成本不變（NT$'+Math.round(ch.reduce((a,o)=>a+tw(o,total(o)),0)).toLocaleString()+'），已付金額、退稅都不會變。'+(mc.cc.some(c=>c.fn)?'\n幫朋友買的品項，朋友應收會跟著變，合併後可以到「朋友」頁自己調整。':'')+'\n要合併嗎？（可以按「復原」）'))return;const m=mc.m;const sid=await putPrev('op');if(!sid)return snapFail();const old=items,at=old.indexOf(f),L=old.filter(o=>!mgSel.includes(o.id));L.splice(Math.min(at,L.length),0,m);
   items=L;render();if(!(await save({undo:sid})))return;
   $('mg').classList.remove('show');toast('✓ 已合併成一筆（'+m.items.length+' 個品項）',3500)}
 $('mg').addEventListener('click',e=>{const t=e.target;if(mgMode==='dup'){const dr=t.closest('[data-dk]'),ds=t.closest('[data-ds]');if(dr){const [i,id]=dr.dataset.dk.split('|');dupKeep[i]=id;drawMg();return}if(ds){dupSkip[ds.dataset.ds]=true;dupNoAdd(dupG[+ds.dataset.ds]);drawMg();return}}if(mgMode==='bag'){if(t.id==='bggo'){doBag();return}}if(mgMode==='rcpt'){if(t.id==='rcgo'){doRc();return}}if(t.id==='dupm'){mgMode='dupm';dmSel=[];mgQ='';drawMg();return}if(t.id==='dupmgo'){if(dmSel.length<2)return;dmG=dmSel.slice();dmKeep=dmG[0];mgMode='dupi';drawMg();return}if(mgMode==='dupi'){const dr=t.closest('[data-di]');if(dr){dmKeep=dr.dataset.di;drawMg();return}if(t.id==='dupigo'){doDupI();return}}if(t.id==='mgx'){$('mg').classList.remove('show')}else if(t.id==='mgo')doMerge();else if(t.id==='mgdel')doDel();else if(t.id==='dupgo')doDup();else if(t.id==='mgall'){const q=mgQ.trim().toLowerCase(),ids=items.filter(o=>(!q||(mgSum(o)+(o.seller||'')+o.items.map(i=>i.name).join(' ')).toLowerCase().includes(q))&&(!mgNoImg||!hasImg(o))).map(o=>o.id);const all=ids.length&&ids.every(i=>mgSel.includes(i));mgSel=all?mgSel.filter(i=>!ids.includes(i)):[...new Set([...mgSel,...ids])];drawMg()}});
 $('mg').addEventListener('change',e=>{const t=e.target;if(t.dataset.rc!==undefined){const i=+t.dataset.rc;const k=rcSel.indexOf(i);k>=0?rcSel.splice(k,1):rcSel.push(i);drawMg();return}if(t.dataset.bg){const i=bgSel.indexOf(t.dataset.bg);i>=0?bgSel.splice(i,1):bgSel.push(t.dataset.bg);drawMg();return}if(t.dataset.dm){const i=dmSel.indexOf(t.dataset.dm);i>=0?dmSel.splice(i,1):dmSel.push(t.dataset.dm);drawMg()}else if(t.dataset.mg){const i=mgSel.indexOf(t.dataset.mg);i>=0?mgSel.splice(i,1):mgSel.push(t.dataset.mg);drawMg()}else if(t.id==='mgev')mgEven=t.checked;else if(t.id==='mgni'){mgNoImg=t.checked;drawMg()}else if(t.id==='dupimg')dupAddImg=t.checked});
-$('mg').addEventListener('input',e=>{if(e.target.id==='mgq'){mgQ=e.target.value;if(e.isComposing||mgComp)return;drawMg()}});
+/* 搜尋框：只有打字時重畫才把游標放回去；勾選、捲動、按「搜尋」都收起鍵盤，不擋清單 */
+let mgTyp=false;
+$('mg').addEventListener('touchstart',e=>{const q=$('mgq');if(q&&document.activeElement===q&&e.target!==q)q.blur()},{passive:true});
+$('mg').addEventListener('keydown',e=>{if(e.target.id==='mgq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}});
+$('mg').addEventListener('input',e=>{if(e.target.id==='mgq'){mgQ=e.target.value;mgTyp=true;if(e.isComposing||mgComp)return;drawMg()}});
 let mgComp=false;
 $('mg').addEventListener('compositionstart',e=>{if(e.target.id==='mgq')mgComp=true});
-$('mg').addEventListener('compositionend',e=>{if(e.target.id==='mgq'){mgComp=false;mgQ=e.target.value;setTimeout(drawMg,0)}});
+$('mg').addEventListener('compositionend',e=>{if(e.target.id==='mgq'){mgComp=false;mgQ=e.target.value;mgTyp=true;setTimeout(drawMg,0)}});
 
 /* ===== 朋友的商品清單 ===== */
 window.flRet=false;window.arRet=null;
@@ -3408,7 +3413,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v478 0e27612';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v479 634e718';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
@@ -3463,7 +3468,7 @@ function open_(){let e=document.getElementById('tpan');if(e){e.remove();return}e
        O({},[{name:'沒記錄付款的杯子',price:300,fn:'假朋友・寶',giv:'2026-11-05'}])];
       items=items.filter(o=>!/^fr\d+_\d+$/.test(o.id));L.forEach(o=>items.unshift(o));S.fledger=Object.assign({},S.fledger||{},{'假朋友・雯':{sum:{due:409,paid:320},entries:[{d:'2026-10-27',due:120,paid:120},{d:'2026-10-27',due:100,paid:100},{d:'2026-11-20',due:189,paid:100}]},'假朋友・巧':{sum:{due:200,paid:120},entries:[{d:'2026-11-02',due:200,paid:120}]}});
       const ok=await save();render();tadd('建立朋友代買假資料：'+(ok?'完成':'失敗'));ui(ok?'完成，按下面的「朋友」看':'失敗');return}
-    if(a==='mgk'){const mk=(k,its,tp)=>({id:'mg'+k+'_'+Date.now(),status:'have',cur:'JPY',src:'實體店',seller:'假店・測試',buyDate:'2026-10-19',recvDate:'2026-10-19',pay:'paid',pm:'card',twPaid:tp,cat:S.cats[0]||'',items:its.map(([n,pr])=>({name:n,price:pr,qty:1,proxy:'0'}))});
+    if(a==='mgk'){const mk=(k,its,tp)=>({id:'mg'+k+'_'+Date.now(),status:'have',cur:'JPY',src:'實體店',seller:'假店・測試',buyDate:'2026-10-19',recvDate:'2026-10-19',pay:'paid',pm:'card',twPaid:tp,cat:S.cats[0]||'',items:its.map(([n,pr])=>Object.assign({name:n,price:pr,qty:1,proxy:'0'},n==='假・小髮夾'?{proxy:'1',fn:'假朋友・鳳',fpd:'1',fpa:139,giv:'2026-10-20'}:{}))});
       items=items.filter(o=>!/^mg\d+_\d+$/.test(o.id));[mk(1,[['假・毛絨髮夾',1580],['假・吊飾',990]],552),mk(2,[['假・紅色吊飾',900]],195),mk(3,[['假・小髮夾',650]],139),mk(4,[['假・鑰匙扣',450],['假・橡皮擦',300]],163)].reverse().forEach(o=>items.unshift(o));
       const ok=await save();render();tadd('建立合併假訂單：'+(ok?'完成':'失敗'));ui(ok?'完成：到「設定」→「🔗 合併現有訂單」，勾選 4 筆「假・」訂單後合併':'失敗');return}
     if(a==='zmk'){const mkR=(n)=>{const c=document.createElement('canvas');c.width=1170;c.height=2532;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1170,2532);x.fillStyle='#ee4d2d';x.fillRect(0,0,1170,180);x.fillStyle='#fff';x.font='bold 56px system-ui';x.fillText('假訂單明細 #'+n+'（測試用）',40,115);x.fillStyle='#333';x.font='34px system-ui';let y=260;for(let k=0;k<26;k++){x.fillText('測試商品 '+n+'-'+(k+1)+'　規格：款式 '+'ABCDEFG'[k%7]+'　x'+(1+k%3),40,y);x.fillStyle='#ee4d2d';x.fillText('NT$'+(120+k*37),900,y);x.fillStyle='#999';x.font='24px system-ui';x.fillText('訂單編號 TEST'+n+'0'+k+'　小字：這行字要放大才看得清楚',40,y+36);x.fillStyle='#333';x.font='34px system-ui';y+=88}return c.toDataURL('image/jpeg',.9)};
