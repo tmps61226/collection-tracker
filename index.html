@@ -393,7 +393,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v473・11/29';
+const APPV='v474・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3212,11 +3212,31 @@ const fhead=(key,f,op,pills,sub,below)=>`<div class="ffh" data-fx="${esc(key)}">
 /* 朋友排序：最近一次交易（這位朋友任何商品的購買日、結算日）新的在上面；同一天再照名字 */
 let FLAST=new Map();const flLastInit=L=>{const M=new Map(),up=(f,d)=>{if(!d)return;const k=fnorm(f)||String(f);if(!M.has(k)||d>M.get(k))M.set(k,String(d))};L.forEach(x=>up(x.fr,x.o.buyDate||x.o.recvDate||x.o.eta||''));Object.entries(S.fledger||{}).forEach(([f,L])=>(L&&L.entries||[]).forEach(e=>up(f,e&&e.d)));FLAST=M};
 const flLast=f=>FLAST.get(fnorm(f)||String(f))||'',flByDate=(a,b)=>flLast(b).localeCompare(flLast(a))||a.localeCompare(b,'zh-Hant');
-/* 結算明細對應的商品：舊資料沒有記哪幾件，用「交貨日＝結算日」對照（畫面上註明是對照出來的） */
-function flEntItems(f,e,ei){const k='e:'+f+'|'+ei;if(!FOPEN.has(k))return '';const nf=fnorm(f),A=flList().filter(x=>(fnorm(x.fr)===nf||x.fr===f)&&e.d&&x.it.giv===e.d);
-  if(!A.length)return `<div class="fei"><small>這次結算沒有記錄是哪幾件商品，也找不到 ${esc(fmt(e.d)||e.d||'')} 交貨的商品</small></div>`;
-  const t=A.reduce((a,x)=>a+(x.p.k==='gift'?0:x.nt),0),g=A.reduce((a,x)=>a+(x.p.k==='gift'?x.nt:0),0);
-  return `<div class="fei"><small>${esc(fmt(e.d)||e.d)} 交貨的商品（依交貨日對照）・要付 ${NTf(t)}${g?' ・ 送禮 '+NTf(g):''}</small>${A.map(x=>{const im=(x.it.img&&x.it.img.s)||cover(x.o)||'';return `<div class="feir" data-fo="${x.o.id}|${x.ix}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${NTf(x.nt)} ・ ${x.p.k==='gift'?'🎁 送禮':fpLab(x.p)}</small></div></div>`}).join('')}</div>`}
+/* 結算明細自動對照商品（只用來顯示，不寫回資料）：
+   1. 用「朋友實付」湊：這位朋友有填實付金額的商品，加起來剛好等於這次的實收
+   2. 湊不到就用「應收」湊：商品金額（含送禮）加起來剛好等於這次的應收
+   3. 都湊不到才用「交貨日＝結算日」
+   每件商品只會對到一次；實收大的那次先對，同樣條件下先挑日期最接近的商品 */
+function flSub(C,val,target){if(!(target>0)||target>1e6)return null;const T=Math.round(target),par=new Int32Array(T+1).fill(-2),pre=new Int32Array(T+1);par[0]=-1;
+  C.forEach((c,ci)=>{const v=Math.round(val(c));if(!(v>0)||v>T)return;for(let s=T;s>=v;s--)if(par[s]===-2&&par[s-v]!==-2){par[s]=ci;pre[s]=s-v}});
+  if(par[T]===-2)return null;const out=[];let s=T;while(s>0){out.push(C[par[s]]);s=pre[s]}return out}
+const FLM=new Map();
+function flMatch(f){const L=(S.fledger||{})[f];if(!L||!(L.entries||[]).length)return new Map();const nf=fnorm(f),all=flList().filter(x=>fnorm(x.fr)===nf||x.fr===f);
+  const sig=JSON.stringify(L.entries)+'|'+all.map(x=>x.o.id+x.ix+':'+x.nt+':'+x.p.pa+':'+x.p.k+':'+(x.it.giv||'')).join(',');const hit=FLM.get(f);if(hit&&hit.sig===sig)return hit.M;
+  const has=v=>v!=null&&v!==''&&isFinite(+v),used=new Set(),M=new Map(),dd=(a,b)=>Math.abs((Date.parse(a||'')||0)-(Date.parse(b||'')||0));
+  const order=L.entries.map((e,i)=>[e,i]).filter(([e])=>has(e.due)||has(e.paid)).sort((a,b)=>(+b[0].paid||0)-(+a[0].paid||0)||(+b[0].due||0)-(+a[0].due||0));
+  order.forEach(([e,i])=>{const near=A=>A.slice().sort((a,b)=>dd(a.it.giv||a.o.recvDate||a.o.buyDate,e.d)-dd(b.it.giv||b.o.recvDate||b.o.buyDate,e.d));
+    const free=all.filter(x=>!used.has(x));let r=null,how='';
+    if(+e.paid>0){r=flSub(near(free.filter(x=>x.p.k!=='gift'&&x.p.pa!=null&&x.p.src==='it')),x=>x.p.pa,+e.paid);if(r)how='pay'}
+    if(!r&&+e.due>0){r=flSub(near(free),x=>x.nt,+e.due);if(r)how='due'}
+    if(!r&&e.d){r=free.filter(x=>x.it.giv===e.d);if(r.length)how='giv';else r=null}
+    if(r){r.forEach(x=>used.add(x));M.set(i,{A:r,how})}});
+  FLM.set(f,{sig,M});return M}
+function flEntItems(f,e,ei){const k='e:'+f+'|'+ei;if(!FOPEN.has(k))return '';const m=flMatch(f).get(ei);
+  if(!m)return `<div class="fei"><small>對不到商品：這次結算沒有記錄是哪幾件，朋友實付、應收的金額也湊不出來</small></div>`;
+  const A=m.A,t=A.reduce((a,x)=>a+(x.p.k==='gift'?0:x.nt),0),pd=A.reduce((a,x)=>a+(x.p.pa||0),0),g=A.reduce((a,x)=>a+(x.p.k==='gift'?x.nt:0),0);
+  const why=m.how==='pay'?'朋友實付加起來 '+NTf(pd)+'，等於這次實收':m.how==='due'?'商品金額加起來 '+NTf(t+g)+'，等於這次應收':'依交貨日對照';
+  return `<div class="fei"><small>自動對照的商品（${why}）${g?' ・ 其中送禮 '+NTf(g):''}</small>${A.map(x=>{const im=(x.it.img&&x.it.img.s)||cover(x.o)||'';return `<div class="feir" data-fo="${x.o.id}|${x.ix}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${NTf(x.nt)}${x.p.pa!=null&&x.p.k!=='gift'?' ・ 朋友實付 '+NTf(x.p.pa):''} ・ ${x.p.k==='gift'?'🎁 送禮':fpLab(x.p)}</small></div></div>`}).join('')}</div>`}
 function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort(flByDate)
   .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),ne=(L.entries||[]).length,op=FOPEN.has('r:'+f);
    const DIFF=/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收|多付|少付)\s*(NT\$)?\s*\d[\d,]*)\s*$/;
