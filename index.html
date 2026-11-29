@@ -391,7 +391,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（小數點後一位加 1、日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v472.11・11/29';
+const APPV='v472.12・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3156,15 +3156,15 @@ function fpaOrd(o){const fp=+o.fpaid||0;if(!(fp>0))return null;const F=o.items.f
    gift 送禮（不用付、仍要交貨）｜paid 已付清｜over 已付清但多收｜part 部分付款｜unpaid 未付款｜chk 付款待核對（狀態和實付矛盾）｜unk 付款待確認（沒有狀態、沒有實付）
    rec＝有記錄的實收；asm＝標成已付款但沒填金額（推定，不算進實收）；owe＝還沒收；over＝多收 */
 function fpay(o,it,nt,om){const st=fpdOf(o,it);if(nt==null)nt=Math.round(unitCost(o,it)*(+it.qty||1));
-  const R=(k,x)=>Object.assign({k,st,nt,pa,src,due:nt,rec:0,asm:0,owe:0,over:0},x);let pa=fpaRaw(it),src='it';
+  const R=(k,x)=>Object.assign({k,st,nt,pa,src,due:nt,rec:0,asm:0,owe:0,over:0,self:0},x);let pa=fpaRaw(it),src='it';
   if(st==='g')return R('gift',{due:0});
   if(pa==null){const M=om!==undefined?om:fpaOrd(o);if(M&&M.has(it)){pa=Math.round(M.get(it));src='o'}}
   if(pa!=null){if(pa>=nt&&(pa>0||nt<=0)){if(st==='0')return R('chk',{rec:pa});return R(pa>nt?'over':'paid',{rec:pa,over:pa-nt})}
-    if(pa>0)return R('part',{rec:pa,owe:nt-pa});
+    if(pa>0)return st==='1'?R('paid',{rec:pa,self:nt-pa}):R('part',{rec:pa,owe:nt-pa}); /* 標成已付款但實付少一點：使用者確認是結算後自己吸收的差額，算已付清 */
     return st==='1'?R('chk'):R('unpaid',{owe:nt})}
   if(nt<=0)return R('paid');if(st==='1')return R('paid',{asm:nt});if(st==='0')return R('unpaid',{owe:nt});return R('unk')}
 const fpOk=p=>p.k==='gift'||p.k==='paid'||p.k==='over';
-const fpLab=p=>p.k==='gift'?'🎁 送禮':p.k==='paid'?(p.asm?'已付款（沒填金額）':'已付清'):p.k==='over'?'已付清（多收 NT$'+Math.round(p.over).toLocaleString()+'）':p.k==='part'?'部分付款（還差 NT$'+Math.round(p.owe).toLocaleString()+'）':p.k==='unpaid'?'未付款':p.k==='chk'?(p.st==='0'?'付款待核對：標成未付款，但朋友實付 NT$'+Math.round(p.pa).toLocaleString():'付款待核對：標成已付款，但朋友實付 NT$0'):'付款待確認（沒有付款狀態，也沒填朋友實付）';
+const fpLab=p=>p.k==='gift'?'🎁 送禮':p.k==='paid'?'已付清':p.k==='over'?'已付清（多收 NT$'+Math.round(p.over).toLocaleString()+'）':p.k==='part'?'部分付款（還差 NT$'+Math.round(p.owe).toLocaleString()+'）':p.k==='unpaid'?'未付款':p.k==='chk'?(p.st==='0'?'付款待核對：標成未付款，但朋友實付 NT$'+Math.round(p.pa).toLocaleString():'付款待核對：標成已付款，但朋友實付 NT$0'):'付款待確認（沒有付款狀態，也沒填朋友實付）';
 const flSt=(o,it)=>!got(o,it)?'pre':(!fpOk(fpay(o,it))?'unpaid':(it.giv?'given':'tohand'));
 /* 朋友帳目：應收（不含送禮）、有紀錄的實收、推定已付、未收、多收、已到貨待交、還沒到貨、待確認／待核對（件數） */
 function frLedger(A){const L={due:0,rec:0,assumed:0,unk:0,un:0,over:0,hold:0,pre:0,chk:0};A.forEach(x=>{const p=x.p||fpay(x.o,x.it,x.nt),q=+x.it.qty||1;
@@ -3199,20 +3199,19 @@ const fav=f=>{const c=[...String(f||'?')][0]||'?';let h=0;for(const ch of String
 const fpl=(t,c)=>`<i class="fpl ${c}">${t}</i>`;
 /* below＝標籤放在名字下面（待處理）；其他＝標籤放在名字右邊（已完成、結算紀錄） */
 const fhead=(key,f,op,pills,sub,below)=>`<div class="ffh" data-fx="${esc(key)}">${fav(f)}<div class="ffn">${below?`<b class="ffnm">${esc(f)}</b>${pills?`<div class="fpls dn">${pills}</div>`:''}`:`<div class="ffr"><b class="ffnm">${esc(f)}</b><div class="fpls">${pills}</div></div>`}${sub?`<small class="fsub">${sub}</small>`:''}</div><i class="fchv${op?' up':''}">›</i></div>`;
-function flRecs(){const D=S.fledger||{},q=fnorm(flQ),all=flList();return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort((a,b)=>a.localeCompare(b,'zh-Hant'))
-  .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),G=all.filter(x=>fnorm(x.fr)===fnorm(f)&&x.p.k==='gift').reduce((t,x)=>t+x.nt,0);
-   let hd=L.head||'',n=null;if(has(sm.due)&&has(sm.paid)){n=Math.round(sm.due-sm.paid-(G>0?G:0));if(G>0)hd=(n>0?'少收 '+NTf(n):n<0?'多收 '+NTf(-n):'已結清')+'（送禮扣 '+NTf(G)+'）'}
-   const E=(L.entries||[]).map(e=>{const d=has(e.due)&&has(e.paid)?Math.round(e.paid-e.due):null;return `<div class="fre"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!(d!=null&&/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收)\s*(NT\$)?\s*\d[\d,]*)\s*$/.test(e.txt))?`<small>${esc(e.txt)}</small>`:''}</div>${d==null?'':d===0?fpl('剛好','g'):d>0?fpl('多收 '+NTf(d),'r'):fpl('少收 '+NTf(-d),'y')}</div>`}).join('');
-   const op=FOPEN.has('r:'+f),ne=(L.entries||[]).length;
-   /* 原本記錄的說明（head）優先；有送禮時用「應收−實收−送禮」算；都沒有才用應收和實收的差 */
-   const ht=hd?hd.replace(/（.*$/,''):'',pill=ht?fpl(esc(ht),/^多收/.test(ht)?'r':/^少收/.test(ht)?'y':/結清|剛好/.test(ht)?'g':'b'):n==null?'':n===0?fpl('已結清','g'):n<0?fpl('多收 '+NTf(-n),'r'):fpl('少收 '+NTf(n),'y');
-   const sub=[has(sm.due)?'應收 '+NTf(sm.due):'',has(sm.paid)?'實收 '+NTf(sm.paid):'',G>0&&n!=null?'送禮扣 '+NTf(G):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
-   return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op,pill,sub)}${op?E:''}</div>`}).join('')}
+/* 結算紀錄：照原本記錄的應收、實收列出，不再自己算多收／少收（送禮沒有記在每次結算裡，算出來的差額會不對；使用者確認結算完就是完成） */
+function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort((a,b)=>a.localeCompare(b,'zh-Hant'))
+  .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),ne=(L.entries||[]).length,op=FOPEN.has('r:'+f);
+   const DIFF=/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收|多付|少付)\s*(NT\$)?\s*\d[\d,]*)\s*$/;
+   const E=(L.entries||[]).map(e=>`<div class="fre"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div></div>`).join('');
+   const hasSum=has(sm.due)||has(sm.paid)||ne,ht=(L.head||'').replace(/（.*$/,''),pill=hasSum?fpl('已結算','g'):ht?fpl(esc(ht),'b'):'';
+   const sub=[has(sm.due)?'應收 '+NTf(sm.due):'',has(sm.paid)?'實收 '+NTf(sm.paid):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
+   return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op&&ne,pill,sub)}${op?E:''}</div>`}).join('')}
 function flView(){const L=flPick(flList());
   if(flPg==='rec')return flRecs()||'<div class="empty">沒有結算紀錄</div>';
   if(flPg==='done'){const G=flGrp(flSort(L.filter(x=>x.done))),P=flGrp(L.filter(x=>!x.done));
     return [...G.keys()].sort((a,b)=>a.localeCompare(b,'zh-Hant')).map(f=>{const A=G.get(f),s=flSum(A),op=FOPEN.has('d:'+f),pn=P.has(f)?P.get(f).reduce((a,x)=>a+x.q,0):0;
-      const sub=['應收 '+NTf(s.due),'實收 '+NTf(s.rec),s.asm?'沒填金額 '+NTf(s.asm):'',s.over?'多收 '+NTf(s.over):'',pn?'另有 '+pn+' 件待處理':''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
+      const sub=['應收 '+NTf(s.due),pn?'另有 '+pn+' 件待處理':''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
       return `<div class="ffc${op?' open':''}">${fhead('d:'+f,f,op,fpl('完成 '+s.n+' 件','g'),sub)}${op?A.map(flCard).join(''):''}</div>`}).join('')||'<div class="empty">還沒有已完成的商品<br><small>已到貨、已交貨、付款結清（或送禮）的商品會移到這裡</small></div>'}
   const T=L.filter(x=>!x.done),G=flGrp(T),F=FST[flF.st]||FST.all;
   const fs=[...G.keys()].filter(f=>G.get(f).some(F)).map(f=>[f,flSum(G.get(f))]).sort((a,b)=>(b[1].owe>0)-(a[1].owe>0)||(b[1].hand>0)-(a[1].hand>0)||(b[1].chk>0)-(a[1].chk>0)||a[0].localeCompare(b[0],'zh-Hant'));
@@ -3274,7 +3273,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472.11 ff9459d';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472.12 d6fec3b';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
