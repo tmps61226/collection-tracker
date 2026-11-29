@@ -3255,11 +3255,11 @@ async function flPickSave(k,auto,redraw){const i=k.lastIndexOf('|'),f=k.slice(0,
 function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort(flByDate)
   .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),ne=(L.entries||[]).length,op=FOPEN.has('r:'+f);
    const DIFF=/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收|多付|少付)\s*(NT\$)?\s*\d[\d,]*)\s*$/;
-   const E=(L.entries||[]).map((e,ei)=>`<div class="fre" data-fre="${esc(f)}|${ei}"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div>${(()=>{if(!(has(e.due)&&has(e.paid)))return '';const d=Math.round(e.paid-e.due),gk=esc(f)+'|'+ei;return d===0?fpl('剛好','g'):d>0?fpl('多收 '+NTf(d),'r'):e.gift?`<button class="fgb on" data-fgift="${gk}">${fpl('🎁 送禮 '+NTf(-d),'g')}</button>`:`<div class="fgw">${fpl('少收 '+NTf(-d),'y')}<button class="fgb" data-fgift="${gk}">是送禮？</button></div>`})()}</div>`+flEntItems(f,e,ei)).join('');
+   const E=(L.entries||[]).map((e,ei)=>`<div class="fre" data-fre="${esc(f)}|${ei}"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div>${(()=>{if(!(has(e.due)&&has(e.paid)))return '';const d=Math.round(e.paid-e.due),gk=esc(f)+'|'+ei;return d===0?fpl('剛好','g'):d>0?fpl('多收 '+NTf(d),'r'):e.gift?`<button class="fgb on" data-fgift="${gk}">${fpl('🎁 送禮 '+NTf(-d),'g')}</button>`:e.self?`<button class="fgb on" data-fself="${gk}">${fpl('🙋 自己出 '+NTf(-d),'b')}</button>`:`<div class="fgw">${fpl('少收 '+NTf(-d),'y')}<span><button class="fgb" data-fgift="${gk}">是送禮</button> ・ <button class="fgb" data-fself="${gk}">差額我自己出</button></span></div>`})()}</div>`+flEntItems(f,e,ei)).join('');
    const hasSum=has(sm.due)||has(sm.paid)||ne,ht=(L.head||'').replace(/（.*$/,''),pill=hasSum?fpl('已結算','g'):ht?fpl(esc(ht),'b'):'';
    /* 應收扣掉標成送禮的部分（那幾次的應收−實收），送禮另外列出 */
-   const EN=(L.entries||[]).filter(e=>has(e.due)||has(e.paid)),tG=EN.reduce((a,e)=>a+(e.gift?Math.max(0,(+e.due||0)-(+e.paid||0)):0),0),tD=EN.length?EN.reduce((a,e)=>a+(+e.due||0),0)-tG:sm.due,tP=EN.length?EN.reduce((a,e)=>a+(+e.paid||0),0):sm.paid;
-   const sub=[has(tD)?'應收 '+NTf(tD):'',has(tP)?'實收 '+NTf(tP):'',tG?'送禮 '+NTf(tG):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
+   const EN=(L.entries||[]).filter(e=>has(e.due)||has(e.paid)),tG=EN.reduce((a,e)=>a+(e.gift?Math.max(0,(+e.due||0)-(+e.paid||0)):0),0),tS=EN.reduce((a,e)=>a+(e.self?Math.max(0,(+e.due||0)-(+e.paid||0)):0),0),tD=EN.length?EN.reduce((a,e)=>a+(+e.due||0),0)-tG-tS:sm.due,tP=EN.length?EN.reduce((a,e)=>a+(+e.paid||0),0):sm.paid;
+   const sub=[has(tD)?'應收 '+NTf(tD):'',has(tP)?'實收 '+NTf(tP):'',tG?'送禮 '+NTf(tG):'',tS?'自己出 '+NTf(tS):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
    return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op&&ne,pill,sub)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+E:''}</div>`}).join('')}
 function flView(){const L=flPick(flList());
   if(flPg==='rec')return flRecs()||'<div class="empty">沒有結算紀錄</div>';
@@ -3280,14 +3280,15 @@ function flBody(){const L=flList();flLastInit(L);favInit(L.map(x=>x.fr).concat(O
 function fTop(){return ''}
 function drawFl(){$('fl').innerHTML=`<div class="mh"><button id="flx">完成</button><b>朋友的商品</b><span style="width:48px"></span></div>`+flBody()}
 /* 朋友頁的點擊（主畫面與朋友清單共用）；只改付款狀態（fpd）與交貨日（giv），不改任何金額 */
-function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg],[data-fx],[data-fp],[data-fg],[data-fmo],[data-fed],[data-fpan],[data-fren],[data-fgift],[data-fre],[data-fsel],[data-fsi],[data-fsok],[data-fscx],[data-fauto]');
+function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg],[data-fx],[data-fp],[data-fg],[data-fmo],[data-fed],[data-fpan],[data-fren],[data-fgift],[data-fself],[data-fre],[data-fsel],[data-fsi],[data-fsok],[data-fscx],[data-fauto]');
   if(b){e.stopImmediatePropagation();e.preventDefault();const d=b.dataset;
     if(d.fpg){flPg=d.fpg;redraw();scrollTo(0,0);return true}
     if(d.fx){FOPEN.has(d.fx)?FOPEN.delete(d.fx):FOPEN.add(d.fx);redraw();return true}
     if(d.fmo){flMore.has(d.fmo)?flMore.delete(d.fmo):flMore.add(d.fmo);redraw();return true}
     if(d.fpan){flPan=!flPan;redraw();return true}
     if(d.fren!==undefined){flRename(d.fren,redraw);return true}
-    if(d.fgift!==undefined){flGift(d.fgift,redraw);return true}
+    if(d.fgift!==undefined){flGift(d.fgift,redraw,'gift');return true}
+    if(d.fself!==undefined){flGift(d.fself,redraw,'self');return true}
     if(d.fsel!==undefined){const i=d.fsel.lastIndexOf('|'),f=d.fsel.slice(0,i),n=+d.fsel.slice(i+1),m=flMatch(f).get(n);FSEL={key:d.fsel,set:new Set(m?m.A.map(fik):[])};redraw();return true}
     if(d.fsi!==undefined){if(FSEL){FSEL.set.has(d.fsi)?FSEL.set.delete(d.fsi):FSEL.set.add(d.fsi)}redraw();return true}
     if(d.fscx!==undefined){FSEL=null;redraw();return true}
@@ -3299,9 +3300,10 @@ function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg
     mutOrders([o],()=>{if(d.fp)it.fpd=v;else it.giv=v==='1'?(it.giv||today()):''}).then(ok=>{redraw();if(ok){const x=flList().find(y=>y.o===o&&y.it===it);toast(x&&x.done?'✓ 已記錄，這件移到「已完成」':'✓ 已記錄')}});return true}
   const r=t.closest('[data-fo]');if(r){e.stopImmediatePropagation();const [id,ix]=r.dataset.fo.split('|');if(inSheet){flRet=true;$('fl').classList.remove('show')}openDetail(id,+ix);return true}return false}
 /* 結算紀錄：把某一次的少收標成「送禮」（只加一個標記，不改應收、實收）；再按一次可以取消 */
-async function flGift(k,redraw){const i=k.lastIndexOf('|'),f=k.slice(0,i),n=+k.slice(i+1),L=(S.fledger||{})[f],e=L&&L.entries&&L.entries[n];if(!e)return;
-  const d=Math.round((+e.due||0)-(+e.paid||0));if(!confirm(e.gift?'取消「送禮」？\n會改回顯示「少收 NT$'+d.toLocaleString()+'」。':'這次少收的 NT$'+d.toLocaleString()+' 是送給朋友的禮物嗎？\n會改成顯示「🎁 送禮」。應收、實收不會改。'))return;
-  if(!writable(true))return;if(e.gift)delete e.gift;else e.gift=true;const ok=await save();redraw();if(ok)toast(e.gift?'✓ 已標成送禮':'✓ 已改回少收')}
+async function flGift(k,redraw,kind){kind=kind||'gift';const i=k.lastIndexOf('|'),f=k.slice(0,i),n=+k.slice(i+1),L=(S.fledger||{})[f],e=L&&L.entries&&L.entries[n];if(!e)return;
+  const d=Math.round((+e.due||0)-(+e.paid||0)),on=!!e[kind],lab=kind==='gift'?'🎁 送禮':'🙋 差額我自己出';
+  if(!confirm(on?'取消「'+lab+'」？\n會改回顯示「少收 NT$'+d.toLocaleString()+'」。':(kind==='gift'?'這次少收的 NT$'+d.toLocaleString()+' 是送給朋友的禮物嗎？':'這次少收的 NT$'+d.toLocaleString()+' 是你自己吸收的差額嗎？\n（朋友不用再補）')+'\n應收、實收的數字不會改。'))return;
+  if(!writable(true))return;delete e.gift;delete e.self;if(!on)e[kind]=true;const ok=await save();redraw();if(ok)toast(on?'✓ 已改回少收':'✓ 已標成「'+lab+'」')}
 /* 朋友改名字：這位朋友的所有商品（朋友名字欄）和結算紀錄的名字一起改；改之前先存快照，可以復原。不動任何金額 */
 async function flRename(f,redraw){const nv=(prompt('把「'+f+'」改成什麼名字？\n這位朋友的商品和結算紀錄會一起改。',f)||'').trim();if(!nv||nv===f)return;
   const nf0=fnorm(f),L=flList().filter(x=>x.fr===f||(nf0&&fnorm(x.fr)===nf0)),D=S.fledger||{},fk=D[f]?f:fkey(f),clash=fk&&fk!==nv&&!!D[nv];
@@ -3347,7 +3349,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v475 d68c634';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v475 1e78f5a';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
