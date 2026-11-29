@@ -174,7 +174,8 @@ html,body{touch-action:manipulation}#dv{z-index:5;max-width:100vw;overflow-x:hid
 .jbtn{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:4px 12px;margin-left:6px;font-size:13px}
 .dr.di span{flex:1;min-width:0;word-break:break-word}.dr.di b{flex:none;white-space:nowrap}.it .gotl{display:flex;flex-direction:row;align-items:center;gap:10px;padding:4px 0 8px;font-size:15px;width:auto}.it .gotl input{width:22px;height:22px;padding:0;margin:0;flex:none;border-radius:6px}.inote{display:block;font-size:13px;color:var(--mu);margin-top:3px;white-space:pre-wrap}
 .dvc{text-align:center;color:var(--mu);font-size:15px;margin:0 0 4px}.pt{font-style:normal;font-size:15px;font-weight:700;padding:4px 13px;border-radius:14px;flex:none;align-self:center}.pt.g{background:#bfe6d8;color:#1f6652}.pt.y{background:#f3c24f;color:#5a4000}.pt.r{background:#f5c9c8;color:#a23a30}.dtot .r{display:flex;align-items:center;gap:8px}
-.dr{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--ln);align-items:baseline;font-size:16px}.dr span{color:var(--mu);flex:none}.dr b{font-size:16px;font-weight:600;text-align:right;min-width:0;word-break:break-word}.dr.amt b,.dr.amt b .tw{font-size:21px}.dr b .tw{display:inline;margin-left:8px;font-size:16px;color:#c4705c;font-weight:400}.dr b a{color:var(--tx)}
+.dr{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--ln);align-items:baseline;font-size:16px}.dr span{color:var(--mu);flex:none}.dr b{font-size:16px;font-weight:600;text-align:right;min-width:0;word-break:break-word}
+.dr .dich{font-style:normal;font-size:13px;color:var(--tx);background:var(--chip);border-radius:10px;padding:2px 9px;margin-left:auto;white-space:nowrap;align-self:center}.dr.amt b,.dr.amt b .tw{font-size:21px}.dr b .tw{display:inline;margin-left:8px;font-size:16px;color:#c4705c;font-weight:400}.dr b a{color:var(--tx)}
 .xch{display:flex;gap:6px;margin:6px 0 2px}.xch button{flex:1;border:0;border-radius:999px;background:var(--chip);color:var(--tx);padding:9px 2px;font-size:13px;white-space:nowrap}.xch button.on{background:var(--sb);color:var(--st);font-weight:600}.fr.big input{flex:0 0 58%;font-size:20px;background:var(--chip);border-radius:12px;padding:10px 12px}.fsp{font-style:normal;display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:700}.fsp.unrel{background:#d3eee0;color:#2f7a66}.fsp.rel{background:#e6dcf4;color:#6b4f94}.fr2{display:flex;gap:10px;margin:8px 0}.fr2 label{flex:1;display:flex;align-items:center;gap:8px;background:var(--chip);border-radius:14px;padding:8px 12px;min-width:0}.fr2 span{font-size:13px;color:var(--mu);white-space:nowrap}.fr2 input{flex:1;min-width:0;width:100%;border:0;background:transparent;text-align:right;font-size:15px;color:var(--tx);outline:0}
 .dtl{display:flex;gap:6px;margin-top:12px}.dtl>*{flex:1;display:block;box-sizing:border-box;text-align:center;text-decoration:none;white-space:nowrap;padding:10px 4px;border-radius:999px;border:0;background:#e3dac8;color:#2a2622;font-size:13.5px;font-weight:700}.dbt.pri{background:var(--tx);color:#f3f0e8;border:0}.dbt{display:block;width:100%;margin-top:8px;padding:12px;border-radius:30px;border:1.5px solid var(--tx);background:transparent;color:var(--tx);font-size:16px;font-weight:700}.dbt.red{border:0;color:var(--rd);font-weight:600;margin-top:4px}
 .dnv{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);width:96px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}.dnb{width:100%;height:4px;border-radius:3px;background:#e2dccb;overflow:hidden}.dnb i{display:block;height:100%;background:var(--tx);border-radius:3px}.dnv small{font-size:21px;line-height:1;color:var(--tx);font-family:var(--num);letter-spacing:1px}
@@ -364,7 +365,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（小數點後一位加 1、日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v472.8・11/29';
+const APPV='v472.9・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -869,7 +870,7 @@ function openDetail(id,ix){
   const q=+it.qty||1,n=sq(it),late=o.status==='pre'&&o.eta&&o.eta<today();
   let list='',rows='';
   if(single){if(it.note)rows+=R('備註',esc(it.note))}
-  else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span><b>${pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
+  else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
   if(!(o.items.length===1&&!+o.ship))rows+=R('訂單總額','NT$'+Math.round(tw(o,total(o))).toLocaleString());
   if(+o.twPaid>0){let ta=+o.twPaid;if(o.feeLater==='1')ta+=(+o.feeAmt>0?+o.feeAmt:o.twPaid*feeOf(o)/100);rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');rows+=R('訂單總額','NT$'+Math.round(ta).toLocaleString())}
   if(o.taxf==='done'&&(single?txI(o,it)>0:txO(o)>0))rows+=R('已退稅','−'+pp(o,single?txI(o,it):txO(o)));else if(o.taxf==='can')rows+=R('退稅','可退稅・還沒領');
@@ -2486,18 +2487,27 @@ function renderAr(st){
   if(!A.length){el.innerHTML='';return}
   el.innerHTML=`<button class="arl" data-arp="1" style="${late?'':'background:var(--chip);color:var(--tx)'}"><span>⏰ ${late?late+' 筆預購超過預計到貨日':soon?soon+' 筆預購 7 天內會到':A.length+' 筆預購中'}</span><span>›</span></button>`}
 /* 預購動態的小圖：先用商品圖；沒有商品圖才用訂單明細圖（封面） */
+function arThumbI(o,it){const s=(it&&it.img&&it.img.s)||cover(o)||'';return s?`<img ${IS(s,'t')} alt="">`:''}
 function arThumb(o){const s=(o.items.find(i=>i.img&&i.img.s)||{img:{}}).img.s||cover(o)||'';return s?`<img ${IS(s,'t')} alt="">`:''}
 function drawArp(){const L=arList(),wd=d=>'日一二三四五六'[new Date(d+'T00:00').getDay()],md=d=>{const x=d.split('-');return (+x[1])+'/'+(+x[2])+'（'+wd(d)+'）'};
   const G=[['已超過預計到貨日',L.filter(x=>x.d!==null&&x.d<0).sort((a,b)=>a.d-b.d),'late'],['7 天內會到',L.filter(x=>x.d!==null&&x.d>=0&&x.d<=7).sort((a,b)=>a.d-b.d),'soon'],['之後才到',L.filter(x=>x.d!==null&&x.d>7).sort((a,b)=>a.d-b.d),'later'],['還沒填或日期不正確',L.filter(x=>x.d===null),'none']];
   const pill=x=>x.d===null?'<i class="ap none">未填日期</i>':x.d<0?`<i class="ap late">晚了 ${-x.d} 天</i>`:x.d===0?'<i class="ap soon">今天</i>':`<i class="ap ${x.d<=7?'soon':'later'}">還有 ${x.d} 天</i>`;
+  /* 一個商品一張卡（同一筆訂單的多個商品分開列；已經收到的那款不列） */
+  const XI=L=>L.flatMap(x=>{const a=x.o.items.map((it,i)=>({...x,it,i})).filter(y=>!y.it.got);return a.length?a:[{...x,it:null,i:-1}]});G.forEach(g=>{g[1]=XI(g[1])});
+  const nm=x=>x.it?esc(x.it.name||'未命名')+((+x.it.qty||1)>1?' ×'+(+x.it.qty):''):esc(title(x.o));
   $('arb').innerHTML=`<div class="aph"><b>預購動態</b><button id="arx">完成</button></div>`+
-  G.filter(g=>g[1].length).map(g=>`<div class="apg ${g[2]}"><h5>${g[0]}<span>${g[1].length}</span></h5>${g[1].map(x=>`<div class="apr"><div class="apm" data-ar="${x.o.id}"><div class="apt">${arThumb(x.o)}</div><div class="apb"><b>${esc(title(x.o))}</b><small>${x.o.eta?'預計 '+md(x.o.eta)+'到貨':'還沒填日期'}${x.left<x.n?' · 已到 '+(x.n-x.left)+'/'+x.n+' 款':''}</small></div>${pill(x)}</div><div class="apa"><button data-ard="${x.o.id}">📅 改日期</button><button data-arg="${x.o.id}">📦 收到了</button></div></div>`).join('')}</div>`).join('')+(L.length?'':'<div class="empty">目前沒有預購中的商品</div>')}
+  G.filter(g=>g[1].length).map(g=>`<div class="apg ${g[2]}"><h5>${g[0]}<span>${g[1].length}</span></h5>${g[1].map(x=>`<div class="apr"><div class="apm" data-ar="${x.o.id}" data-ari="${x.n>1&&x.it?x.i:-1}"><div class="apt">${x.it?arThumbI(x.o,x.it):arThumb(x.o)}</div><div class="apb"><b>${nm(x)}</b><small>${x.o.eta?'預計 '+md(x.o.eta)+'到貨':'還沒填日期'}${x.left<x.n?' · 同筆已到 '+(x.n-x.left)+'/'+x.n+' 款':''}</small></div>${pill(x)}</div><div class="apa"><button data-ard="${x.o.id}">📅 改日期</button><button data-arg="${x.o.id}" data-ari="${x.n>1&&x.it?x.i:-1}">📦 收到了</button></div></div>`).join('')}</div>`).join('')+(L.length?'':'<div class="empty">目前沒有預購中的商品</div>')}
 $('arpd').addEventListener('change',e=>{const o=items.find(x=>x.id===e.target.dataset.id);if(!o||!e.target.value)return;const v=e.target.value;mutOrders([o],()=>{o.eta=v}).then(ok=>{render();drawArp();if(ok)toast('預計到貨日改成 '+v)})});
 let ARY=0;function openArp(){drawArp();$('arp').classList.add('show');$('arb').scrollTop=0;ARY=scrollY;const b=document.body.style;b.position='fixed';b.top=-ARY+'px';b.left='0';b.right='0'}
 function closeArp(){if(!$('arp').classList.contains('show'))return;$('arp').classList.remove('show');const b=document.body.style;b.position='';b.top='';b.left='';b.right='';scrollTo(0,ARY)}
 $('arp').addEventListener('click',e=>{if(e.target.id==='arp'||e.target.id==='arx'){closeArp();return}
   const dd=e.target.closest('[data-ard]');if(dd){const o=items.find(x=>x.id===dd.dataset.ard);if(!o)return;const inp=$('arpd');inp.dataset.id=o.id;inp.value=o.eta||today();try{inp.showPicker()}catch(x){inp.click()}return}
-  const gg=e.target.closest('[data-arg]');if(gg){const o=items.find(x=>x.id===gg.dataset.arg);if(!o||o.status!=='pre')return;const left=o.items.filter(i=>!i.got).length;if(!confirm(o.items.length>1&&left<o.items.length?'剩下的 '+left+' 款都收到了嗎？':'「'+title(o)+'」收到了嗎？\n會改成「已到貨」，收貨日是今天。'))return;const payAll=o.pay!=='paid'&&bal(o)>0&&confirm('尾款 '+money(o,bal(o))+' 也付清了嗎？\n按「確定」記為已付清，按「取消」維持現在的付款狀態');mutOrders([o],()=>{if(payAll){o.pay='paid';o.deposit=0}o.status='have';o.recvDate=o.recvDate||today();o.items.forEach(i=>delete i.got)}).then(ok=>{render();drawArp();if(ok)toast('已改成已到貨')});return}const r=e.target.closest('[data-ar]');if(r){closeArp();openDetail(r.dataset.ar,-1)}});
+  const gg=e.target.closest('[data-arg]');if(gg){const o=items.find(x=>x.id===gg.dataset.arg);if(!o||o.status!=='pre')return;
+    /* 一個商品一張卡：多個商品的訂單只標記這一款；最後一款收到時整筆改成已到貨 */
+    const ix=+gg.dataset.ari,it=ix>=0?o.items[ix]:null;if(ix>=0&&(!it||it.got))return;const last=!it||o.items.filter(i=>!i.got).length<=1;
+    if(!confirm('「'+(it?(it.name||'未命名'):title(o))+'」收到了嗎？'+(last?'\n會改成「已到貨」，收貨日是今天。':'\n同一筆訂單還有 '+(o.items.filter(i=>!i.got).length-1)+' 款還沒到。')))return;
+    const payAll=last&&o.pay!=='paid'&&bal(o)>0&&confirm('尾款 '+money(o,bal(o))+' 也付清了嗎？\n按「確定」記為已付清，按「取消」維持現在的付款狀態');
+    mutOrders([o],()=>{if(payAll){o.pay='paid';o.deposit=0}if(it&&!last){o.items[ix].got=true}else{o.status='have';o.recvDate=o.recvDate||today();o.items.forEach(i=>delete i.got)}}).then(ok=>{render();drawArp();if(ok)toast(last?'已改成已到貨':'已標記這一款到貨')});return}const r=e.target.closest('[data-ar]');if(r){closeArp();openDetail(r.dataset.ar,r.dataset.ari!=null?+r.dataset.ari:-1)}});
 $('ar').addEventListener('click',e=>{if(e.target.closest('[data-arp]'))openArp()});
 document.querySelector('.vt').addEventListener('click',e=>{const b=e.target.closest('[data-vt]');if(b)$(b.dataset.vt==='s'?'vs':'vl').click()});
 /* gemini usage */
