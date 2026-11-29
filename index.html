@@ -3167,7 +3167,9 @@ const NTf=v=>'NT$'+Math.round(+v||0).toLocaleString();
 const FST={all:()=>true,owe:x=>x.p.owe>0,hand:x=>x.g&&!x.gv,pre:x=>!x.g,chk:x=>x.p.k==='unk'||x.p.k==='chk'};
 const flPick=L=>{const q=fnorm(flQ);return L.filter(x=>(!q||fnorm(x.fr).includes(q)||fnorm(x.it.name).includes(q))&&(flF.cat==='all'||ic(x.o,x.it)===flF.cat))};
 const flDt=x=>x.o.eta||x.o.recvDate||x.o.buyDate||'';
-const flSort=A=>A.slice().sort(flF.so==='buy'?(a,b)=>(b.o.buyDate||'').localeCompare(a.o.buyDate||''):(a,b)=>(b.g-a.g)||(a.g?flDt(b).localeCompare(flDt(a)):flDt(a).localeCompare(flDt(b))));
+/* 排序：先要收錢的、再待交貨、待確認、最後還沒到貨；同一類依日期 */
+const flRk=x=>x.p.owe>0?0:(x.g&&!x.gv)?1:(x.p.k==='unk'||x.p.k==='chk')?2:!x.g?3:4;
+const flSort=A=>A.slice().sort(flF.so==='buy'?(a,b)=>(b.o.buyDate||'').localeCompare(a.o.buyDate||''):(a,b)=>flRk(a)-flRk(b)||(a.g?flDt(b).localeCompare(flDt(a)):flDt(a).localeCompare(flDt(b))));
 const flGrp=A=>{const G=new Map();A.forEach(x=>{if(!G.has(x.fr))G.set(x.fr,[]);G.get(x.fr).push(x)});return G};
 const flSum=A=>A.reduce((s,x)=>{s.owe+=x.p.owe;s.due+=x.p.due;s.rec+=x.p.rec;s.asm+=x.p.asm;s.over+=x.p.over;if(x.g&&!x.gv)s.hand+=x.q;if(!x.g)s.pre+=x.q;if(x.p.k==='unk'||x.p.k==='chk')s.chk+=x.q;s.n+=x.q;return s},{owe:0,due:0,rec:0,asm:0,over:0,hand:0,pre:0,chk:0,n:0});
 /* 商品卡：待處理的依狀態只顯示需要的按鈕；完成的不放按鈕，按「修改」才出現原本的付款／交貨切換 */
