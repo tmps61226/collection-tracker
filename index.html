@@ -3259,7 +3259,7 @@ function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filte
    const hasSum=has(sm.due)||has(sm.paid)||ne,ht=(L.head||'').replace(/（.*$/,''),pill=hasSum?fpl('已結算','g'):ht?fpl(esc(ht),'b'):'';
    /* 應收扣掉標成送禮的部分（那幾次的應收−實收），送禮另外列出 */
    const EN=(L.entries||[]).filter(e=>has(e.due)||has(e.paid)),tG=EN.reduce((a,e)=>a+(e.gift?Math.max(0,(+e.due||0)-(+e.paid||0)):0),0),tS=EN.reduce((a,e)=>a+(e.self?Math.max(0,(+e.due||0)-(+e.paid||0)):0),0),tD=EN.length?EN.reduce((a,e)=>a+(+e.due||0),0)-tG-tS:sm.due,tP=EN.length?EN.reduce((a,e)=>a+(+e.paid||0),0):sm.paid;
-   const sub=[has(tD)?'應收 '+NTf(tD):'',has(tP)?'實收 '+NTf(tP):'',tG?'送禮 '+NTf(tG):'',tS?'自己出 '+NTf(tS):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
+   const sub=[has(tD)?'應收 '+NTf(tD):'',has(tP)?'實收 '+NTf(tP):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
    return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op&&ne,pill,sub)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+E:''}</div>`}).join('')}
 function flView(){const L=flPick(flList());
   if(flPg==='rec')return flRecs()||'<div class="empty">沒有結算紀錄</div>';
@@ -3349,7 +3349,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v475 1e78f5a';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v475 7ca6f8b';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
