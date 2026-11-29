@@ -164,13 +164,14 @@ body.fm #chips,body.fm .bar,body.fm #fpt,body.fm #fpn,body.fm #ar,body.fm #stats
 .frc{background:var(--card);border-radius:18px;padding:12px 14px;margin-bottom:8px}.frc b{display:block;font-size:16px}.frc small{display:block;color:var(--mu);font-size:13px;margin-top:3px}.frc.fre{background:#fff;margin:10px 0 4px}.ffc .fhd{display:block;color:var(--mu);font-size:13px;margin-top:4px}
 .ffc{padding:12px 12px 12px}.ffc.open{padding-bottom:8px}
 .ffh{display:flex;align-items:center;gap:10px}
-.fav{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:17px;color:#5b4b3c;box-shadow:inset 0 0 0 2px #fff8}
+.fav{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;line-height:1;color:#5b4b3c;box-shadow:inset 0 0 0 2px #fff8}
 .ffn{flex:1;min-width:0}.ffr{display:flex;align-items:center;gap:8px}.ffnm{flex:0 1 auto;min-width:3.5em;font-size:16px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ffn small{display:block;color:var(--mu);font-size:12px;margin-top:2px;line-height:1.4}
 .fpls{flex:1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}.fpls.dn{justify-content:flex-start;gap:5px;margin-top:5px}.ffn>.ffnm{display:block}
 .nw{white-space:nowrap}.ffn small.fsub{display:flex;flex-wrap:wrap;gap:2px 12px}.fpl{font-style:normal;border-radius:999px;padding:4px 9px;font-size:12.5px;font-weight:700;white-space:nowrap;line-height:1.3}
 .fpl.r{background:#fbe0da;color:#a8443a}.fpl.g{background:#d6efe5;color:#2f6f5c}.fpl.y{background:#fcefc6;color:#8a6414}.fpl.b{background:#e3e9f6;color:#4a5f8a}
 .fchv{flex:none;font-style:normal;color:#b9b2a4;font-size:20px;transition:transform .2s;transform:rotate(90deg)}.fchv.up{transform:rotate(-90deg)}
 .ffc .fhd{margin:8px 2px 0}
+.fren{display:flex;justify-content:flex-end;margin:6px 0 -2px}.fren button{border:0;background:transparent;color:var(--mu);font-size:13px;padding:4px 2px}
 .fre{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px}.fre b{display:block;font-size:14.5px}.fre small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
 
 .flc{display:flex;flex-wrap:nowrap;gap:5px;flex:0 0 100%;align-items:center}.flc .sg{display:flex;flex:1 1 0;min-width:0}.flc .sg button{flex:1;padding:6px 4px;font-size:13px;text-align:center;white-space:nowrap}.flc .fs{flex:none}.flc button{border:1.5px solid #2a2622;background:transparent;border-radius:16px;padding:6px 10px;font-size:13px;color:#2a2622;white-space:nowrap}.flc button.gh{border-color:#d6d0c2;color:#8a8473}.fs{font-style:normal;font-size:12.5px;border-radius:12px;padding:4px 9px;white-space:nowrap;background:#ebe6da}.fs.unpaid{background:#f6dcd6;color:#a24a3b}.fs.tohand{background:#fcefc9;color:#8a6a10}.fs.given{background:#dff0ea;color:#2d7a62}.fs.pre{background:#dde6f4;color:#3b5b8e}.fam{font-weight:700;font-size:14px;white-space:nowrap}.fpb{border:0;background:#cfeadd;color:#2c6b55;border-radius:14px;padding:7px 10px;font-size:13px;font-weight:700;flex:none}.mgq{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:14px;border:1.5px solid #e4dfd2;background:#fff;font-size:16px}.mgr{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:8px;border:1.5px solid transparent}.mgr.on{border-color:#7cc9b0;background:#eaf6f1}.mgr.dis{opacity:.4}.mgr input{width:20px;height:20px;accent-color:#5fb59a;flex:none}.mgt{flex:1;min-width:0}.mgt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mgt small{color:#8a8473;font-size:12.5px}.mgp{font-weight:700;font-size:14px;white-space:nowrap}.mgb{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 18px #0001}.mgv{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-bottom:6px}.mgv input{width:18px;height:18px;accent-color:#5fb59a;margin-top:2px}.mgg{width:100%;margin-top:6px}.mgg:disabled{opacity:.4}
@@ -3194,8 +3195,11 @@ function flCard(x){const k=x.o.id+'|'+x.ix,p=x.p,im=(x.it.img&&x.it.img.s)||cove
   const note=p.k==='part'||p.k==='chk'||p.k==='unk'||p.k==='over'||p.k==='unpaid'&&p.pa===0?fpLab(p):'';
   return `<div class="flr" data-fo="${k}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${!x.g&&x.o.eta?'預計 '+fmt(x.o.eta)+' · ':''}${amt}</small>${note?`<small class="${p.k==='part'?'fbad':'fwarn'}">${note}</small>`:''}</div>${segs}</div>`}
 /* 朋友頭像：名字第一個字＋固定的粉彩底色 */
-const FAVC=['#fde2e4','#d8f0e6','#fdf0c7','#e3e8f8','#f1e3f6','#ffe3cc','#dff3f5'];
-const fav=f=>{const c=[...String(f||'?')][0]||'?';let h=0;for(const ch of String(f))h=(h*31+ch.codePointAt(0))>>>0;return `<i class="fav" style="background:${FAVC[h%FAVC.length]}">${esc(c)}</i>`};
+/* 朋友頭像：可愛的小動物＋粉彩底色；依名字排序分配，前 14 位朋友的顏色、動物都不重複（同一個人在三個分頁長得一樣） */
+const FAVC=['#fde2e4','#d8f0e6','#fdf0c7','#e3e8f8','#f1e3f6','#ffe3cc','#dff3f5','#e9f5d0','#fbe2f0','#e6e0f8','#ffeed6','#d9ecfb','#f6e7d8','#e2f4ec'];
+const FAVE=['🐰','🐻','🐱','🐶','🐼','🐨','🐹','🦊','🐥','🐧','🐸','🐷','🦄','🐳','🐮','🐙'];
+let FAVM=new Map();const favInit=names=>{const u=[...new Set(names.map(n=>fnorm(n)||String(n)))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));FAVM=new Map(u.map((n,i)=>[n,i]))};
+const fav=f=>{const k=fnorm(f)||String(f);let i=FAVM.get(k);if(i==null){i=0;for(const ch of String(f))i=(i*31+ch.codePointAt(0))>>>0}return `<i class="fav" style="background:${FAVC[i%FAVC.length]}">${FAVE[i%FAVE.length]}</i>`};
 const fpl=(t,c)=>`<i class="fpl ${c}">${t}</i>`;
 /* below＝標籤放在名字下面（待處理）；其他＝標籤放在名字右邊（已完成、結算紀錄） */
 const fhead=(key,f,op,pills,sub,below)=>`<div class="ffh" data-fx="${esc(key)}">${fav(f)}<div class="ffn">${below?`<b class="ffnm">${esc(f)}</b>${pills?`<div class="fpls dn">${pills}</div>`:''}`:`<div class="ffr"><b class="ffnm">${esc(f)}</b><div class="fpls">${pills}</div></div>`}${sub?`<small class="fsub">${sub}</small>`:''}</div><i class="fchv${op?' up':''}">›</i></div>`;
@@ -3203,21 +3207,21 @@ const fhead=(key,f,op,pills,sub,below)=>`<div class="ffh" data-fx="${esc(key)}">
 function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort((a,b)=>a.localeCompare(b,'zh-Hant'))
   .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),ne=(L.entries||[]).length,op=FOPEN.has('r:'+f);
    const DIFF=/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收|多付|少付)\s*(NT\$)?\s*\d[\d,]*)\s*$/;
-   const E=(L.entries||[]).map(e=>`<div class="fre"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div></div>`).join('');
+   const E=(L.entries||[]).map(e=>`<div class="fre"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div>${(()=>{if(!(has(e.due)&&has(e.paid)))return '';const d=Math.round(e.paid-e.due);return d===0?fpl('剛好','g'):d>0?fpl('多收 '+NTf(d),'r'):fpl('少收 '+NTf(-d),'y')})()}</div>`).join('');
    const hasSum=has(sm.due)||has(sm.paid)||ne,ht=(L.head||'').replace(/（.*$/,''),pill=hasSum?fpl('已結算','g'):ht?fpl(esc(ht),'b'):'';
    const sub=[has(sm.due)?'應收 '+NTf(sm.due):'',has(sm.paid)?'實收 '+NTf(sm.paid):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
-   return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op&&ne,pill,sub)}${op?E:''}</div>`}).join('')}
+   return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op&&ne,pill,sub)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+E:''}</div>`}).join('')}
 function flView(){const L=flPick(flList());
   if(flPg==='rec')return flRecs()||'<div class="empty">沒有結算紀錄</div>';
   if(flPg==='done'){const G=flGrp(flSort(L.filter(x=>x.done))),P=flGrp(L.filter(x=>!x.done));
     return [...G.keys()].sort((a,b)=>a.localeCompare(b,'zh-Hant')).map(f=>{const A=G.get(f),s=flSum(A),op=FOPEN.has('d:'+f),pn=P.has(f)?P.get(f).reduce((a,x)=>a+x.q,0):0;
       const sub=['應收 '+NTf(s.due)].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
-      return `<div class="ffc${op?' open':''}">${fhead('d:'+f,f,op,fpl('完成 '+s.n+' 件','g'),sub)}${op?A.map(flCard).join(''):''}</div>`}).join('')||'<div class="empty">還沒有已完成的商品<br><small>已到貨、已交貨、付款結清（或送禮）的商品會移到這裡</small></div>'}
+      return `<div class="ffc${op?' open':''}">${fhead('d:'+f,f,op,fpl('完成 '+s.n+' 件','g'),sub)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+A.map(flCard).join(''):''}</div>`}).join('')||'<div class="empty">還沒有已完成的商品<br><small>已到貨、已交貨、付款結清（或送禮）的商品會移到這裡</small></div>'}
   const T=L.filter(x=>!x.done),G=flGrp(T),F=FST[flF.st]||FST.all;
   const fs=[...G.keys()].filter(f=>G.get(f).some(F)).map(f=>[f,flSum(G.get(f))]).sort((a,b)=>(b[1].owe>0)-(a[1].owe>0)||(b[1].hand>0)-(a[1].hand>0)||(b[1].chk>0)-(a[1].chk>0)||a[0].localeCompare(b[0],'zh-Hant'));
   return fs.map(([f,s])=>{const op=FOPEN.has('t:'+f),P=[];if(s.owe>0)P.push(fpl('待收 '+NTf(s.owe),'r'));if(s.hand)P.push(fpl('待交 '+s.hand,'g'));if(s.pre)P.push(fpl('未到 '+s.pre,'b'));if(s.chk)P.push(fpl('待確認 '+s.chk,'y'));
-    return `<div class="ffc${op?' open':''}">${fhead('t:'+f,f,op,P.join(''),'',1)}${op?flSort(G.get(f).filter(F)).map(flCard).join(''):''}</div>`}).join('')||(flQ||flF.st!=='all'||flF.cat!=='all'?'<div class="empty">沒有符合的朋友</div>':'<div class="empty">目前沒有待處理的事 🎉<br><small>還沒付款、還沒到貨、還沒交貨的才會出現在這裡</small></div>')}
-function flBody(){const L=flList(),T=new Set(L.filter(x=>!x.done).map(x=>x.fr)).size,D=new Set(L.filter(x=>x.done).map(x=>x.fr)).size,R=Object.keys(S.fledger||{}).length;
+    return `<div class="ffc${op?' open':''}">${fhead('t:'+f,f,op,P.join(''),'',1)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+flSort(G.get(f).filter(F)).map(flCard).join(''):''}</div>`}).join('')||(flQ||flF.st!=='all'||flF.cat!=='all'?'<div class="empty">沒有符合的朋友</div>':'<div class="empty">目前沒有待處理的事 🎉<br><small>還沒付款、還沒到貨、還沒交貨的才會出現在這裡</small></div>')}
+function flBody(){const L=flList();favInit(L.map(x=>x.fr).concat(Object.keys(S.fledger||{})));const T=new Set(L.filter(x=>!x.done).map(x=>x.fr)).size,D=new Set(L.filter(x=>x.done).map(x=>x.fr)).size,R=Object.keys(S.fledger||{}).length;
   const op=(v,t,on)=>`<option value="${v}"${on===v?' selected':''}>${t}</option>`,nf=(flF.cat!=='all')+(flF.st!=='all')+(flF.so!=='eta');
   return `<div class="fwrap"><div class="flt fpg">${[['todo','待處理',T],['done','已完成',D],['rec','結算紀錄',R]].map(([k,n,c])=>`<button data-fpg="${k}" class="${flPg===k?'on':''}">${n}${c?' '+c:''}</button>`).join('')}</div>
   <div class="fsr"><input class="flq" type="search" placeholder="搜尋朋友或商品" value="${esc(flQ)}" autocomplete="off"><button class="fpn2${nf?' on':''}" data-fpan="1">篩選${nf?' · '+nf:''} ${flPan?'▴':'▾'}</button></div>
@@ -3226,16 +3230,25 @@ function flBody(){const L=flList(),T=new Set(L.filter(x=>!x.done).map(x=>x.fr)).
 function fTop(){return ''}
 function drawFl(){$('fl').innerHTML=`<div class="mh"><button id="flx">完成</button><b>朋友的商品</b><span style="width:48px"></span></div>`+flBody()}
 /* 朋友頁的點擊（主畫面與朋友清單共用）；只改付款狀態（fpd）與交貨日（giv），不改任何金額 */
-function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg],[data-fx],[data-fp],[data-fg],[data-fmo],[data-fed],[data-fpan]');
+function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg],[data-fx],[data-fp],[data-fg],[data-fmo],[data-fed],[data-fpan],[data-fren]');
   if(b){e.stopImmediatePropagation();e.preventDefault();const d=b.dataset;
     if(d.fpg){flPg=d.fpg;redraw();scrollTo(0,0);return true}
     if(d.fx){FOPEN.has(d.fx)?FOPEN.delete(d.fx):FOPEN.add(d.fx);redraw();return true}
     if(d.fmo){flMore.has(d.fmo)?flMore.delete(d.fmo):flMore.add(d.fmo);redraw();return true}
     if(d.fpan){flPan=!flPan;redraw();return true}
+    if(d.fren!==undefined){flRename(d.fren,redraw);return true}
     if(d.fed){if(inSheet)$('fl').classList.remove('show');openEd(d.fed);return true}
     const k=d.fp||d.fg,[id,ix]=k.split('|'),o=items.find(x=>x.id===id),it=o&&o.items[+ix];if(!it)return true;const v=d.v;
     mutOrders([o],()=>{if(d.fp)it.fpd=v;else it.giv=v==='1'?(it.giv||today()):''}).then(ok=>{redraw();if(ok){const x=flList().find(y=>y.o===o&&y.it===it);toast(x&&x.done?'✓ 已記錄，這件移到「已完成」':'✓ 已記錄')}});return true}
   const r=t.closest('[data-fo]');if(r){e.stopImmediatePropagation();const [id,ix]=r.dataset.fo.split('|');if(inSheet){flRet=true;$('fl').classList.remove('show')}openDetail(id,+ix);return true}return false}
+/* 朋友改名字：這位朋友的所有商品（朋友名字欄）和結算紀錄的名字一起改；改之前先存快照，可以復原。不動任何金額 */
+async function flRename(f,redraw){const nv=(prompt('把「'+f+'」改成什麼名字？\n這位朋友的商品和結算紀錄會一起改。',f)||'').trim();if(!nv||nv===f)return;
+  const nf0=fnorm(f),L=flList().filter(x=>x.fr===f||(nf0&&fnorm(x.fr)===nf0)),D=S.fledger||{},fk=D[f]?f:fkey(f),clash=fk&&fk!==nv&&!!D[nv];
+  if(!confirm('改成「'+nv+'」？\n・'+L.length+' 個商品的朋友名字'+(fk&&!clash?'\n・結算紀錄':'')+(clash?'\n（「'+nv+'」已經有結算紀錄，原本「'+fk+'」的結算紀錄先保留原名，不合併）':'')))return;
+  if(!writable(true))return;const sid=await putPrev('op');if(!sid)return snapFail();
+  L.forEach(x=>{x.it.fn=nv});if(fk&&!clash&&fk!==nv){const nd={};Object.keys(D).forEach(k=>{nd[k===fk?nv:k]=D[k]});S.fledger=nd}
+  ['t:','d:','r:'].forEach(p=>{if(FOPEN.has(p+f)||(fk&&FOPEN.has(p+fk))){FOPEN.delete(p+f);if(fk)FOPEN.delete(p+fk);FOPEN.add(p+nv)}});
+  const ok=await save({undo:sid});redraw();if(ok)toast('✓ 已改成「'+nv+'」')}
 function flInput(e,redraw){const t=e.target;if(t.classList&&t.classList.contains('flq')){flQ=t.value;if(e.isComposing)return;const v=t.closest('.fwrap')&&t.closest('.fwrap').querySelector('.flv');if(v)v.innerHTML=flView();return}
   if(t.classList&&t.classList.contains('flsel')){flF[t.dataset.ff]=t.value;redraw()}}
 $('fl').addEventListener('click',e=>{if(e.target.id==='flx'){$('fl').classList.remove('show');render();return}flClick(e,drawFl,true)});
@@ -3273,7 +3286,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472.13 aaae8ae';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472.13 19d4c74';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
