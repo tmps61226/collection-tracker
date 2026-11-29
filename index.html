@@ -394,7 +394,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v473・11/29';
+const APPV='v474・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3213,11 +3213,31 @@ const fhead=(key,f,op,pills,sub,below)=>`<div class="ffh" data-fx="${esc(key)}">
 /* 朋友排序：最近一次交易（這位朋友任何商品的購買日、結算日）新的在上面；同一天再照名字 */
 let FLAST=new Map();const flLastInit=L=>{const M=new Map(),up=(f,d)=>{if(!d)return;const k=fnorm(f)||String(f);if(!M.has(k)||d>M.get(k))M.set(k,String(d))};L.forEach(x=>up(x.fr,x.o.buyDate||x.o.recvDate||x.o.eta||''));Object.entries(S.fledger||{}).forEach(([f,L])=>(L&&L.entries||[]).forEach(e=>up(f,e&&e.d)));FLAST=M};
 const flLast=f=>FLAST.get(fnorm(f)||String(f))||'',flByDate=(a,b)=>flLast(b).localeCompare(flLast(a))||a.localeCompare(b,'zh-Hant');
-/* 結算明細對應的商品：舊資料沒有記哪幾件，用「交貨日＝結算日」對照（畫面上註明是對照出來的） */
-function flEntItems(f,e,ei){const k='e:'+f+'|'+ei;if(!FOPEN.has(k))return '';const nf=fnorm(f),A=flList().filter(x=>(fnorm(x.fr)===nf||x.fr===f)&&e.d&&x.it.giv===e.d);
-  if(!A.length)return `<div class="fei"><small>這次結算沒有記錄是哪幾件商品，也找不到 ${esc(fmt(e.d)||e.d||'')} 交貨的商品</small></div>`;
-  const t=A.reduce((a,x)=>a+(x.p.k==='gift'?0:x.nt),0),g=A.reduce((a,x)=>a+(x.p.k==='gift'?x.nt:0),0);
-  return `<div class="fei"><small>${esc(fmt(e.d)||e.d)} 交貨的商品（依交貨日對照）・要付 ${NTf(t)}${g?' ・ 送禮 '+NTf(g):''}</small>${A.map(x=>{const im=(x.it.img&&x.it.img.s)||cover(x.o)||'';return `<div class="feir" data-fo="${x.o.id}|${x.ix}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${NTf(x.nt)} ・ ${x.p.k==='gift'?'🎁 送禮':fpLab(x.p)}</small></div></div>`}).join('')}</div>`}
+/* 結算明細自動對照商品（只用來顯示，不寫回資料）：
+   1. 用「朋友實付」湊：這位朋友有填實付金額的商品，加起來剛好等於這次的實收
+   2. 湊不到就用「應收」湊：商品金額（含送禮）加起來剛好等於這次的應收
+   3. 都湊不到才用「交貨日＝結算日」
+   每件商品只會對到一次；實收大的那次先對，同樣條件下先挑日期最接近的商品 */
+function flSub(C,val,target){if(!(target>0)||target>1e6)return null;const T=Math.round(target),par=new Int32Array(T+1).fill(-2),pre=new Int32Array(T+1);par[0]=-1;
+  C.forEach((c,ci)=>{const v=Math.round(val(c));if(!(v>0)||v>T)return;for(let s=T;s>=v;s--)if(par[s]===-2&&par[s-v]!==-2){par[s]=ci;pre[s]=s-v}});
+  if(par[T]===-2)return null;const out=[];let s=T;while(s>0){out.push(C[par[s]]);s=pre[s]}return out}
+const FLM=new Map();
+function flMatch(f){const L=(S.fledger||{})[f];if(!L||!(L.entries||[]).length)return new Map();const nf=fnorm(f),all=flList().filter(x=>fnorm(x.fr)===nf||x.fr===f);
+  const sig=JSON.stringify(L.entries)+'|'+all.map(x=>x.o.id+x.ix+':'+x.nt+':'+x.p.pa+':'+x.p.k+':'+(x.it.giv||'')).join(',');const hit=FLM.get(f);if(hit&&hit.sig===sig)return hit.M;
+  const has=v=>v!=null&&v!==''&&isFinite(+v),used=new Set(),M=new Map(),dd=(a,b)=>Math.abs((Date.parse(a||'')||0)-(Date.parse(b||'')||0));
+  const order=L.entries.map((e,i)=>[e,i]).filter(([e])=>has(e.due)||has(e.paid)).sort((a,b)=>(+b[0].paid||0)-(+a[0].paid||0)||(+b[0].due||0)-(+a[0].due||0));
+  order.forEach(([e,i])=>{const near=A=>A.slice().sort((a,b)=>dd(a.it.giv||a.o.recvDate||a.o.buyDate,e.d)-dd(b.it.giv||b.o.recvDate||b.o.buyDate,e.d));
+    const free=all.filter(x=>!used.has(x));let r=null,how='';
+    if(+e.paid>0){r=flSub(near(free.filter(x=>x.p.k!=='gift'&&x.p.pa!=null&&x.p.src==='it')),x=>x.p.pa,+e.paid);if(r)how='pay'}
+    if(!r&&+e.due>0){r=flSub(near(free),x=>x.nt,+e.due);if(r)how='due'}
+    if(!r&&e.d){r=free.filter(x=>x.it.giv===e.d);if(r.length)how='giv';else r=null}
+    if(r){r.forEach(x=>used.add(x));M.set(i,{A:r,how})}});
+  FLM.set(f,{sig,M});return M}
+function flEntItems(f,e,ei){const k='e:'+f+'|'+ei;if(!FOPEN.has(k))return '';const m=flMatch(f).get(ei);
+  if(!m)return `<div class="fei"><small>對不到商品：這次結算沒有記錄是哪幾件，朋友實付、應收的金額也湊不出來</small></div>`;
+  const A=m.A,t=A.reduce((a,x)=>a+(x.p.k==='gift'?0:x.nt),0),pd=A.reduce((a,x)=>a+(x.p.pa||0),0),g=A.reduce((a,x)=>a+(x.p.k==='gift'?x.nt:0),0);
+  const why=m.how==='pay'?'朋友實付加起來 '+NTf(pd)+'，等於這次實收':m.how==='due'?'商品金額加起來 '+NTf(t+g)+'，等於這次應收':'依交貨日對照';
+  return `<div class="fei"><small>自動對照的商品（${why}）${g?' ・ 其中送禮 '+NTf(g):''}</small>${A.map(x=>{const im=(x.it.img&&x.it.img.s)||cover(x.o)||'';return `<div class="feir" data-fo="${x.o.id}|${x.ix}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${NTf(x.nt)}${x.p.pa!=null&&x.p.k!=='gift'?' ・ 朋友實付 '+NTf(x.p.pa):''} ・ ${x.p.k==='gift'?'🎁 送禮':fpLab(x.p)}</small></div></div>`}).join('')}</div>`}
 function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort(flByDate)
   .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),ne=(L.entries||[]).length,op=FOPEN.has('r:'+f);
    const DIFF=/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收|多付|少付)\s*(NT\$)?\s*\d[\d,]*)\s*$/;
@@ -3307,7 +3327,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v473 ea9af18';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v474 0c358f7';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
@@ -3357,10 +3377,10 @@ function open_(){let e=document.getElementById('tpan');if(e){e.remove();return}e
     if(a==='frk'){const mk=c=>{const v=document.createElement('canvas');v.width=v.height=200;const x=v.getContext('2d');x.fillStyle=c;x.fillRect(0,0,200,200);x.fillStyle='#fff';x.beginPath();x.arc(100,100,60,0,7);x.fill();return v.toDataURL('image/jpeg')};const img=['#8cf','#f9c','#9d9','#fc8'].map(mk);let n=0;const T=Date.now();
       const O=(o,its)=>{n++;return mig(Object.assign({id:'fr'+n+'_'+T,cat:(S.cats&&S.cats[0])||'漢頓',cur:'TWD',buyDate:'2026-10-0'+(n%9+1),status:'have',recvDate:'2026-11-01',pay:'paid',src:'LINE社群'},o,{items:its.map(i=>Object.assign({qty:1,proxy:'1'},i))}))};
       const L=[O({},[{name:'植絨草莓巧克力系列食玩',price:154,fn:'假朋友・游',fpd:'1',fpa:154,giv:'2026-11-10',img:{s:img[0]}}]),O({fpaid:189},[{name:'軟糖造型吊飾與迷你收納袋',price:189,fn:'假朋友・游',fpa:189,giv:'2026-11-10',img:{s:img[1]}},{name:'我自己的貼紙',price:50,proxy:'0'}]),
-       O({status:'pre',eta:'2026-12-31'},[{name:'包裝盒型吊飾',price:208,fn:'假朋友・雯',fpd:'0',img:{s:img[2]}}]),O({},[{name:'星座系列扭蛋',price:110,qty:2,fn:'假朋友・雯',fpd:'1',img:{s:img[3]}}]),O({},[{name:'部分付款娃娃',price:189,fn:'假朋友・雯',fpd:'1',fpa:100,giv:'2026-11-20'}]),O({},[{name:'小熊吊飾',price:120,fn:'假朋友・雯',fpd:'1',fpa:120,giv:'2026-10-27'}]),O({},[{name:'送禮小卡',price:30,fn:'假朋友・雯',fpd:'g'}]),
+       O({status:'pre',eta:'2026-12-31'},[{name:'包裝盒型吊飾',price:208,fn:'假朋友・雯',fpd:'0',img:{s:img[2]}}]),O({},[{name:'星座系列扭蛋',price:110,qty:2,fn:'假朋友・雯',fpd:'1',img:{s:img[3]}}]),O({},[{name:'部分付款娃娃',price:189,fn:'假朋友・雯',fpd:'1',fpa:100,giv:'2026-11-20'}]),O({},[{name:'小熊吊飾',price:120,fn:'假朋友・雯',fpd:'1',fpa:120,giv:'2026-10-27'}]),O({},[{name:'星星貼紙',price:65,fn:'假朋友・雯',fpd:'1',fpa:60,giv:'2026-10-27'}]),O({},[{name:'小鏡子',price:42,fn:'假朋友・雯',fpd:'1',fpa:40,giv:'2026-10-27'}]),O({},[{name:'送禮小卡',price:30,fn:'假朋友・雯',fpd:'g'}]),
        O({},[{name:'矛盾吊飾（標未付款但已付足）',price:189,fn:'假朋友・紀',fpd:'0',fpa:189,giv:'2026-11-20'}]),O({},[{name:'多付娃娃',price:189,fn:'假朋友・紀',fpd:'1',fpa:200,giv:'2026-11-20'}]),O({},[{name:'鑰匙圈',price:120,fn:'假朋友・巧',fpd:'1',giv:'2026-11-02'}]),O({},[{name:'小禮物',price:80,fn:'假朋友・巧',fpd:'g',giv:'2026-11-02'}]),
        O({},[{name:'沒記錄付款的杯子',price:300,fn:'假朋友・寶',giv:'2026-11-05'}])];
-      items=items.filter(o=>!/^fr\d+_\d+$/.test(o.id));L.forEach(o=>items.unshift(o));S.fledger=Object.assign({},S.fledger||{},{'假朋友・雯':{sum:{due:309,paid:220},entries:[{d:'2026-10-27',due:120,paid:120},{d:'2026-11-20',due:189,paid:100}]},'假朋友・巧':{sum:{due:200,paid:120},entries:[{d:'2026-11-02',due:200,paid:120}]}});
+      items=items.filter(o=>!/^fr\d+_\d+$/.test(o.id));L.forEach(o=>items.unshift(o));S.fledger=Object.assign({},S.fledger||{},{'假朋友・雯':{sum:{due:409,paid:320},entries:[{d:'2026-10-27',due:120,paid:120},{d:'2026-10-27',due:100,paid:100},{d:'2026-11-20',due:189,paid:100}]},'假朋友・巧':{sum:{due:200,paid:120},entries:[{d:'2026-11-02',due:200,paid:120}]}});
       const ok=await save();render();tadd('建立朋友代買假資料：'+(ok?'完成':'失敗'));ui(ok?'完成，按下面的「朋友」看':'失敗');return}
     if(a==='zmk'){const mkR=(n)=>{const c=document.createElement('canvas');c.width=1170;c.height=2532;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1170,2532);x.fillStyle='#ee4d2d';x.fillRect(0,0,1170,180);x.fillStyle='#fff';x.font='bold 56px system-ui';x.fillText('假訂單明細 #'+n+'（測試用）',40,115);x.fillStyle='#333';x.font='34px system-ui';let y=260;for(let k=0;k<26;k++){x.fillText('測試商品 '+n+'-'+(k+1)+'　規格：款式 '+'ABCDEFG'[k%7]+'　x'+(1+k%3),40,y);x.fillStyle='#ee4d2d';x.fillText('NT$'+(120+k*37),900,y);x.fillStyle='#999';x.font='24px system-ui';x.fillText('訂單編號 TEST'+n+'0'+k+'　小字：這行字要放大才看得清楚',40,y+36);x.fillStyle='#333';x.font='34px system-ui';y+=88}return c.toDataURL('image/jpeg',.9)};
       const mkP=(n)=>{const c=document.createElement('canvas');c.width=600;c.height=600;const x=c.getContext('2d');x.fillStyle=['#cfe8ff','#ffe0ec','#e2f7d8','#fff1c9'][n%4];x.fillRect(0,0,600,600);x.fillStyle='#5aa0d8';x.beginPath();x.arc(300,320,190,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(230,280,45,0,7);x.arc(370,280,45,0,7);x.fill();x.fillStyle='#222';x.beginPath();x.arc(235,285,18,0,7);x.arc(365,285,18,0,7);x.fill();x.fillStyle='#333';x.font='bold 44px system-ui';x.fillText('商品圖 '+n,200,580);return c.toDataURL('image/jpeg',.85)};
