@@ -391,7 +391,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（小數點後一位加 1、日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v472.13・11/29';
+const APPV='v472.14・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3203,7 +3203,10 @@ const fpl=(t,c)=>`<i class="fpl ${c}">${t}</i>`;
 /* below＝標籤放在名字下面（待處理）；其他＝標籤放在名字右邊（已完成、結算紀錄） */
 const fhead=(key,f,op,pills,sub,below)=>`<div class="ffh" data-fx="${esc(key)}">${fav(f)}<div class="ffn">${below?`<b class="ffnm">${esc(f)}</b>${pills?`<div class="fpls dn">${pills}</div>`:''}`:`<div class="ffr"><b class="ffnm">${esc(f)}</b><div class="fpls">${pills}</div></div>`}${sub?`<small class="fsub">${sub}</small>`:''}</div><i class="fchv${op?' up':''}">›</i></div>`;
 /* 結算紀錄：照原本記錄的應收、實收列出，不再自己算多收／少收（送禮沒有記在每次結算裡，算出來的差額會不對；使用者確認結算完就是完成） */
-function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort((a,b)=>a.localeCompare(b,'zh-Hant'))
+/* 朋友排序：最近一次交易（這位朋友任何商品的購買日、結算日）新的在上面；同一天再照名字 */
+let FLAST=new Map();const flLastInit=L=>{const M=new Map(),up=(f,d)=>{if(!d)return;const k=fnorm(f)||String(f);if(!M.has(k)||d>M.get(k))M.set(k,String(d))};L.forEach(x=>up(x.fr,x.o.buyDate||x.o.recvDate||x.o.eta||''));Object.entries(S.fledger||{}).forEach(([f,L])=>(L&&L.entries||[]).forEach(e=>up(f,e&&e.d)));FLAST=M};
+const flLast=f=>FLAST.get(fnorm(f)||String(f))||'',flByDate=(a,b)=>flLast(b).localeCompare(flLast(a))||a.localeCompare(b,'zh-Hant');
+function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort(flByDate)
   .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),ne=(L.entries||[]).length,op=FOPEN.has('r:'+f);
    const DIFF=/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收|多付|少付)\s*(NT\$)?\s*\d[\d,]*)\s*$/;
    const E=(L.entries||[]).map(e=>`<div class="fre"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div>${(()=>{if(!(has(e.due)&&has(e.paid)))return '';const d=Math.round(e.paid-e.due);return d===0?fpl('剛好','g'):d>0?fpl('多收 '+NTf(d),'r'):fpl('少收 '+NTf(-d),'y')})()}</div>`).join('');
@@ -3213,14 +3216,14 @@ function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filte
 function flView(){const L=flPick(flList());
   if(flPg==='rec')return flRecs()||'<div class="empty">沒有結算紀錄</div>';
   if(flPg==='done'){const G=flGrp(flSort(L.filter(x=>x.done))),P=flGrp(L.filter(x=>!x.done));
-    return [...G.keys()].sort((a,b)=>a.localeCompare(b,'zh-Hant')).map(f=>{const A=G.get(f),s=flSum(A),op=FOPEN.has('d:'+f),pn=P.has(f)?P.get(f).reduce((a,x)=>a+x.q,0):0;
+    return [...G.keys()].sort(flByDate).map(f=>{const A=G.get(f),s=flSum(A),op=FOPEN.has('d:'+f),pn=P.has(f)?P.get(f).reduce((a,x)=>a+x.q,0):0;
       const sub=['應收 '+NTf(s.due)].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
       return `<div class="ffc${op?' open':''}">${fhead('d:'+f,f,op,fpl('完成 '+s.n+' 件','g'),sub)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+A.map(flCard).join(''):''}</div>`}).join('')||'<div class="empty">還沒有已完成的商品<br><small>已到貨、已交貨、付款結清（或送禮）的商品會移到這裡</small></div>'}
   const T=L.filter(x=>!x.done),G=flGrp(T),F=FST[flF.st]||FST.all;
-  const fs=[...G.keys()].filter(f=>G.get(f).some(F)).map(f=>[f,flSum(G.get(f))]).sort((a,b)=>(b[1].owe>0)-(a[1].owe>0)||(b[1].hand>0)-(a[1].hand>0)||(b[1].chk>0)-(a[1].chk>0)||a[0].localeCompare(b[0],'zh-Hant'));
+  const fs=[...G.keys()].filter(f=>G.get(f).some(F)).map(f=>[f,flSum(G.get(f))]).sort((a,b)=>flByDate(a[0],b[0]));
   return fs.map(([f,s])=>{const op=FOPEN.has('t:'+f),P=[];if(s.owe>0)P.push(fpl('待收 '+NTf(s.owe),'r'));if(s.hand)P.push(fpl('待交 '+s.hand,'g'));if(s.pre)P.push(fpl('未到 '+s.pre,'b'));if(s.chk)P.push(fpl('待確認 '+s.chk,'y'));
     return `<div class="ffc${op?' open':''}">${fhead('t:'+f,f,op,P.join(''),'',1)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+flSort(G.get(f).filter(F)).map(flCard).join(''):''}</div>`}).join('')||(flQ||flF.st!=='all'||flF.cat!=='all'?'<div class="empty">沒有符合的朋友</div>':'<div class="empty">目前沒有待處理的事 🎉<br><small>還沒付款、還沒到貨、還沒交貨的才會出現在這裡</small></div>')}
-function flBody(){const L=flList();favInit(L.map(x=>x.fr).concat(Object.keys(S.fledger||{})));const T=new Set(L.filter(x=>!x.done).map(x=>x.fr)).size,D=new Set(L.filter(x=>x.done).map(x=>x.fr)).size,R=Object.keys(S.fledger||{}).length;
+function flBody(){const L=flList();flLastInit(L);favInit(L.map(x=>x.fr).concat(Object.keys(S.fledger||{})));const T=new Set(L.filter(x=>!x.done).map(x=>x.fr)).size,D=new Set(L.filter(x=>x.done).map(x=>x.fr)).size,R=Object.keys(S.fledger||{}).length;
   const op=(v,t,on)=>`<option value="${v}"${on===v?' selected':''}>${t}</option>`,nf=(flF.cat!=='all')+(flF.st!=='all')+(flF.so!=='eta');
   return `<div class="fwrap"><div class="flt fpg">${[['todo','待處理',T],['done','已完成',D],['rec','結算紀錄',R]].map(([k,n,c])=>`<button data-fpg="${k}" class="${flPg===k?'on':''}">${n}${c?' '+c:''}</button>`).join('')}</div>
   <div class="fsr"><input class="flq" type="search" placeholder="搜尋朋友或商品" value="${esc(flQ)}" autocomplete="off"><button class="fpn2${nf?' on':''}" data-fpan="1">篩選${nf?' · '+nf:''} ${flPan?'▴':'▾'}</button></div>
