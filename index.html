@@ -395,7 +395,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v479・11/29';
+const APPV='v480・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -971,11 +971,15 @@ DV.addEventListener('click',e=>{const h=e.target.closest('[data-dh]');if(h&&dvSt
     else if(window.arRet&&arRet.id===rid){const y=arRet.y;arRet=null;openArp();$('arb').scrollTop=y}else arRet=null}
   if(b.id==='dgot'&&dvState){const o=items.find(x=>x.id===dvState.id);if(o&&o.status==='pre'&&confirm('標記為已到貨？')){const ix=dvState.ix;const payAll=o.pay!=='paid'&&bal(o)>0&&(o.items.length<=1||ix<0||o.items.filter(i=>!i.got).length<=1)&&confirm('尾款 '+money(o,bal(o))+' 也付清了嗎？\n按「確定」記為已付清，按「取消」維持現在的付款狀態');mutOrders([o],()=>{if(payAll){o.pay='paid';o.deposit=0}if(o.items.length>1&&ix>=0){o.items[ix].got=true;if(o.items.every(i=>i.got)){o.status='have';o.recvDate=o.recvDate||today();o.items.forEach(i=>delete i.got)}}else{o.status='have';o.recvDate=o.recvDate||today();o.items.forEach(i=>delete i.got)}}).then(ok=>{render();if(ok){toast('已標記到貨');backDetail()}})}return}
   if(b.dataset.wok&&dvState){const o=items.find(x=>x.id===dvState.id);if(o){delete o.tot;save();openDetail(dvState.id,dvState.ix)}return}
+  /* 拍照搜：圖片現在存在圖片庫（img: 參照），要先從圖片庫取出檔案再分享給 Google（分享選單選「Google」就會用 Lens 搜）。
+     取圖要一點時間，iPhone 可能因此不讓跳出分享選單 → 先把檔案準備好，請使用者再按一次 */
   if(b.id==='dfs'){const o=items.find(x=>x.id===dvState.id),it=o&&o.items[dvState.ix>=0?dvState.ix:0],src=(it&&it.img&&it.img.s)||(o&&cover(o))||'';
-    if(!src){window.open('https://lens.google.com/','_blank');toast('這個商品還沒有照片，先開 Google Lens，請從相簿選照片');return}
-    fetch(src).then(r=>r.blob()).then(bl=>{const f=new File([bl],'search.jpg',{type:bl.type||'image/jpeg'});
-      if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(e=>{if(e&&e.name!=='AbortError')throw e});
-      window.open('https://lens.google.com/','_blank');toast('已開 Google Lens，請從相簿選這張照片')}).catch(()=>{window.open('https://lens.google.com/','_blank');toast('已開 Google Lens，請從相簿選照片')});return}
+    if(!src){toast('這個商品還沒有照片，先到「編輯」加一張照片再搜');return}
+    const shareF=f=>{if(!(navigator.canShare&&navigator.canShare({files:[f]}))){toast('這台裝置不能直接分享照片：請長按商品照片 →「儲存」，再用 Google App 的相機圖示從相簿選',6000);return}
+      return navigator.share({files:[f]}).then(()=>{DFS=null}).catch(e=>{if(e&&e.name==='AbortError'){DFS=null;return}if(e&&e.name==='NotAllowedError'){DFS={src,f};toast('照片準備好了，請再按一次「📷 拍照搜」');return}toast('分享失敗：'+((e&&e.message)||e))})};
+    if(DFS&&DFS.src===src){shareF(DFS.f);return}
+    (isRef(src)?imgBlob(src,'f'):fetch(src).then(r=>r.blob())).then(bl=>{if(!bl)throw new Error('圖片庫裡找不到這張照片');const f=new File([bl],'search.'+(/png/.test(bl.type)?'png':'jpg'),{type:bl.type||'image/jpeg'});return shareF(f)})
+      .catch(e=>toast('找不到這張照片：'+((e&&e.message)||e)));return}
   if(b.id==='dav'){const o=items.find(x=>x.id===dvState.id),it=o&&o.items[dvState.ix>=0?dvState.ix:0];if(!it||!it.name)return;const k=nkey(it.name),on=!it.avg,L=[];items.forEach(x=>{if(x.status==='wish')return;x.items.forEach(i=>{if(nkey(i.name)===k)L.push(i)})});
     if(L.length<2){toast('只有這 1 筆叫這個名字，沒有可以分攤的');return}
     if(!confirm(on?'把全部 '+L.length+' 筆「'+it.name+'」的成本，改成平均值計算？\n（每筆原本的價格不會被改掉，隨時可以取消）':'取消「'+it.name+'」的均價，每筆改回自己的原價？'))return;
@@ -3166,7 +3170,7 @@ $('mg').addEventListener('compositionstart',e=>{if(e.target.id==='mgq')mgComp=tr
 $('mg').addEventListener('compositionend',e=>{if(e.target.id==='mgq'){mgComp=false;mgQ=e.target.value;mgTyp=true;setTimeout(drawMg,0)}});
 
 /* ===== 朋友的商品清單 ===== */
-window.flRet=false;window.arRet=null;
+window.flRet=false;window.arRet=null;let DFS=null;
 const FOPEN=new Set(),flMore=new Set();let flPg='todo',flQ='',flPan=false;const flF={cat:'all',st:'all',so:'eta'};
 /* 朋友實付：有填（包含 0）才算有紀錄；空白、沒填＝沒有紀錄，不能當成 0 */
 const fpaRaw=it=>{const v=it&&it.fpa;if(v===undefined||v===null||v==='')return null;const n=+v;return isFinite(n)?n:null};
