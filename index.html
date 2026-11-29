@@ -365,7 +365,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（小數點後一位加 1、日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v472.7・11/29';
+const APPV='v472.8・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2486,7 +2486,8 @@ function renderAr(st){
   const el=$('ar');if(!el)return;const A=arList(),late=A.filter(x=>x.d!==null&&x.d<0).length,soon=A.filter(x=>x.d!==null&&x.d>=0&&x.d<=7).length;
   if(!A.length){el.innerHTML='';return}
   el.innerHTML=`<button class="arl" data-arp="1" style="${late?'':'background:var(--chip);color:var(--tx)'}"><span>⏰ ${late?late+' 筆預購超過預計到貨日':soon?soon+' 筆預購 7 天內會到':A.length+' 筆預購中'}</span><span>›</span></button>`}
-function arThumb(o){const s=cover(o)||(o.items.find(i=>i.img)||{img:{}}).img.s||'';return s?`<img ${IS(s,'t')} alt="">`:''}
+/* 預購動態的小圖：先用商品圖；沒有商品圖才用訂單明細圖（封面） */
+function arThumb(o){const s=(o.items.find(i=>i.img&&i.img.s)||{img:{}}).img.s||cover(o)||'';return s?`<img ${IS(s,'t')} alt="">`:''}
 function drawArp(){const L=arList(),wd=d=>'日一二三四五六'[new Date(d+'T00:00').getDay()],md=d=>{const x=d.split('-');return (+x[1])+'/'+(+x[2])+'（'+wd(d)+'）'};
   const G=[['已超過預計到貨日',L.filter(x=>x.d!==null&&x.d<0).sort((a,b)=>a.d-b.d),'late'],['7 天內會到',L.filter(x=>x.d!==null&&x.d>=0&&x.d<=7).sort((a,b)=>a.d-b.d),'soon'],['之後才到',L.filter(x=>x.d!==null&&x.d>7).sort((a,b)=>a.d-b.d),'later'],['還沒填或日期不正確',L.filter(x=>x.d===null),'none']];
   const pill=x=>x.d===null?'<i class="ap none">未填日期</i>':x.d<0?`<i class="ap late">晚了 ${-x.d} 天</i>`:x.d===0?'<i class="ap soon">今天</i>':`<i class="ap ${x.d<=7?'soon':'later'}">還有 ${x.d} 天</i>`;
@@ -3179,7 +3180,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472.7 b8b7312';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472.8 0a975ad';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
@@ -3220,15 +3221,16 @@ function open_(){let e=document.getElementById('tpan');if(e){e.remove();return}e
   e.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">測試工具（只有測試版有）</b>'+B('x','關閉')+'</div>'+
   '<p style="margin:6px 0;color:#555">版本：'+BUILD+'　<span id="tphash">（計算檔案雜湊中…）</span></p><p style="margin:6px 0;color:#555">建議順序：產生資料 → 自動重新開啟（記錄冷啟動）→ 快速捲動 → 打開詳情 → 改一筆 → 快照 → 到設定匯出完整備份（存到「檔案」）→ 檢查備份檔 → 清除 → 匯入全部卷。每一步的結果都會記在下面，最後按「複製紀錄」貼回對話。</p>'+
   '<b>產生測試資料（真的照片格式圖片，每張內容不同）</b><div>新架構：'+B('n50','50MB')+B('n250','250MB')+B('n500','500MB')+B('n700','700MB')+'</div><div>舊架構（之後到設定按「升級儲存方式」測遷移）：'+B('o50','50MB')+B('o250','250MB')+B('o500','500MB')+B('o700','700MB')+'</div>'+
-  '<b>放大功能預覽</b><div>'+B('zmk','建立 3 筆有訂單明細圖的假訂單')+'</div>'+'<b>量測</b><div>'+B('scroll','快速捲動')+B('detail','打開 20 筆詳情')+B('edit','改一筆存檔')+B('snap','整理前快照')+B('reload','重新開啟（量冷啟動）')+'</div>'+
+  '<b>放大功能預覽</b><div>'+B('zmk','建立 4 筆有訂單明細圖的假訂單（其中 2 筆預購）')+'</div>'+'<b>量測</b><div>'+B('scroll','快速捲動')+B('detail','打開 20 筆詳情')+B('edit','改一筆存檔')+B('snap','整理前快照')+B('reload','重新開啟（量冷啟動）')+'</div>'+
   '<b>其他</b><div>'+B('copy','複製紀錄')+B('clrlog','清除紀錄')+B('wipe','清除全部測試資料')+'</div><div id="tpst" style="margin:8px 0;color:#7a1f1f"></div><pre id="tplog" style="white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;background:#f4f4f4;padding:8px;border-radius:8px"></pre>';
   document.body.appendChild(e);(async()=>{try{const b=await (await fetch(location.href.split('#')[0].split('?')[0],{cache:'no-store'})).arrayBuffer();const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');const x=document.getElementById('tphash');if(x)x.textContent='index.html SHA-256 前 16 碼：'+h.slice(0,16)}catch(err){}})();document.getElementById('tplog').textContent=tlog().slice().reverse().join('\n');const ui=s=>{const x=document.getElementById('tpst');if(x)x.textContent=s};
   e.onclick=async ev=>{const b=ev.target.closest('[data-tp]');if(!b)return;const a=b.dataset.tp;try{
     if(a==='x'){e.remove();return}if(/^[no]\d+$/.test(a)){await gen(+a.slice(1),a[0]==='o'?'old':'new',ui);return}
     if(a==='scroll'){e.remove();await scrollTest();return}if(a==='detail'){e.remove();await detailTest();return}if(a==='edit'){await editTest();return}if(a==='snap'){await snapTest();return}if(a==='reload'){location.reload();return}
     if(a==='zmk'){const mkR=(n)=>{const c=document.createElement('canvas');c.width=1170;c.height=2532;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1170,2532);x.fillStyle='#ee4d2d';x.fillRect(0,0,1170,180);x.fillStyle='#fff';x.font='bold 56px system-ui';x.fillText('假訂單明細 #'+n+'（測試用）',40,115);x.fillStyle='#333';x.font='34px system-ui';let y=260;for(let k=0;k<26;k++){x.fillText('測試商品 '+n+'-'+(k+1)+'　規格：款式 '+'ABCDEFG'[k%7]+'　x'+(1+k%3),40,y);x.fillStyle='#ee4d2d';x.fillText('NT$'+(120+k*37),900,y);x.fillStyle='#999';x.font='24px system-ui';x.fillText('訂單編號 TEST'+n+'0'+k+'　小字：這行字要放大才看得清楚',40,y+36);x.fillStyle='#333';x.font='34px system-ui';y+=88}return c.toDataURL('image/jpeg',.9)};
-      for(let n=1;n<=3;n++){const o=mig({id:'zm'+n+'_'+Date.now(),cat:(S.cats&&S.cats[0])||'漢頓',status:'have',cur:'TWD',buyDate:'2026-11-2'+n,pay:'paid',items:[{name:'放大預覽假訂單 '+n,qty:1,price:100*n}],imgs:[{s:mkR(n)},{s:mkR(n+10)}],cover:0});items.unshift(o)}
-      const ok=await save();render();tadd('建立 3 筆有明細圖的假訂單：'+(ok?'完成':'失敗'));ui(ok?'完成，回首頁點「放大預覽假訂單」→ 編輯':'失敗');return}
+      const mkP=(n)=>{const c=document.createElement('canvas');c.width=600;c.height=600;const x=c.getContext('2d');x.fillStyle=['#cfe8ff','#ffe0ec','#e2f7d8','#fff1c9'][n%4];x.fillRect(0,0,600,600);x.fillStyle='#5aa0d8';x.beginPath();x.arc(300,320,190,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(230,280,45,0,7);x.arc(370,280,45,0,7);x.fill();x.fillStyle='#222';x.beginPath();x.arc(235,285,18,0,7);x.arc(365,285,18,0,7);x.fill();x.fillStyle='#333';x.font='bold 44px system-ui';x.fillText('商品圖 '+n,200,580);return c.toDataURL('image/jpeg',.85)};
+      for(let n=1;n<=4;n++){const pre=n>2,o=mig({id:'zm'+n+'_'+Date.now(),cat:(S.cats&&S.cats[0])||'漢頓',status:pre?'pre':'have',eta:pre?'2026-12-1'+n:'',cur:'TWD',buyDate:'2026-11-2'+n,pay:'paid',items:[{name:(pre?'預購假訂單 ':'放大預覽假訂單 ')+n,qty:1,price:100*n,img:n===4?undefined:{s:mkP(n)}}],imgs:[{s:mkR(n)},{s:mkR(n+10)}],cover:0});items.unshift(o)}
+      const ok=await save();render();tadd('建立 4 筆有明細圖的假訂單：'+(ok?'完成':'失敗'));ui(ok?'完成，回首頁點「放大預覽假訂單」→ 編輯':'失敗');return}
     if(a==='copy'){const s=tlog().join('\n');try{await navigator.clipboard.writeText(s);ui('已複製 '+tlog().length+' 行')}catch(x){ui('無法自動複製，請長按下面的紀錄選取複製')}return}
     if(a==='clrlog'){localStorage.removeItem(LOGK);document.getElementById('tplog').textContent='';return}
     if(a==='wipe'){if(!confirm('清除這個測試版裡的全部資料？'))return;await wipe();tadd('已清除全部測試資料');location.reload()}}catch(x){step('');tadd('⚠ '+a+' 失敗：'+((x&&x.message)||x))}}}
