@@ -171,6 +171,7 @@ body.fm #chips,body.fm .bar,body.fm #fpt,body.fm #fpn,body.fm #ar,body.fm #stats
 .fpl.r{background:#fbe0da;color:#a8443a}.fpl.g{background:#d6efe5;color:#2f6f5c}.fpl.y{background:#fcefc6;color:#8a6414}.fpl.b{background:#e3e9f6;color:#4a5f8a}
 .fchv{flex:none;font-style:normal;color:#b9b2a4;font-size:20px;transition:transform .2s;transform:rotate(90deg)}.fchv.up{transform:rotate(-90deg)}
 .ffc .fhd{margin:8px 2px 0}
+.fgw{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.fgb{border:0;background:transparent;padding:0;font-size:12px;color:var(--mu);text-decoration:underline}.fgb.on{text-decoration:none}
 .fren{display:flex;justify-content:flex-end;margin:6px 0 -2px}.fren button{border:0;background:transparent;color:var(--mu);font-size:13px;padding:4px 2px}
 .fre{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px}.fre b{display:block;font-size:14.5px}.fre small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
 
@@ -390,8 +391,8 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <div id="selbar"><button id="selx">取消</button><span id="selmsg"></span><button id="selcat">改分類</button><button id="seldel">刪除</button></div><div class="sheet" id="catsh" style="z-index:9"><div class="box" id="catbx"></div></div><div class="mo" id="dv"></div><div class="mo" id="mo"></div><div class="mo" id="so2"></div><div class="mo" id="dupm" style="z-index:7"></div>
 
 <script>
-/* 畫面上顯示的版本：每次更新正式版就改這裡（小數點後一位加 1、日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v472.14・11/29';
+/* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
+const APPV='v473・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -759,7 +760,7 @@ function scoped(fc){
     out.push(Object.assign({},o,{items:f,ship:(+o.ship||0)*r-adj,deposit:(+o.deposit||0)*r,twPaid:o.twPaid?+o.twPaid*r:o.twPaid,feeAmt:o.feeAmt?+o.feeAmt*r:o.feeAmt}))});
   return out}
 function render(){
-  AVC=null;mig79();const st=scoped($('fc').value);renderBk();renderAr(st);
+  document.body.classList.toggle('fm',fMode);AVC=null;mig79();const st=scoped($('fc').value);renderBk();renderAr(st);
   const act=st.filter(o=>o.status!=='wish');
   const inv=act.reduce((a,o)=>a+tw(o,paidAmt(o))-tw(o,txO(o)),0);
   const pend=st.filter(o=>o.status==='pre'||o.status==='have').reduce((a,o)=>a+tw(o,bal(o)),0);
@@ -796,7 +797,8 @@ function render(){
   const RK={pre:0,have:1,wish:2,sold:3},dk=o=>o.buyDate||o.recvDate||'';
   l.sort((a,b)=>so==='price'?tw(b,total(b))-tw(a,total(a)):so==='pasc'?tw(a,total(a))-tw(b,total(b)):so==='recv'?((b.recvDate||'').localeCompare(a.recvDate||'')||dk(b).localeCompare(dk(a))):so==='eta'?(!a.eta&&!b.eta?0:!a.eta?1:!b.eta?-1:b.eta.localeCompare(a.eta)):dk(b).localeCompare(dk(a))||(b.recvDate||b.eta||'').localeCompare(a.recvDate||a.eta||''));
   
-  if(!l.length){$('dt').textContent='收藏 '+items.filter(o=>o.status!=='wish').reduce((a,o)=>a+o.items.reduce((b,i)=>b+(+i.qty||1),0),0)+' 件 · 目前顯示 0 件';$('main').innerHTML='<div class="empty">'+(items.length?(W?'還沒有想買的商品<br>按下方 ＋ 新增，選「想買」':'找不到符合的訂單'):'還沒有任何收藏<br>按下方 ＋ 新增第一件')+'</div>';return}
+  /* 朋友頁有自己的搜尋，收藏的搜尋或篩選沒有結果時不能擋住朋友頁 */
+  if(!l.length&&!fMode){$('dt').textContent='收藏 '+items.filter(o=>o.status!=='wish').reduce((a,o)=>a+o.items.reduce((b,i)=>b+(+i.qty||1),0),0)+' 件 · 目前顯示 0 件';$('main').innerHTML='<div class="empty">'+(items.length?(W?'還沒有想買的商品<br>按下方 ＋ 新增，選「想買」':'找不到符合的訂單'):'還沒有任何收藏<br>按下方 ＋ 新增第一件')+'</div>';return}
   const due=o=>o.status==='pre'&&o.eta&&o.eta<today();
   const cb=c=>c.bdh||(c.tag?`<span class="bd sold">${c.tag}</span>`:bd(c.o,c.st));
   const stk=c=>{const M=c.grp||[c];let rem=0,sold=0,any=false,sl=false;M.forEach(m=>{if(m.sn>0){any=true;sold+=m.sn;rem+=m.rn;if(m.sl)sl=true}});if(!any)return '';if(rem<=0)return '<span class="stk z">全部售完</span>';if(sl)return '<span class="stk">有庫存 '+rem+'</span>';return fs==='sold'?'':'<span class="stk z">已賣 '+sold+'</span>'};
@@ -859,7 +861,7 @@ const sel=(label,key,opts)=>`<div class="fr"><span>${label}</span><select data-f
 let dvState=null;
 function dH(n){let r='';for(let k=1;k<=5;k++)r+=`<span data-dh="${k}">${k<=n?'<svg viewBox="-4 -4 72 68" style="filter:drop-shadow(0 2px 2px #3a2e1a30)"><use href="#dhp" fill="url(#dhb)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><use href="#dhp" fill="url(#dhb)"/><circle cx="16" cy="14" r="3" fill="#fff" opacity=".9"/></svg>':'<svg viewBox="-4 -4 72 68" style="filter:drop-shadow(0 2px 2px #3a2e1a20)"><use href="#dhp" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><use href="#dhp" fill="#fbe9ed" stroke="#f3b8c6" stroke-width="2"/></svg>'}</span>`;return r}
 document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="dhb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3c6"/><stop offset="1" stop-color="#ff7a9c"/></linearGradient><path id="dhp" d="M32 58C9 41 1 28 1 18 1 8.500 8.500 2 17 2c6.500 0 11.500 3 15 8.500C35.500 5 40.500 2 47 2c8.500 0 16 6.500 16 16 0 10-8 23-31 40z"/></defs></svg>');
-let dvNav=-1,dvKeep=0;
+let dvNav=-1,dvKeep=0;window.dvBack=null;
 function openNav(i){const c=window.NAV&&NAV[i];if(!c)return;dvNav=i;dvKeep=1;try{if(c.grp)openGrp(c);else openDetail(c.o.id,c.ix)}finally{dvKeep=0}}
 const dvNb=()=>{if(dvNav<0||!window.NAV||!NAV.length)return '<span></span>';const n=NAV.length;return `<div class="dnv"><div class="dnb"><i style="width:${Math.max(3,Math.round((dvNav+1)/n*100))}%"></i></div><small>${dvNav+1} / ${n}</small></div>`};
 function openGrp(c){if(!c)return;openGD(c.grp.map(x=>[x.o.id,x.ix]))}
@@ -940,7 +942,7 @@ DV.addEventListener('touchend',e=>{if(dvNav<0||!window.NAV)return;const t=e.chan
 DV.addEventListener('change',e=>{const t=e.target;if(t.id!=='dcat'||!dvState)return;const o=items.find(x=>x.id===dvState.id);if(!o)return;const v=t.value,ix=dvState.ix,single=ix>=0&&o.items.length>0;
   const id0=dvState.id;mutOrders([o],()=>{if(ix>=0&&o.items[ix]){const it=o.items[ix];if(v===(o.cat||'')||!v)delete it.cat;else it.cat=v}else{o.cat=v;o.items.forEach(i=>{delete i.cat})}}).then(ok=>{render();reopenKeep(id0,ix);if(ok)toast('分類已改成「'+(v||'未分類')+'」')})});
 DV.addEventListener('click',e=>{const h=e.target.closest('[data-dh]');if(h&&dvState){const o=items.find(x=>x.id===dvState.id);if(o){const k=+h.dataset.dh,ix=dvState.ix,it=ix>=0?o.items[ix]:(o.items.length===1?o.items[0]:null),cu=it?lv(o,it):(+o.love||0),nv=cu===k?k-1:k;const sc=DV.scrollTop;dvKeep=1;if(dvState.g){dvState.g.forEach(([i2,x2])=>{const oo=items.find(z=>z.id===i2);if(oo&&oo.items[x2])oo.items[x2].love=nv});const gg=dvState.g;save();render();openGD(gg)}else{if(it)it.love=nv;else o.love=nv;save();render();openDetail(o.id,ix)}dvKeep=0;DV.scrollTop=sc}return}
-  const go=e.target.closest('[data-oid]');if(go){openDetail(go.dataset.oid,+go.dataset.oix);return}
+  const go=e.target.closest('[data-oid]');if(go){const bk=dvState&&dvState.g?{g:dvState.g,nav:dvNav,y:DV.scrollTop}:null;openDetail(go.dataset.oid,+go.dataset.oix);window.dvBack=bk;return}
   const b=e.target.closest('button');if(!b)return;
   if((b.id==='gname'||b.id==='gimg')&&dvState&&dvState.g){const g=dvState.g,L=g.map(([id,ix])=>{const o=items.find(x=>x.id===id);return o&&o.items[ix]?{o,it:o.items[ix]}:null}).filter(Boolean);
     const redo=msg=>{save();render();dvKeep=true;openGD(g);dvKeep=false;toast(msg)};
@@ -958,6 +960,9 @@ DV.addEventListener('click',e=>{const h=e.target.closest('[data-dh]');if(h&&dvSt
     else if(k==='buy-pre'){cur.status='pre';drawEd()}
     else if(k==='pay')edScroll('金額');else if(k==='sold')edScroll('品項');
     return}
+  /* 從合併的商品點進單筆：按 ✕ 回到合併的那一頁，停在剛剛的位置 */
+  if(b.id==='dcx'&&window.dvBack&&!(dvState&&dvState.g)){const bk=dvBack;dvBack=null;dvNav=bk.nav;dvKeep=1;try{openGD(bk.g)}finally{dvKeep=0}DV.scrollTop=bk.y;return}
+  if(b.id==='dcx'||b.id==='ded'||b.id==='ddl')window.dvBack=null;
   if(b.id==='dcx'){const rid=dvState&&dvState.id;DV.classList.remove('show');dvState=null;if(window.flRet){flRet=false;drawFl();$('fl').classList.add('show')}
     /* 從預購動態點進來的：關掉後回到預購動態，停在剛剛的位置 */
     else if(window.arRet&&arRet.id===rid){const y=arRet.y;arRet=null;openArp();$('arb').scrollTop=y}else arRet=null}
@@ -3209,7 +3214,7 @@ const flLast=f=>FLAST.get(fnorm(f)||String(f))||'',flByDate=(a,b)=>flLast(b).loc
 function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort(flByDate)
   .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),ne=(L.entries||[]).length,op=FOPEN.has('r:'+f);
    const DIFF=/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收|多付|少付)\s*(NT\$)?\s*\d[\d,]*)\s*$/;
-   const E=(L.entries||[]).map(e=>`<div class="fre"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div>${(()=>{if(!(has(e.due)&&has(e.paid)))return '';const d=Math.round(e.paid-e.due);return d===0?fpl('剛好','g'):d>0?fpl('多收 '+NTf(d),'r'):fpl('少收 '+NTf(-d),'y')})()}</div>`).join('');
+   const E=(L.entries||[]).map((e,ei)=>`<div class="fre"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div>${(()=>{if(!(has(e.due)&&has(e.paid)))return '';const d=Math.round(e.paid-e.due),gk=esc(f)+'|'+ei;return d===0?fpl('剛好','g'):d>0?fpl('多收 '+NTf(d),'r'):e.gift?`<button class="fgb on" data-fgift="${gk}">${fpl('🎁 送禮 '+NTf(-d),'g')}</button>`:`<div class="fgw">${fpl('少收 '+NTf(-d),'y')}<button class="fgb" data-fgift="${gk}">是送禮？</button></div>`})()}</div>`).join('');
    const hasSum=has(sm.due)||has(sm.paid)||ne,ht=(L.head||'').replace(/（.*$/,''),pill=hasSum?fpl('已結算','g'):ht?fpl(esc(ht),'b'):'';
    const sub=[has(sm.due)?'應收 '+NTf(sm.due):'',has(sm.paid)?'實收 '+NTf(sm.paid):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
    return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op&&ne,pill,sub)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+E:''}</div>`}).join('')}
@@ -3232,17 +3237,22 @@ function flBody(){const L=flList();flLastInit(L);favInit(L.map(x=>x.fr).concat(O
 function fTop(){return ''}
 function drawFl(){$('fl').innerHTML=`<div class="mh"><button id="flx">完成</button><b>朋友的商品</b><span style="width:48px"></span></div>`+flBody()}
 /* 朋友頁的點擊（主畫面與朋友清單共用）；只改付款狀態（fpd）與交貨日（giv），不改任何金額 */
-function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg],[data-fx],[data-fp],[data-fg],[data-fmo],[data-fed],[data-fpan],[data-fren]');
+function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg],[data-fx],[data-fp],[data-fg],[data-fmo],[data-fed],[data-fpan],[data-fren],[data-fgift]');
   if(b){e.stopImmediatePropagation();e.preventDefault();const d=b.dataset;
     if(d.fpg){flPg=d.fpg;redraw();scrollTo(0,0);return true}
     if(d.fx){FOPEN.has(d.fx)?FOPEN.delete(d.fx):FOPEN.add(d.fx);redraw();return true}
     if(d.fmo){flMore.has(d.fmo)?flMore.delete(d.fmo):flMore.add(d.fmo);redraw();return true}
     if(d.fpan){flPan=!flPan;redraw();return true}
     if(d.fren!==undefined){flRename(d.fren,redraw);return true}
+    if(d.fgift!==undefined){flGift(d.fgift,redraw);return true}
     if(d.fed){if(inSheet)$('fl').classList.remove('show');openEd(d.fed);return true}
     const k=d.fp||d.fg,[id,ix]=k.split('|'),o=items.find(x=>x.id===id),it=o&&o.items[+ix];if(!it)return true;const v=d.v;
     mutOrders([o],()=>{if(d.fp)it.fpd=v;else it.giv=v==='1'?(it.giv||today()):''}).then(ok=>{redraw();if(ok){const x=flList().find(y=>y.o===o&&y.it===it);toast(x&&x.done?'✓ 已記錄，這件移到「已完成」':'✓ 已記錄')}});return true}
   const r=t.closest('[data-fo]');if(r){e.stopImmediatePropagation();const [id,ix]=r.dataset.fo.split('|');if(inSheet){flRet=true;$('fl').classList.remove('show')}openDetail(id,+ix);return true}return false}
+/* 結算紀錄：把某一次的少收標成「送禮」（只加一個標記，不改應收、實收）；再按一次可以取消 */
+async function flGift(k,redraw){const i=k.lastIndexOf('|'),f=k.slice(0,i),n=+k.slice(i+1),L=(S.fledger||{})[f],e=L&&L.entries&&L.entries[n];if(!e)return;
+  const d=Math.round((+e.due||0)-(+e.paid||0));if(!confirm(e.gift?'取消「送禮」？\n會改回顯示「少收 NT$'+d.toLocaleString()+'」。':'這次少收的 NT$'+d.toLocaleString()+' 是送給朋友的禮物嗎？\n會改成顯示「🎁 送禮」。應收、實收不會改。'))return;
+  if(!writable(true))return;if(e.gift)delete e.gift;else e.gift=true;const ok=await save();redraw();if(ok)toast(e.gift?'✓ 已標成送禮':'✓ 已改回少收')}
 /* 朋友改名字：這位朋友的所有商品（朋友名字欄）和結算紀錄的名字一起改；改之前先存快照，可以復原。不動任何金額 */
 async function flRename(f,redraw){const nv=(prompt('把「'+f+'」改成什麼名字？\n這位朋友的商品和結算紀錄會一起改。',f)||'').trim();if(!nv||nv===f)return;
   const nf0=fnorm(f),L=flList().filter(x=>x.fr===f||(nf0&&fnorm(x.fr)===nf0)),D=S.fledger||{},fk=D[f]?f:fkey(f),clash=fk&&fk!==nv&&!!D[nv];
