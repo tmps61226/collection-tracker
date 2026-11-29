@@ -3195,11 +3195,11 @@ function flCard(x){const k=x.o.id+'|'+x.ix,p=x.p,im=(x.it.img&&x.it.img.s)||cove
   const note=p.k==='part'||p.k==='chk'||p.k==='unk'||p.k==='over'||p.k==='unpaid'&&p.pa===0?fpLab(p):'';
   return `<div class="flr" data-fo="${k}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${!x.g&&x.o.eta?'預計 '+fmt(x.o.eta)+' · ':''}${amt}</small>${note?`<small class="${p.k==='part'?'fbad':'fwarn'}">${note}</small>`:''}</div>${segs}</div>`}
 /* 朋友頭像：名字第一個字＋固定的粉彩底色 */
-/* 朋友頭像：可愛的小動物＋粉彩底色；依名字排序分配，前 14 位朋友的顏色、動物都不重複（同一個人在三個分頁長得一樣） */
+/* 朋友頭像：用月曆拼貼的貼紙小插圖（DDS）＋粉彩底色；依名字排序分配，前 14 位朋友的底色、前 26 位的插圖都不重複（同一個人在三個分頁長得一樣） */
 const FAVC=['#fde2e4','#d8f0e6','#fdf0c7','#e3e8f8','#f1e3f6','#ffe3cc','#dff3f5','#e9f5d0','#fbe2f0','#e6e0f8','#ffeed6','#d9ecfb','#f6e7d8','#e2f4ec'];
-const FAVE=['🐰','🐻','🐱','🐶','🐼','🐨','🐹','🦊','🐥','🐧','🐸','🐷','🦄','🐳','🐮','🐙'];
+const FAVE=['gheart','bow3','cherry','butterfly','pstar','holo','xpheart','disc','oflower','bstar','xcherry','pixheart','xbfly','beads','xbheart','phone','xpstar','window','xbow','tape','xlheart','xspark','xgame','oheart','xrstar','xbubble'];
 let FAVM=new Map();const favInit=names=>{const u=[...new Set(names.map(n=>fnorm(n)||String(n)))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));FAVM=new Map(u.map((n,i)=>[n,i]))};
-const fav=f=>{const k=fnorm(f)||String(f);let i=FAVM.get(k);if(i==null){i=0;for(const ch of String(f))i=(i*31+ch.codePointAt(0))>>>0}return `<i class="fav" style="background:${FAVC[i%FAVC.length]}">${FAVE[i%FAVE.length]}</i>`};
+const fav=f=>{const k=fnorm(f)||String(f);let i=FAVM.get(k);if(i==null){i=0;for(const ch of String(f))i=(i*31+ch.codePointAt(0))>>>0}const k2=FAVE[i%FAVE.length],sv=typeof DDS!=='undefined'&&DDS[k2]?DDS[k2](DDC[i%DDC.length]):'';return `<i class="fav" style="background:${FAVC[i%FAVC.length]}">${sv?`<svg viewBox="0 0 40 40" width="28" height="28"${k2[0]==='x'?' style="shape-rendering:crispEdges"':''}>${sv}</svg>`:esc([...String(f||'?')][0]||'?')}</i>`};
 const fpl=(t,c)=>`<i class="fpl ${c}">${t}</i>`;
 /* below＝標籤放在名字下面（待處理）；其他＝標籤放在名字右邊（已完成、結算紀錄） */
 const fhead=(key,f,op,pills,sub,below)=>`<div class="ffh" data-fx="${esc(key)}">${fav(f)}<div class="ffn">${below?`<b class="ffnm">${esc(f)}</b>${pills?`<div class="fpls dn">${pills}</div>`:''}`:`<div class="ffr"><b class="ffnm">${esc(f)}</b><div class="fpls">${pills}</div></div>`}${sub?`<small class="fsub">${sub}</small>`:''}</div><i class="fchv${op?' up':''}">›</i></div>`;
@@ -3286,7 +3286,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472.13 19d4c74';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472.13 6972cbc';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
