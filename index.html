@@ -995,8 +995,8 @@ DV.addEventListener('click',e=>{const h=e.target.closest('[data-dh]');if(h&&dvSt
   if(b.id==='ddl'&&confirm('確定要刪除這筆訂單？')){const id=dvState.id;dvState=null;DV.classList.remove('show');delOrder(id)}});
 let ADV={};
 const XF=[['deposit','已付訂金','number','0'],['ship','運費／折扣','text','折扣填負數'],['supAmt','二補','number','金額']];
-const xon=k=>{const x=ADV.ex||{};if(k in x)return x[k];return k==='ship'?(+cur.ship||0)!==0:k==='deposit'?cur.pay==='deposit':(+cur[k]||0)>0};
-const xfields=()=>`<div class="xch">${XF.map(f=>`<button data-ex="${f[0]}" class="${xon(f[0])?'on':''}">${f[1]}</button>`).join('')}</div>`+XF.filter(f=>xon(f[0])).map(f=>`<div class="fr big"><span>${f[1]}</span><input data-f="${f[0]}" type="${f[2]}" ${f[2]==='number'?'inputmode="decimal"':''} value="${esc(cur[f[0]])}" placeholder="${f[3]}"></div>`+(f[0]==='ship'?`<div class="fscr"><button type="button" id="efsc" class="${cur.fsc?'on':''}">${cur.fsc?'✓ 用了免運券（原本 '+money(cur,+cur.fsc.ship||0)+'，再按取消）':'🎫 免運券（運費改成 0）'}</button></div>`:'')).join('');
+const xon=k=>{const x=ADV.ex||{};if(k in x)return x[k];return k==='ship'?((+cur.ship||0)!==0||!!cur.fsc):k==='deposit'?cur.pay==='deposit':(+cur[k]||0)>0};
+const xfields=()=>`<div class="xch">${XF.map(f=>`<button data-ex="${f[0]}" class="${xon(f[0])?'on':''}">${f[1]}</button>`).join('')}</div>`+XF.filter(f=>xon(f[0])).map(f=>`<div class="fr big"><span>${f[1]}</span><input data-f="${f[0]}" type="${f[2]}" ${f[2]==='number'?'inputmode="decimal"':''} value="${esc(cur[f[0]])}" placeholder="${f[3]}"></div>`+(f[0]==='ship'?`<div class="fscr"><button type="button" id="efsc" class="${cur.fsc?'on':''}">${cur.fsc?'✓ 免運券'+(+cur.fsc.ship>0?'・原本 '+money(cur,+cur.fsc.ship):''):'🎫 免運券'}</button></div>`:'')).join('');
 /* 台灣（台幣）網購新訂單：運費預設 NT$38，可以改或按「🎫 免運券」；門市、日本現場、朋友幫買不預設。
    cur._sd＝運費還是預設值（使用者沒碰過），換來源／幣別時跟著變；存檔時拿掉 */
 const SHIPDEF=38,shipDefOk=o=>(o.cur||'TWD')==='TWD'&&!['門市／實體店','日本現場','朋友幫買'].includes(o.src);
@@ -1311,7 +1311,7 @@ async function testKey(){
 }
 const SHOT_SCHEMA=()=>({type:'OBJECT',properties:{
   sourceType:{type:'STRING',enum:SRC},seller:{type:'STRING'},link:{type:'STRING'},buyDate:{type:'STRING'},recvDate:{type:'STRING'},
-  status:{type:'STRING',enum:['wish','pre','have','']},currency:{type:'STRING',enum:['TWD','JPY','CNY','KRW','USD','HKD']},ship:{type:'NUMBER'},total:{type:'NUMBER'},
+  status:{type:'STRING',enum:['wish','pre','have','']},currency:{type:'STRING',enum:['TWD','JPY','CNY','KRW','USD','HKD']},ship:{type:'NUMBER'},shipCoupon:{type:'BOOLEAN'},shipOff:{type:'NUMBER'},total:{type:'NUMBER'},
   pay:{type:'STRING',enum:['unpaid','deposit','paid','cod']},deposit:{type:'NUMBER'},twTotal:{type:'NUMBER'},rate:{type:'NUMBER'},payMethod:{type:'STRING',enum:['cash','card','']},feeAmt:{type:'NUMBER'},eta:{type:'STRING'},category:{type:'STRING'},orig:{type:'STRING'},
   items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},category:{type:'STRING'},qty:{type:'NUMBER'},price:{type:'NUMBER'},img:{type:'INTEGER'},box:{type:'ARRAY',items:{type:'NUMBER'}}},required:['name','qty','price']}}
 },required:['items']});
@@ -1328,7 +1328,7 @@ function shotPrompt(n){return `你是繁體中文訂單辨識器。以下 ${n} �
 box 是該品項商品照片在那張圖裡的位置 [ymin,xmin,ymax,xmax]，0～1000 的相對座標（左上角為原點），img 是它出現在第幾張圖（從 0 開始）。商品頁截圖上最大的商品主圖就是該品項的照片，請依品名或款式把每一頁對應到正確的品項。只框商品照片本身，不要框店家頭像、Logo、按鈕或文字；清單表格或沒有商品照片的圖，不要給 box。
 
 【運費與總額】
-ship 填這筆訂單的「運費」（也可能叫運送費、物流費、店到店運費、配送費、國際運費；例如賣貨便畫面「運費 $38」就填 38），單位和 currency 相同，不要把運費算進任何品項的 price。若寫「免運」或運費被「運費折抵／運費券」全額抵掉，ship 填 0；只抵一部分就填實際還要付的運費。total 填圖上最後的「應付總金額／訂單金額／總計／實付金額」（運費含在內、已扣掉折扣的實付數字），看不到就填 0。
+ship 填這筆訂單的「運費」（也可能叫運送費、物流費、店到店運費、配送費、國際運費；例如賣貨便畫面「運費 $38」就填 38），單位和 currency 相同，不要把運費算進任何品項的 price。若寫「免運」或運費被「運費折抵／運費券」全額抵掉，ship 填 0；只抵一部分就填實際還要付的運費。若有用「運費抵用券／免運券／運費折抵」（例如賣貨便「運費 $38」下面一行「使用運費抵用券 −$38」），shipCoupon 填 true、shipOff 填被抵掉的運費（這個例子 ship 填 0、shipOff 填 38）；賣家本身寫「免運」、沒有用券，shipCoupon 填 false、shipOff 填 0。total 填圖上最後的「應付總金額／訂單金額／總計／實付金額」（運費含在內、已扣掉折扣的實付數字），看不到就填 0。
 
 【日期】
 只讀圖上真的出現的日期，年份用西元四位數 YYYY-MM-DD；手機最上面的狀態列時間（例如 02:22）不是日期，要忽略；不要編造、不要用今天的日期。「訂單成立／下單／付款」的日期填 buyDate；「買家取件成功／已送達／訂單已完成／已收貨」的日期填 recvDate，並且 status 填 have。只看得到取件日期時，buyDate 也填同一天。預計到貨日填 eta（圖上若寫「預計到手／預計到貨／預計收貨／預計出貨／預計發售」都算，一定要抓）；「建立時間／下單時間／成立時間／購買日期」填 buyDate。
@@ -1458,7 +1458,7 @@ async function doShot(files,re,O,quiet){
     if(d.category&&S.cats.includes(d.category))O.cat=d.category;
     const good=d.items.filter(i=>i&&(i.name||+i.price));
     if(good.length)O.items=good.map(i=>{const o={name:String(i.name||''),qty:+i.qty||1,price:+i.price||''};if(isBag(o.name)&&good.length>1)o.ap=1;if(i.category&&S.cats.includes(i.category)&&i.category!==O.cat)o.cat=i.category;return o});
-    {const sum=(good.length?good:O.items).reduce((x,i)=>x+(+i.qty||0)*(+i.price||0),0);let sh=+d.ship||0;if(+d.total>0&&good.length){const df=Math.round((+d.total-sum)*100)/100;if(Math.abs(df)>=1&&Math.abs(df)<=Math.max(500,sum*.5))sh=df}if(sh)O.ship=sh;else if(O._sd&&(!shipDefOk(O)||(d.ship!=null&&d.ship!=='')||+d.total>0))O.ship=0;delete O._sd;if(+d.total>0)O.tot=+d.total}
+    {const sum=(good.length?good:O.items).reduce((x,i)=>x+(+i.qty||0)*(+i.price||0),0);let sh=+d.ship||0;if(+d.total>0&&good.length){const df=Math.round((+d.total-sum)*100)/100;if(Math.abs(df)>=1&&Math.abs(df)<=Math.max(500,sum*.5))sh=df}if(sh)O.ship=sh;else if(O._sd&&(!shipDefOk(O)||(d.ship!=null&&d.ship!=='')||+d.total>0))O.ship=0;delete O._sd;if(d.shipCoupon===true&&!(+O.ship>0)){O.fsc={ship:Math.max(0,+d.shipOff||0)};O.ship=0}if(+d.total>0)O.tot=+d.total}
     if(O.cur!=='TWD'&&+d.twTotal>0&&good.length)O.twPaid=+d.twTotal;
     if(O.cur!=='TWD'){if(+d.rate>0)O.rate=+d.rate;if(d.payMethod==='card')O.pm='card';else if(d.payMethod==='cash')O.pm='cash';if(+d.twTotal>0&&+d.feeAmt>0){O.feeLater='1';O.feeAmt=+d.feeAmt}}
     if(d.eta){O.eta=d.eta;O.start=O.buyDate||O.start;O.status='pre'}else if(['pre','wish','have'].includes(d.status))O.status=d.status;
