@@ -207,7 +207,7 @@ html,body{touch-action:manipulation}#dv{z-index:5;max-width:100vw;overflow-x:hid
 .dr{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--ln);align-items:baseline;font-size:16px}.dr span{color:var(--mu);flex:none}.dr b{font-size:16px;font-weight:600;text-align:right;min-width:0;word-break:break-word}
 .dr .dich{font-style:normal;font-size:13px;color:var(--tx);background:var(--chip);border-radius:10px;padding:2px 9px;margin-left:auto;white-space:nowrap;align-self:center}.dr.amt b,.dr.amt b .tw{font-size:21px}.dr b .tw{display:inline;margin-left:8px;font-size:16px;color:#c4705c;font-weight:400}.dr b a{color:var(--tx)}
 .xch{display:flex;gap:6px;margin:6px 0 2px}.xch button{flex:1;border:0;border-radius:999px;background:var(--chip);color:var(--tx);padding:9px 2px;font-size:13px;white-space:nowrap}.xch button.on{background:var(--sb);color:var(--st);font-weight:600}.fr.big input{flex:0 0 58%;font-size:20px;background:var(--chip);border-radius:12px;padding:10px 12px}.fsp{font-style:normal;display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:700}.fsp.unrel{background:#d3eee0;color:#2f7a66}.fsp.rel{background:#e6dcf4;color:#6b4f94}.fr2{display:flex;gap:10px;margin:8px 0}.fr2 label{flex:1;display:flex;align-items:center;gap:8px;background:var(--chip);border-radius:14px;padding:8px 12px;min-width:0}.fr2 span{font-size:13px;color:var(--mu);white-space:nowrap}.fr2 input{flex:1;min-width:0;width:100%;border:0;background:transparent;text-align:right;font-size:15px;color:var(--tx);outline:0}
-.dtl{display:flex;gap:6px;margin-top:12px}.dtl>*{flex:1;display:block;box-sizing:border-box;text-align:center;text-decoration:none;white-space:nowrap;padding:10px 4px;border-radius:999px;border:0;background:#e3dac8;color:#2a2622;font-size:13.5px;font-weight:700}.dbt.pri{background:var(--tx);color:#f3f0e8;border:0}.dbt{display:block;width:100%;margin-top:8px;padding:12px;border-radius:30px;border:1.5px solid var(--tx);background:transparent;color:var(--tx);font-size:16px;font-weight:700}.dbt.red{border:0;color:var(--rd);font-weight:600;margin-top:4px}
+.dtl{display:flex;gap:6px;margin-top:12px}.dtl>#dfc.on{background:#d6ecdf;color:#2f6b4a}.dtl>*{flex:1;min-width:0;display:block;box-sizing:border-box;text-align:center;text-decoration:none;white-space:nowrap;padding:10px 4px;border-radius:999px;border:0;background:#e3dac8;color:#2a2622;font-size:13.5px;font-weight:700}.dbt.pri{background:var(--tx);color:#f3f0e8;border:0}.dbt{display:block;width:100%;margin-top:8px;padding:12px;border-radius:30px;border:1.5px solid var(--tx);background:transparent;color:var(--tx);font-size:16px;font-weight:700}.dbt.red{border:0;color:var(--rd);font-weight:600;margin-top:4px}
 .dnv{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);width:96px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}.dnb{width:100%;height:4px;border-radius:3px;background:#e2dccb;overflow:hidden}.dnb i{display:block;height:100%;background:var(--tx);border-radius:3px}.dnv small{font-size:21px;line-height:1;color:var(--tx);font-family:var(--num);letter-spacing:1px}
 .mh{align-items:center;position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));z-index:2}
 #dcx{margin-left:auto;width:44px;height:44px;padding:0!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;flex:none}
@@ -396,7 +396,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v480・11/29';
+const APPV='v481・11/30';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -901,6 +901,7 @@ function openDetail(id,ix){
   let list='',rows='';
   if(single){if(it.note)rows+=R('備註',esc(it.note))}
   else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
+  if(o.fsc)rows+=R('運費','🎫 用了免運券'+(+o.fsc.ship>0?'（原本 '+money(o,+o.fsc.ship)+'）':''));
   if(!(o.items.length===1&&!+o.ship))rows+=R('訂單總額','NT$'+Math.round(tw(o,total(o))).toLocaleString());
   if(+o.twPaid>0){let ta=+o.twPaid;if(o.feeLater==='1')ta+=(+o.feeAmt>0?+o.feeAmt:o.twPaid*feeOf(o)/100);rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');rows+=R('訂單總額','NT$'+Math.round(ta).toLocaleString())}
   if(o.taxf==='done'&&(single?txI(o,it)>0:txO(o)>0))rows+=R('已退稅','−'+pp(o,single?txI(o,it):txO(o)));else if(o.taxf==='can')rows+=R('退稅','可退稅・還沒領');
@@ -928,7 +929,7 @@ function openDetail(id,ix){
   <div class="dvp"><i class="tp"></i><span class="dch"><span>${n>=q&&q>0?'已售出':ST[o.status]}</span></span><div class="dvi">${img?`<img loading="lazy" decoding="async" ${IS(img,'f')} alt="">`:''}</div></div>
   <div class="dvb"><div class="dvn">${esc(name)}</div><div class="dvs"><span class="dvh">${dH(hv)}</span></div>
   ${stats}${prog||(gotBtn?`<div class="dcd"><div class="dpr"><b>還沒填到貨日</b>${gotBtn}</div></div>`:'')}${list}${chkWarn(o)}${grid}${rows?`<div class="dcd ddt"><div class="dth">明細・備註</div>${rows}</div>`:''}
-  <div class="dtl"><button id="dav">${(single?it:o.items[0]).avg?'🧮 取消均價':'🧮 均價'}</button><a id="dfi" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent((name||'')+' 官方')}">🔍 找圖</a><button id="dfs">📷 拍照搜</button></div>${paRow(o,single?[it]:o.items)}<button class="dbt pri" id="ded">編輯</button><button class="dbt red" id="ddl">刪除這筆訂單</button><div style="text-align:center;font-size:11px;color:#b8b2a2;margin-top:10px">${APPV}</div></div>`;
+  <div class="dtl"><button id="dav">${(single?it:o.items[0]).avg?'🧮 取消均價':'🧮 均價'}</button><a id="dfi" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent((name||'')+' 官方')}">🔍 找圖</a><button id="dfs">📷 拍照搜</button><button id="dfc"${o.fsc?' class="on"':''}>${o.fsc?'✓ 免運券':'🎫 免運券'}</button></div>${paRow(o,single?[it]:o.items)}<button class="dbt pri" id="ded">編輯</button><button class="dbt red" id="ddl">刪除這筆訂單</button><div style="text-align:center;font-size:11px;color:#b8b2a2;margin-top:10px">${APPV}</div></div>`;
   DV.classList.add('show');DV.scrollTop=0;fitGrid()}
 const DV=$('dv');
 function paRow(o,L){const un=L.filter(i=>sq(i)<(+i.qty||1)),anySold=L.some(i=>sq(i)>0)||o.status==='sold',B=[];
@@ -981,6 +982,12 @@ DV.addEventListener('click',e=>{const h=e.target.closest('[data-dh]');if(h&&dvSt
     if(DFS&&DFS.src===src){shareF(DFS.f);return}
     (isRef(src)?imgBlob(src,'f'):fetch(src).then(r=>r.blob())).then(bl=>{if(!bl)throw new Error('圖片庫裡找不到這張照片');const f=new File([bl],'search.'+(/png/.test(bl.type)?'png':'jpg'),{type:bl.type||'image/jpeg'});return shareF(f)})
       .catch(e=>toast('找不到這張照片：'+((e&&e.message)||e)));return}
+  /* 免運券：運費歸零並標記，原本的運費記在 o.fsc，取消時還原 */
+  if(b.id==='dfc'&&dvState){const o=items.find(x=>x.id===dvState.id);if(!o)return;const fr=o.items.some(i=>ip(o,i)==='1');
+    if(o.fsc){if(!confirm('取消免運券？\n運費改回原本的 '+money(o,+o.fsc.ship||0)+(fr?'\n幫朋友買的品項，朋友應收也會改回來':'')))return}
+    else{const sh=+o.ship||0;if(!confirm('這筆用了免運券？\n'+(sh>0?'運費 '+money(o,sh)+' 會改成 0，訂單總額和單件成本跟著變少'+(fr?'\n幫朋友買的品項，朋友應收也會跟著變少':''):'這筆運費本來就是 0，只會加上「免運券」標記')+'\n（原本的運費會記下來，再按一次可以取消，也可以按「復原」）'))return}
+    putPrev().then(sid=>{if(!sid)return snapFail();const on=!o.fsc;if(on){o.fsc={ship:+o.ship||0};if(o.tot!==undefined)o.fsc.tot=o.tot;o.ship=0;delete o.tot}else{o.ship=+o.fsc.ship||0;if(o.fsc.tot!==undefined)o.tot=o.fsc.tot;delete o.fsc}
+      const id1=dvState.id,ix1=dvState.ix;save({undo:sid,undoMsg:on?'已用免運券，運費改成 0':'已取消免運券，運費改回原本的'});render();reopenKeep(id1,ix1)});return}
   if(b.id==='dav'){const o=items.find(x=>x.id===dvState.id),it=o&&o.items[dvState.ix>=0?dvState.ix:0];if(!it||!it.name)return;const k=nkey(it.name),on=!it.avg,L=[];items.forEach(x=>{if(x.status==='wish')return;x.items.forEach(i=>{if(nkey(i.name)===k)L.push(i)})});
     if(L.length<2){toast('只有這 1 筆叫這個名字，沒有可以分攤的');return}
     if(!confirm(on?'把全部 '+L.length+' 筆「'+it.name+'」的成本，改成平均值計算？\n（每筆原本的價格不會被改掉，隨時可以取消）':'取消「'+it.name+'」的均價，每筆改回自己的原價？'))return;
@@ -3132,7 +3139,7 @@ const ccTxt=cc=>cc.slice(0,8).map(c=>'・'+String(c.n).slice(0,16)+(c.fn?'（幫
 function buildMerge(ch,ev){const f=ch[0];if(new Set(ch.map(o=>o.cur||'TWD')).size>1)return null;
   const m=JSON.parse(JSON.stringify(f));m.id='o'+Date.now();
   m.items=[];ch.forEach(o=>JSON.parse(JSON.stringify(o.items)).forEach(i=>{if(i.p0!==undefined){i.price=i.p0;delete i.p0}m.items.push(i)}));
-  m.ship=ch.reduce((a,o)=>a+(+o.ship||0),0);
+  m.ship=ch.reduce((a,o)=>a+(+o.ship||0),0);delete m.fsc;if(ch.some(o=>o.fsc))m.fsc={ship:ch.reduce((a,o)=>a+(o.fsc?+o.fsc.ship||0:0),0)};
   const tt=ch.reduce((a,o)=>a+total(o),0),pd=ch.reduce((a,o)=>a+paidAmt(o),0);
   m.pay=pd>=tt-0.005?'paid':pd>0?'deposit':(ch.every(o=>o.pay==='cod')?'cod':'unpaid');m.deposit=m.pay==='deposit'?pd:0;
   m.twPaid=Math.round(ch.reduce((a,o)=>a+tw(o,total(o)),0)*100)/100;m.feeLater='';m.feeAmt='';delete m.tot;delete m.rate;m.pm='cash';m.fee='';
@@ -3417,7 +3424,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v480 69320c4';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v481 e455564';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
@@ -3458,7 +3465,7 @@ function open_(){let e=document.getElementById('tpan');if(e){e.remove();return}e
   e.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">測試工具（只有測試版有）</b>'+B('x','關閉')+'</div>'+
   '<p style="margin:6px 0;color:#555">版本：'+BUILD+'　<span id="tphash">（計算檔案雜湊中…）</span></p><p style="margin:6px 0;color:#555">建議順序：產生資料 → 自動重新開啟（記錄冷啟動）→ 快速捲動 → 打開詳情 → 改一筆 → 快照 → 到設定匯出完整備份（存到「檔案」）→ 檢查備份檔 → 清除 → 匯入全部卷。每一步的結果都會記在下面，最後按「複製紀錄」貼回對話。</p>'+
   '<b>產生測試資料（真的照片格式圖片，每張內容不同）</b><div>新架構：'+B('n50','50MB')+B('n250','250MB')+B('n500','500MB')+B('n700','700MB')+'</div><div>舊架構（之後到設定按「升級儲存方式」測遷移）：'+B('o50','50MB')+B('o250','250MB')+B('o500','500MB')+B('o700','700MB')+'</div>'+
-  '<b>放大功能預覽</b><div>'+B('zmk','建立 4 筆有訂單明細圖的假訂單（其中 2 筆預購）')+'</div>'+'<b>朋友分頁預覽</b><div>'+B('frk','建立朋友代買假資料')+'</div>'+'<b>合併預覽</b><div>'+B('mgk','建立同一張收據分開記的 4 筆假訂單')+'</div>'+'<b>量測</b><div>'+B('scroll','快速捲動')+B('detail','打開 20 筆詳情')+B('edit','改一筆存檔')+B('snap','整理前快照')+B('reload','重新開啟（量冷啟動）')+'</div>'+
+  '<b>放大功能預覽</b><div>'+B('zmk','建立 4 筆有訂單明細圖的假訂單（其中 2 筆預購）')+'</div>'+'<b>朋友分頁預覽</b><div>'+B('frk','建立朋友代買假資料')+'</div>'+'<b>合併預覽</b><div>'+B('mgk','建立同一張收據分開記的 4 筆假訂單')+'</div>'+'<b>免運券預覽</b><div>'+B('fsk','建立 1 筆運費 NT$60 的假預購單')+'</div>'+'<b>量測</b><div>'+B('scroll','快速捲動')+B('detail','打開 20 筆詳情')+B('edit','改一筆存檔')+B('snap','整理前快照')+B('reload','重新開啟（量冷啟動）')+'</div>'+
   '<b>其他</b><div>'+B('copy','複製紀錄')+B('clrlog','清除紀錄')+B('wipe','清除全部測試資料')+'</div><div id="tpst" style="margin:8px 0;color:#7a1f1f"></div><pre id="tplog" style="white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;background:#f4f4f4;padding:8px;border-radius:8px"></pre>';
   document.body.appendChild(e);(async()=>{try{const b=await (await fetch(location.href.split('#')[0].split('?')[0],{cache:'no-store'})).arrayBuffer();const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');const x=document.getElementById('tphash');if(x)x.textContent='index.html SHA-256 前 16 碼：'+h.slice(0,16)}catch(err){}})();document.getElementById('tplog').textContent=tlog().slice().reverse().join('\n');const ui=s=>{const x=document.getElementById('tpst');if(x)x.textContent=s};
   e.onclick=async ev=>{const b=ev.target.closest('[data-tp]');if(!b)return;const a=b.dataset.tp;try{
@@ -3472,6 +3479,8 @@ function open_(){let e=document.getElementById('tpan');if(e){e.remove();return}e
        O({},[{name:'沒記錄付款的杯子',price:300,fn:'假朋友・寶',giv:'2026-11-05'}])];
       items=items.filter(o=>!/^fr\d+_\d+$/.test(o.id));L.forEach(o=>items.unshift(o));S.fledger=Object.assign({},S.fledger||{},{'假朋友・雯':{sum:{due:409,paid:320},entries:[{d:'2026-10-27',due:120,paid:120},{d:'2026-10-27',due:100,paid:100},{d:'2026-11-20',due:189,paid:100}]},'假朋友・巧':{sum:{due:200,paid:120},entries:[{d:'2026-11-02',due:200,paid:120}]}});
       const ok=await save();render();tadd('建立朋友代買假資料：'+(ok?'完成':'失敗'));ui(ok?'完成，按下面的「朋友」看':'失敗');return}
+    if(a==='fsk'){items=items.filter(o=>!/^fs\d+$/.test(o.id));items.unshift({id:'fs'+Date.now(),status:'pre',cur:'TWD',src:'Threads',seller:'假賣家・測試',buyDate:'2026-11-28',eta:'2026-12-31',pay:'unpaid',ship:60,cat:S.cats[0]||'',items:[{name:'假・星座扭蛋',price:110,qty:2,proxy:'0'}]});
+      const ok=await save();render();tadd('建立免運券假訂單：'+(ok?'完成':'失敗'));ui(ok?'完成：點「假・星座扭蛋」，按「🎫 免運券」':'失敗');return}
     if(a==='mgk'){const mk=(k,its,tp)=>({id:'mg'+k+'_'+Date.now(),status:'have',cur:'JPY',src:'實體店',seller:'假店・測試',buyDate:'2026-10-19',recvDate:'2026-10-19',pay:'paid',pm:'card',twPaid:tp,cat:S.cats[0]||'',items:its.map(([n,pr])=>Object.assign({name:n,price:pr,qty:1,proxy:'0'},n==='假・小髮夾'?{proxy:'1',fn:'假朋友・鳳',fpd:'1',fpa:139,giv:'2026-10-20'}:{}))});
       items=items.filter(o=>!/^mg\d+_\d+$/.test(o.id));[mk(1,[['假・毛絨髮夾',1580],['假・吊飾',990]],552),mk(2,[['假・紅色吊飾',900]],195),mk(3,[['假・小髮夾',650]],139),mk(4,[['假・鑰匙扣',450],['假・橡皮擦',300]],163)].reverse().forEach(o=>items.unshift(o));
       const ok=await save();render();tadd('建立合併假訂單：'+(ok?'完成':'失敗'));ui(ok?'完成：到「設定」→「🔗 合併現有訂單」，勾選 4 筆「假・」訂單後合併':'失敗');return}
