@@ -165,9 +165,9 @@ body.fm #chips,body.fm .bar,body.fm #fpt,body.fm #fpn,body.fm #ar,body.fm #stats
 .ffc{padding:12px 12px 12px}.ffc.open{padding-bottom:8px}
 .ffh{display:flex;align-items:center;gap:10px}
 .fav{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:17px;color:#5b4b3c;box-shadow:inset 0 0 0 2px #fff8}
-.ffn{flex:1;min-width:0}.ffn b{display:block;font-size:16px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ffn small{display:block;color:var(--mu);font-size:12px;margin-top:2px;line-height:1.4}
-.fpls{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
-.fpl{font-style:normal;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;line-height:1.3}
+.ffn{flex:1;min-width:0}.ffr{display:flex;align-items:center;gap:8px}.ffnm{flex:0 1 auto;min-width:3.5em;font-size:16px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ffn small{display:block;color:var(--mu);font-size:12px;margin-top:2px;line-height:1.4}
+.fpls{flex:1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.fpl{font-style:normal;border-radius:999px;padding:4px 9px;font-size:12.5px;font-weight:700;white-space:nowrap;line-height:1.3}
 .fpl.r{background:#fbe0da;color:#a8443a}.fpl.g{background:#d6efe5;color:#2f6f5c}.fpl.y{background:#fcefc6;color:#8a6414}.fpl.b{background:#e3e9f6;color:#4a5f8a}
 .fchv{flex:none;font-style:normal;color:#b9b2a4;font-size:20px;transition:transform .2s;transform:rotate(90deg)}.fchv.up{transform:rotate(-90deg)}
 .ffc .fhd{margin:8px 2px 0}
@@ -3196,7 +3196,7 @@ function flCard(x){const k=x.o.id+'|'+x.ix,p=x.p,im=(x.it.img&&x.it.img.s)||cove
 const FAVC=['#fde2e4','#d8f0e6','#fdf0c7','#e3e8f8','#f1e3f6','#ffe3cc','#dff3f5'];
 const fav=f=>{const c=[...String(f||'?')][0]||'?';let h=0;for(const ch of String(f))h=(h*31+ch.codePointAt(0))>>>0;return `<i class="fav" style="background:${FAVC[h%FAVC.length]}">${esc(c)}</i>`};
 const fpl=(t,c)=>`<i class="fpl ${c}">${t}</i>`;
-const fhead=(key,f,op,pills,sub)=>`<div class="ffh" data-fx="${esc(key)}">${fav(f)}<div class="ffn"><b>${esc(f)}</b>${pills?`<div class="fpls">${pills}</div>`:''}${sub?`<small>${sub}</small>`:''}</div><i class="fchv${op?' up':''}">›</i></div>`;
+const fhead=(key,f,op,pills,sub)=>`<div class="ffh" data-fx="${esc(key)}">${fav(f)}<div class="ffn"><div class="ffr"><b class="ffnm">${esc(f)}</b><div class="fpls">${pills}</div></div>${sub?`<small>${sub}</small>`:''}</div><i class="fchv${op?' up':''}">›</i></div>`;
 function flRecs(){const D=S.fledger||{},q=fnorm(flQ),all=flList();return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort((a,b)=>a.localeCompare(b,'zh-Hant'))
   .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),G=all.filter(x=>fnorm(x.fr)===fnorm(f)&&x.p.k==='gift').reduce((t,x)=>t+x.nt,0);
    let hd=L.head||'',n=null;if(has(sm.due)&&has(sm.paid)){n=Math.round(sm.due-sm.paid-(G>0?G:0));if(G>0)hd=(n>0?'少收 '+NTf(n):n<0?'多收 '+NTf(-n):'已結清')+'（送禮扣 '+NTf(G)+'）'}
