@@ -366,7 +366,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（小數點後一位加 1、日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v472.9・11/29';
+const APPV='v472.10・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -935,7 +935,9 @@ DV.addEventListener('click',e=>{const h=e.target.closest('[data-dh]');if(h&&dvSt
     else if(k==='buy-pre'){cur.status='pre';drawEd()}
     else if(k==='pay')edScroll('金額');else if(k==='sold')edScroll('品項');
     return}
-  if(b.id==='dcx'){DV.classList.remove('show');dvState=null;if(window.flRet){flRet=false;drawFl();$('fl').classList.add('show')}}
+  if(b.id==='dcx'){const rid=dvState&&dvState.id;DV.classList.remove('show');dvState=null;if(window.flRet){flRet=false;drawFl();$('fl').classList.add('show')}
+    /* 從預購動態點進來的：關掉後回到預購動態，停在剛剛的位置 */
+    else if(window.arRet&&arRet.id===rid){const y=arRet.y;arRet=null;openArp();$('arb').scrollTop=y}else arRet=null}
   if(b.id==='dgot'&&dvState){const o=items.find(x=>x.id===dvState.id);if(o&&o.status==='pre'&&confirm('標記為已到貨？')){const ix=dvState.ix;const payAll=o.pay!=='paid'&&bal(o)>0&&(o.items.length<=1||ix<0||o.items.filter(i=>!i.got).length<=1)&&confirm('尾款 '+money(o,bal(o))+' 也付清了嗎？\n按「確定」記為已付清，按「取消」維持現在的付款狀態');mutOrders([o],()=>{if(payAll){o.pay='paid';o.deposit=0}if(o.items.length>1&&ix>=0){o.items[ix].got=true;if(o.items.every(i=>i.got)){o.status='have';o.recvDate=o.recvDate||today();o.items.forEach(i=>delete i.got)}}else{o.status='have';o.recvDate=o.recvDate||today();o.items.forEach(i=>delete i.got)}}).then(ok=>{render();if(ok){toast('已標記到貨');backDetail()}})}return}
   if(b.dataset.wok&&dvState){const o=items.find(x=>x.id===dvState.id);if(o){delete o.tot;save();openDetail(dvState.id,dvState.ix)}return}
   if(b.id==='dfs'){const o=items.find(x=>x.id===dvState.id),it=o&&o.items[dvState.ix>=0?dvState.ix:0],src=(it&&it.img&&it.img.s)||(o&&cover(o))||'';
@@ -2508,7 +2510,7 @@ $('arp').addEventListener('click',e=>{if(e.target.id==='arp'||e.target.id==='arx
     const ix=+gg.dataset.ari,it=ix>=0?o.items[ix]:null;if(ix>=0&&(!it||it.got))return;const last=!it||o.items.filter(i=>!i.got).length<=1;
     if(!confirm('「'+(it?(it.name||'未命名'):title(o))+'」收到了嗎？'+(last?'\n會改成「已到貨」，收貨日是今天。':'\n同一筆訂單還有 '+(o.items.filter(i=>!i.got).length-1)+' 款還沒到。')))return;
     const payAll=last&&o.pay!=='paid'&&bal(o)>0&&confirm('尾款 '+money(o,bal(o))+' 也付清了嗎？\n按「確定」記為已付清，按「取消」維持現在的付款狀態');
-    mutOrders([o],()=>{if(payAll){o.pay='paid';o.deposit=0}if(it&&!last){o.items[ix].got=true}else{o.status='have';o.recvDate=o.recvDate||today();o.items.forEach(i=>delete i.got)}}).then(ok=>{render();drawArp();if(ok)toast(last?'已改成已到貨':'已標記這一款到貨')});return}const r=e.target.closest('[data-ar]');if(r){closeArp();openDetail(r.dataset.ar,r.dataset.ari!=null?+r.dataset.ari:-1)}});
+    mutOrders([o],()=>{if(payAll){o.pay='paid';o.deposit=0}if(it&&!last){o.items[ix].got=true}else{o.status='have';o.recvDate=o.recvDate||today();o.items.forEach(i=>delete i.got)}}).then(ok=>{render();drawArp();if(ok)toast(last?'已改成已到貨':'已標記這一款到貨')});return}const r=e.target.closest('[data-ar]');if(r){arRet={id:r.dataset.ar,y:$('arb').scrollTop};closeArp();openDetail(r.dataset.ar,r.dataset.ari!=null?+r.dataset.ari:-1)}});
 $('ar').addEventListener('click',e=>{if(e.target.closest('[data-arp]'))openArp()});
 document.querySelector('.vt').addEventListener('click',e=>{const b=e.target.closest('[data-vt]');if(b)$(b.dataset.vt==='s'?'vs':'vl').click()});
 /* gemini usage */
@@ -3120,7 +3122,7 @@ $('mg').addEventListener('compositionstart',e=>{if(e.target.id==='mgq')mgComp=tr
 $('mg').addEventListener('compositionend',e=>{if(e.target.id==='mgq'){mgComp=false;mgQ=e.target.value;setTimeout(drawMg,0)}});
 
 /* ===== 朋友的商品清單 ===== */
-window.flRet=false;
+window.flRet=false;window.arRet=null;
 const flSt=(o,it)=>!got(o,it)?'pre':(fpdOf(o,it)==='0'?'unpaid':(it.giv?'given':'tohand'));
 const FOPEN=new Set();
 /* 朋友帳目（所有入口共用）：應收（不含送禮）、有紀錄的實收、推定已付（沒記錄付款，畫面顯示已付）、未收、溢收、已到貨待交（按件數，含送禮與未付款）、還沒到貨 */
@@ -3190,7 +3192,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472.9 e9a88d1';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472.10 d0bc33e';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
