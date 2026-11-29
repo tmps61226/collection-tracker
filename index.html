@@ -173,6 +173,7 @@ body.fm #chips,body.fm .bar,body.fm #fpt,body.fm #fpn,body.fm #ar,body.fm #stats
 .ffc .fhd{margin:8px 2px 0}
 .fgw{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.fgb{border:0;background:transparent;padding:0;font-size:12px;color:var(--mu);text-decoration:underline}.fgb.on{text-decoration:none}
 .fre{cursor:pointer}.fei{background:#fff;border-radius:14px;padding:8px 12px 4px;margin:-4px 0 8px;border-top:1px dashed var(--ln)}.fei>small{display:block;color:var(--mu);font-size:12px;margin-bottom:4px}.feir{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #f3efe6;cursor:pointer}.feir .fli{width:44px;height:44px;border-radius:10px}.feir .flb b{font-size:14px}.feir .flb small{font-size:12px;color:var(--mu)}
+.fsbt{display:flex;justify-content:flex-end;gap:8px;padding:8px 0 6px}.fsbt button{border:0;border-radius:14px;padding:7px 12px;background:#ebe6da;color:#5b5346;font-size:13px}.fsbt button.pri{background:#2a2622;color:#fff}.feir.sel{cursor:pointer}.feir.sel.on{background:#f1f8f4}.fck{flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid #b9b2a4;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;color:#fff}.feir.on .fck{background:#2f6f5c;border-color:#2f6f5c}
 .fren{display:flex;justify-content:flex-end;margin:6px 0 -2px}.fren button{border:0;background:transparent;color:var(--mu);font-size:13px;padding:4px 2px}
 .fre{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px}.fre b{display:block;font-size:14.5px}.fre small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
 
@@ -3225,7 +3226,9 @@ const FLM=new Map();
 function flMatch(f){const L=(S.fledger||{})[f];if(!L||!(L.entries||[]).length)return new Map();const nf=fnorm(f),all=flList().filter(x=>fnorm(x.fr)===nf||x.fr===f);
   const sig=JSON.stringify(L.entries)+'|'+all.map(x=>x.o.id+x.ix+':'+x.nt+':'+x.p.pa+':'+x.p.k+':'+(x.it.giv||'')).join(',');const hit=FLM.get(f);if(hit&&hit.sig===sig)return hit.M;
   const has=v=>v!=null&&v!==''&&isFinite(+v),used=new Set(),M=new Map(),dd=(a,b)=>Math.abs((Date.parse(a||'')||0)-(Date.parse(b||'')||0));
-  const order=L.entries.map((e,i)=>[e,i]).filter(([e])=>has(e.due)||has(e.paid)).sort((a,b)=>(+b[0].paid||0)-(+a[0].paid||0)||(+b[0].due||0)-(+a[0].due||0));
+  /* 你自己選過的商品優先（存在結算紀錄的 items：訂單編號＋第幾項＋品名，品名對不上就在同一筆訂單裡用品名找） */
+  L.entries.forEach((e,i)=>{if(!Array.isArray(e.items))return;const A=e.items.map(r=>{const o=items.find(z=>z.id===r.o);if(!o)return null;let ix=o.items[r.i]&&o.items[r.i].name===r.n?r.i:o.items.findIndex(t=>t.name===r.n);return all.find(x=>x.o===o&&x.ix===ix)||null}).filter(Boolean);A.forEach(x=>used.add(x));M.set(i,{A,how:'manual'})});
+  const order=L.entries.map((e,i)=>[e,i]).filter(([e])=>!Array.isArray(e.items)&&(has(e.due)||has(e.paid))).sort((a,b)=>(+b[0].paid||0)-(+a[0].paid||0)||(+b[0].due||0)-(+a[0].due||0));
   order.forEach(([e,i])=>{const near=A=>A.slice().sort((a,b)=>dd(a.it.giv||a.o.recvDate||a.o.buyDate,e.d)-dd(b.it.giv||b.o.recvDate||b.o.buyDate,e.d));
     const free=all.filter(x=>!used.has(x));let r=null,how='';
     if(+e.paid>0){r=flSub(near(free.filter(x=>x.p.k!=='gift'&&x.p.pa!=null&&x.p.src==='it')),x=>x.p.pa,+e.paid);if(r)how='pay'}
@@ -3233,11 +3236,22 @@ function flMatch(f){const L=(S.fledger||{})[f];if(!L||!(L.entries||[]).length)re
     if(!r&&e.d){r=free.filter(x=>x.it.giv===e.d);if(r.length)how='giv';else r=null}
     if(r){r.forEach(x=>used.add(x));M.set(i,{A:r,how})}});
   FLM.set(f,{sig,M});return M}
-function flEntItems(f,e,ei){const k='e:'+f+'|'+ei;if(!FOPEN.has(k))return '';const m=flMatch(f).get(ei);
-  if(!m)return `<div class="fei"><small>對不到商品：這次結算沒有記錄是哪幾件，朋友實付、應收的金額也湊不出來</small></div>`;
+let FSEL=null;
+const fik=x=>x.o.id+'|'+x.ix;
+function flEntItems(f,e,ei){const k='e:'+f+'|'+ei;if(!FOPEN.has(k))return '';const m=flMatch(f).get(ei),ek=esc(f)+'|'+ei;
+  const row=(x,sel)=>{const im=(x.it.img&&x.it.img.s)||cover(x.o)||'',on=sel&&FSEL.set.has(fik(x));return `<div class="feir${sel?' sel'+(on?' on':''):''}" ${sel?`data-fsi="${fik(x)}"`:`data-fo="${fik(x)}"`}>${sel?`<i class="fck">${on?'✓':''}</i>`:''}<div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${NTf(x.nt)}${x.p.pa!=null&&x.p.k!=='gift'?' ・ 朋友實付 '+NTf(x.p.pa):''} ・ ${x.p.k==='gift'?'🎁 送禮':fpLab(x.p)}${x.it.giv?' ・ '+esc(fmt(x.it.giv))+' 交貨':''}</small></div></div>`};
+  if(FSEL&&FSEL.key===f+'|'+ei){const nf=fnorm(f),all=flList().filter(x=>fnorm(x.fr)===nf||x.fr===f),dd=x=>Math.abs((Date.parse(x.it.giv||x.o.recvDate||x.o.buyDate||'')||0)-(Date.parse(e.d||'')||0));
+    const L2=all.slice().sort((a,b)=>(FSEL.set.has(fik(b))-FSEL.set.has(fik(a)))||dd(a)-dd(b)),ch=all.filter(x=>FSEL.set.has(fik(x))),pd=ch.reduce((a,x)=>a+(x.p.k==='gift'?0:(x.p.pa||0)),0),du=ch.reduce((a,x)=>a+x.nt,0);
+    return `<div class="fei fsel"><small>勾選這次結算的商品 ・ 已選 ${ch.length} 件 ・ 商品金額 ${NTf(du)} ・ 朋友實付 ${NTf(pd)}（這次應收 ${NTf(e.due)}、實收 ${NTf(e.paid)}）</small>${L2.map(x=>row(x,1)).join('')}<div class="fsbt"><button data-fscx="1">取消</button><button class="pri" data-fsok="${ek}">儲存</button></div></div>`}
+  if(!m)return `<div class="fei"><small>對不到商品：這次結算沒有記錄是哪幾件，朋友實付、應收的金額也湊不出來</small><div class="fsbt"><button data-fsel="${ek}">✏️ 自己選商品</button></div></div>`;
   const A=m.A,t=A.reduce((a,x)=>a+(x.p.k==='gift'?0:x.nt),0),pd=A.reduce((a,x)=>a+(x.p.pa||0),0),g=A.reduce((a,x)=>a+(x.p.k==='gift'?x.nt:0),0);
-  const why=m.how==='pay'?'朋友實付加起來 '+NTf(pd)+'，等於這次實收':m.how==='due'?'商品金額加起來 '+NTf(t+g)+'，等於這次應收':'依交貨日對照';
-  return `<div class="fei"><small>自動對照的商品（${why}）${g?' ・ 其中送禮 '+NTf(g):''}</small>${A.map(x=>{const im=(x.it.img&&x.it.img.s)||cover(x.o)||'';return `<div class="feir" data-fo="${x.o.id}|${x.ix}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${NTf(x.nt)}${x.p.pa!=null&&x.p.k!=='gift'?' ・ 朋友實付 '+NTf(x.p.pa):''} ・ ${x.p.k==='gift'?'🎁 送禮':fpLab(x.p)}</small></div></div>`}).join('')}</div>`}
+  const why=m.how==='manual'?'你選的商品':m.how==='pay'?'自動對照：朋友實付加起來 '+NTf(pd)+'，等於這次實收':m.how==='due'?'自動對照：商品金額加起來 '+NTf(t+g)+'，等於這次應收':'自動對照：依交貨日';
+  return `<div class="fei"><small>${why}${g?' ・ 其中送禮 '+NTf(g):''}</small>${A.map(x=>row(x,0)).join('')||'<small>（沒有選任何商品）</small>'}<div class="fsbt">${m.how==='manual'?`<button data-fauto="${ek}">改回自動對照</button>`:''}<button data-fsel="${ek}">✏️ ${m.how==='manual'?'重新選':'不對？自己選'}</button></div></div>`}
+/* 自己選的商品存進結算紀錄（只加 items，不改應收、實收） */
+async function flPickSave(k,auto,redraw){const i=k.lastIndexOf('|'),f=k.slice(0,i),n=+k.slice(i+1),L=(S.fledger||{})[f],e=L&&L.entries&&L.entries[n];if(!e)return;if(!writable(true))return;
+  if(auto){if(!confirm('改回自動對照？你選的商品會清掉。'))return;delete e.items}
+  else{const all=flList(),A=all.filter(x=>FSEL&&FSEL.set.has(fik(x)));e.items=A.map(x=>({o:x.o.id,i:x.ix,n:x.it.name||''}));FSEL=null}
+  FLM.delete(f);const ok=await save();redraw();if(ok)toast(auto?'✓ 已改回自動對照':'✓ 已存好這次結算的商品')}
 function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort(flByDate)
   .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),ne=(L.entries||[]).length,op=FOPEN.has('r:'+f);
    const DIFF=/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收|多付|少付)\s*(NT\$)?\s*\d[\d,]*)\s*$/;
@@ -3265,7 +3279,7 @@ function flBody(){const L=flList();flLastInit(L);favInit(L.map(x=>x.fr).concat(O
 function fTop(){return ''}
 function drawFl(){$('fl').innerHTML=`<div class="mh"><button id="flx">完成</button><b>朋友的商品</b><span style="width:48px"></span></div>`+flBody()}
 /* 朋友頁的點擊（主畫面與朋友清單共用）；只改付款狀態（fpd）與交貨日（giv），不改任何金額 */
-function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg],[data-fx],[data-fp],[data-fg],[data-fmo],[data-fed],[data-fpan],[data-fren],[data-fgift],[data-fre]');
+function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg],[data-fx],[data-fp],[data-fg],[data-fmo],[data-fed],[data-fpan],[data-fren],[data-fgift],[data-fre],[data-fsel],[data-fsi],[data-fsok],[data-fscx],[data-fauto]');
   if(b){e.stopImmediatePropagation();e.preventDefault();const d=b.dataset;
     if(d.fpg){flPg=d.fpg;redraw();scrollTo(0,0);return true}
     if(d.fx){FOPEN.has(d.fx)?FOPEN.delete(d.fx):FOPEN.add(d.fx);redraw();return true}
@@ -3273,6 +3287,11 @@ function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg
     if(d.fpan){flPan=!flPan;redraw();return true}
     if(d.fren!==undefined){flRename(d.fren,redraw);return true}
     if(d.fgift!==undefined){flGift(d.fgift,redraw);return true}
+    if(d.fsel!==undefined){const i=d.fsel.lastIndexOf('|'),f=d.fsel.slice(0,i),n=+d.fsel.slice(i+1),m=flMatch(f).get(n);FSEL={key:d.fsel,set:new Set(m?m.A.map(fik):[])};redraw();return true}
+    if(d.fsi!==undefined){if(FSEL){FSEL.set.has(d.fsi)?FSEL.set.delete(d.fsi):FSEL.set.add(d.fsi)}redraw();return true}
+    if(d.fscx!==undefined){FSEL=null;redraw();return true}
+    if(d.fsok!==undefined){flPickSave(d.fsok,false,redraw);return true}
+    if(d.fauto!==undefined){flPickSave(d.fauto,true,redraw);return true}
     if(d.fre!==undefined){const k='e:'+d.fre;FOPEN.has(k)?FOPEN.delete(k):FOPEN.add(k);redraw();return true}
     if(d.fed){if(inSheet)$('fl').classList.remove('show');openEd(d.fed);return true}
     const k=d.fp||d.fg,[id,ix]=k.split('|'),o=items.find(x=>x.id===id),it=o&&o.items[+ix];if(!it)return true;const v=d.v;
@@ -3327,7 +3346,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v474 0c358f7';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v474 8b4eb95';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
