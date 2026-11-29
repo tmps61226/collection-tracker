@@ -3205,7 +3205,7 @@ function flRecs(){const D=S.fledger||{},q=fnorm(flQ),all=flList();return Object.
    const op=FOPEN.has('r:'+f),ne=(L.entries||[]).length;
    /* 原本記錄的說明（head）優先；有送禮時用「應收−實收−送禮」算；都沒有才用應收和實收的差 */
    const ht=hd?hd.replace(/（.*$/,''):'',pill=ht?fpl(esc(ht),/^多收/.test(ht)?'r':/^少收/.test(ht)?'y':/結清|剛好/.test(ht)?'g':'b'):n==null?'':n===0?fpl('已結清','g'):n<0?fpl('多收 '+NTf(-n),'r'):fpl('少收 '+NTf(n),'y');
-   const sub=[has(sm.due)?'應收 '+NTf(sm.due):'',has(sm.paid)?'實收 '+NTf(sm.paid):'',G>0&&n!=null?'送禮扣 '+NTf(G):'',ne?'結算 '+ne+' 次':''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
+   const sub=[has(sm.due)?'應收 '+NTf(sm.due):'',has(sm.paid)?'實收 '+NTf(sm.paid):'',G>0&&n!=null?'送禮扣 '+NTf(G):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
    return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op,pill,sub)}${op?E:''}</div>`}).join('')}
 function flView(){const L=flPick(flList());
   if(flPg==='rec')return flRecs()||'<div class="empty">沒有結算紀錄</div>';
