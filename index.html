@@ -172,6 +172,7 @@ body.fm #chips,body.fm .bar,body.fm #fpt,body.fm #fpn,body.fm #ar,body.fm #stats
 .fchv{flex:none;font-style:normal;color:#b9b2a4;font-size:20px;transition:transform .2s;transform:rotate(90deg)}.fchv.up{transform:rotate(-90deg)}
 .ffc .fhd{margin:8px 2px 0}
 .fgw{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.fgb{border:0;background:transparent;padding:0;font-size:12px;color:var(--mu);text-decoration:underline}.fgb.on{text-decoration:none}
+.fre{cursor:pointer}.fei{background:#fff;border-radius:14px;padding:8px 12px 4px;margin:-4px 0 8px;border-top:1px dashed var(--ln)}.fei>small{display:block;color:var(--mu);font-size:12px;margin-bottom:4px}.feir{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #f3efe6;cursor:pointer}.feir .fli{width:44px;height:44px;border-radius:10px}.feir .flb b{font-size:14px}.feir .flb small{font-size:12px;color:var(--mu)}
 .fren{display:flex;justify-content:flex-end;margin:6px 0 -2px}.fren button{border:0;background:transparent;color:var(--mu);font-size:13px;padding:4px 2px}
 .fre{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px}.fre b{display:block;font-size:14.5px}.fre small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
 
@@ -3211,12 +3212,18 @@ const fhead=(key,f,op,pills,sub,below)=>`<div class="ffh" data-fx="${esc(key)}">
 /* 朋友排序：最近一次交易（這位朋友任何商品的購買日、結算日）新的在上面；同一天再照名字 */
 let FLAST=new Map();const flLastInit=L=>{const M=new Map(),up=(f,d)=>{if(!d)return;const k=fnorm(f)||String(f);if(!M.has(k)||d>M.get(k))M.set(k,String(d))};L.forEach(x=>up(x.fr,x.o.buyDate||x.o.recvDate||x.o.eta||''));Object.entries(S.fledger||{}).forEach(([f,L])=>(L&&L.entries||[]).forEach(e=>up(f,e&&e.d)));FLAST=M};
 const flLast=f=>FLAST.get(fnorm(f)||String(f))||'',flByDate=(a,b)=>flLast(b).localeCompare(flLast(a))||a.localeCompare(b,'zh-Hant');
+/* 結算明細對應的商品：舊資料沒有記哪幾件，用「交貨日＝結算日」對照（畫面上註明是對照出來的） */
+function flEntItems(f,e,ei){const k='e:'+f+'|'+ei;if(!FOPEN.has(k))return '';const nf=fnorm(f),A=flList().filter(x=>(fnorm(x.fr)===nf||x.fr===f)&&e.d&&x.it.giv===e.d);
+  if(!A.length)return `<div class="fei"><small>這次結算沒有記錄是哪幾件商品，也找不到 ${esc(fmt(e.d)||e.d||'')} 交貨的商品</small></div>`;
+  const t=A.reduce((a,x)=>a+(x.p.k==='gift'?0:x.nt),0),g=A.reduce((a,x)=>a+(x.p.k==='gift'?x.nt:0),0);
+  return `<div class="fei"><small>${esc(fmt(e.d)||e.d)} 交貨的商品（依交貨日對照）・要付 ${NTf(t)}${g?' ・ 送禮 '+NTf(g):''}</small>${A.map(x=>{const im=(x.it.img&&x.it.img.s)||cover(x.o)||'';return `<div class="feir" data-fo="${x.o.id}|${x.ix}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${NTf(x.nt)} ・ ${x.p.k==='gift'?'🎁 送禮':fpLab(x.p)}</small></div></div>`}).join('')}</div>`}
 function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filter(f=>{const L=D[f];return L&&(L.head||(L.entries||[]).length||L.sum)&&(!q||fnorm(f).includes(q))}).sort(flByDate)
   .map(f=>{const L=D[f],sm=L.sum||{},has=v=>v!=null&&v!==''&&isFinite(+v),ne=(L.entries||[]).length,op=FOPEN.has('r:'+f);
    const DIFF=/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收|多付|少付)\s*(NT\$)?\s*\d[\d,]*)\s*$/;
-   const E=(L.entries||[]).map((e,ei)=>`<div class="fre"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div>${(()=>{if(!(has(e.due)&&has(e.paid)))return '';const d=Math.round(e.paid-e.due),gk=esc(f)+'|'+ei;return d===0?fpl('剛好','g'):d>0?fpl('多收 '+NTf(d),'r'):e.gift?`<button class="fgb on" data-fgift="${gk}">${fpl('🎁 送禮 '+NTf(-d),'g')}</button>`:`<div class="fgw">${fpl('少收 '+NTf(-d),'y')}<button class="fgb" data-fgift="${gk}">是送禮？</button></div>`})()}</div>`).join('');
+   const E=(L.entries||[]).map((e,ei)=>`<div class="fre" data-fre="${esc(f)}|${ei}"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div>${(()=>{if(!(has(e.due)&&has(e.paid)))return '';const d=Math.round(e.paid-e.due),gk=esc(f)+'|'+ei;return d===0?fpl('剛好','g'):d>0?fpl('多收 '+NTf(d),'r'):e.gift?`<button class="fgb on" data-fgift="${gk}">${fpl('🎁 送禮 '+NTf(-d),'g')}</button>`:`<div class="fgw">${fpl('少收 '+NTf(-d),'y')}<button class="fgb" data-fgift="${gk}">是送禮？</button></div>`})()}</div>`+flEntItems(f,e,ei)).join('');
    const hasSum=has(sm.due)||has(sm.paid)||ne,ht=(L.head||'').replace(/（.*$/,''),pill=hasSum?fpl('已結算','g'):ht?fpl(esc(ht),'b'):'';
-   const sub=[has(sm.due)?'應收 '+NTf(sm.due):'',has(sm.paid)?'實收 '+NTf(sm.paid):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
+   const EN=(L.entries||[]).filter(e=>has(e.due)||has(e.paid)),tD=EN.length?EN.reduce((a,e)=>a+(+e.due||0),0):sm.due,tP=EN.length?EN.reduce((a,e)=>a+(+e.paid||0),0):sm.paid;
+   const sub=[has(tD)?'應收 '+NTf(tD):'',has(tP)?'實收 '+NTf(tP):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
    return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op&&ne,pill,sub)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+E:''}</div>`}).join('')}
 function flView(){const L=flPick(flList());
   if(flPg==='rec')return flRecs()||'<div class="empty">沒有結算紀錄</div>';
@@ -3226,7 +3233,7 @@ function flView(){const L=flPick(flList());
       return `<div class="ffc${op?' open':''}">${fhead('d:'+f,f,op,fpl('完成 '+s.n+' 件','g'),sub)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+A.map(flCard).join(''):''}</div>`}).join('')||'<div class="empty">還沒有已完成的商品<br><small>已到貨、已交貨、付款結清（或送禮）的商品會移到這裡</small></div>'}
   const T=L.filter(x=>!x.done),G=flGrp(T),F=FST[flF.st]||FST.all;
   const fs=[...G.keys()].filter(f=>G.get(f).some(F)).map(f=>[f,flSum(G.get(f))]).sort((a,b)=>flByDate(a[0],b[0]));
-  return fs.map(([f,s])=>{const op=FOPEN.has('t:'+f),P=[];if(s.owe>0)P.push(fpl('待收 '+NTf(s.owe),'r'));if(s.hand)P.push(fpl('待交 '+s.hand,'g'));if(s.pre)P.push(fpl('未到 '+s.pre,'b'));if(s.chk)P.push(fpl('待確認 '+s.chk,'y'));
+  return fs.map(([f,s])=>{const op=FOPEN.has('t:'+f),P=[];if(s.owe>0)P.push(fpl('待收 '+NTf(s.owe),'r'));if(s.hand)P.push(fpl('待交 '+s.hand,'g'));if(s.pre)P.push(fpl('預購中 '+s.pre,'b'));if(s.chk)P.push(fpl('待確認 '+s.chk,'y'));
     return `<div class="ffc${op?' open':''}">${fhead('t:'+f,f,op,P.join(''),'',1)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+flSort(G.get(f).filter(F)).map(flCard).join(''):''}</div>`}).join('')||(flQ||flF.st!=='all'||flF.cat!=='all'?'<div class="empty">沒有符合的朋友</div>':'<div class="empty">目前沒有待處理的事 🎉<br><small>還沒付款、還沒到貨、還沒交貨的才會出現在這裡</small></div>')}
 function flBody(){const L=flList();flLastInit(L);favInit(L.map(x=>x.fr).concat(Object.keys(S.fledger||{})));const T=new Set(L.filter(x=>!x.done).map(x=>x.fr)).size,D=new Set(L.filter(x=>x.done).map(x=>x.fr)).size,R=Object.keys(S.fledger||{}).length;
   const op=(v,t,on)=>`<option value="${v}"${on===v?' selected':''}>${t}</option>`,nf=(flF.cat!=='all')+(flF.st!=='all')+(flF.so!=='eta');
@@ -3237,7 +3244,7 @@ function flBody(){const L=flList();flLastInit(L);favInit(L.map(x=>x.fr).concat(O
 function fTop(){return ''}
 function drawFl(){$('fl').innerHTML=`<div class="mh"><button id="flx">完成</button><b>朋友的商品</b><span style="width:48px"></span></div>`+flBody()}
 /* 朋友頁的點擊（主畫面與朋友清單共用）；只改付款狀態（fpd）與交貨日（giv），不改任何金額 */
-function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg],[data-fx],[data-fp],[data-fg],[data-fmo],[data-fed],[data-fpan],[data-fren],[data-fgift]');
+function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg],[data-fx],[data-fp],[data-fg],[data-fmo],[data-fed],[data-fpan],[data-fren],[data-fgift],[data-fre]');
   if(b){e.stopImmediatePropagation();e.preventDefault();const d=b.dataset;
     if(d.fpg){flPg=d.fpg;redraw();scrollTo(0,0);return true}
     if(d.fx){FOPEN.has(d.fx)?FOPEN.delete(d.fx):FOPEN.add(d.fx);redraw();return true}
@@ -3245,6 +3252,7 @@ function flClick(e,redraw,inSheet){const t=e.target;const b=t.closest('[data-fpg
     if(d.fpan){flPan=!flPan;redraw();return true}
     if(d.fren!==undefined){flRename(d.fren,redraw);return true}
     if(d.fgift!==undefined){flGift(d.fgift,redraw);return true}
+    if(d.fre!==undefined){const k='e:'+d.fre;FOPEN.has(k)?FOPEN.delete(k):FOPEN.add(k);redraw();return true}
     if(d.fed){if(inSheet)$('fl').classList.remove('show');openEd(d.fed);return true}
     const k=d.fp||d.fg,[id,ix]=k.split('|'),o=items.find(x=>x.id===id),it=o&&o.items[+ix];if(!it)return true;const v=d.v;
     mutOrders([o],()=>{if(d.fp)it.fpd=v;else it.giv=v==='1'?(it.giv||today()):''}).then(ok=>{redraw();if(ok){const x=flList().find(y=>y.o===o&&y.it===it);toast(x&&x.done?'✓ 已記錄，這件移到「已完成」':'✓ 已記錄')}});return true}
