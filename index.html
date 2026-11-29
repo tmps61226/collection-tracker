@@ -228,8 +228,8 @@ html,body{touch-action:manipulation}#dv{z-index:5;max-width:100vw;overflow-x:hid
 .th img{width:100%;height:100%;object-fit:contain;border-radius:12px}
 .th i{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#000a;color:#fff;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center}
 .th b{position:absolute;left:4px;bottom:3px;font-size:10px;background:var(--tx);color:var(--bg);border-radius:6px;padding:0 5px}
-.th .zm{position:absolute;right:3px;bottom:3px;width:26px;height:26px;border-radius:50%;background:#fffe;box-shadow:0 1px 4px #0003;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
-#zmv{position:fixed;inset:0;z-index:9990;background:#000;display:flex;flex-direction:column}#zmv .zb{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;color:#fff;font-size:13px}#zmv .zb button{border:0;border-radius:18px;padding:8px 14px;background:#fff;color:#222;font-size:15px}#zmv .zs{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}#zmv .zs img{display:block;width:100%;height:auto;margin:0 auto}
+.th .zm{pointer-events:none;position:absolute;right:3px;bottom:3px;width:26px;height:26px;border-radius:50%;background:#fffe;box-shadow:0 1px 4px #0003;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
+#zmv{position:fixed;inset:0;z-index:9990;background:#000;display:flex;flex-direction:column}#zmv .zb{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;color:#fff;font-size:13px}#zmv .zb button{border:0;border-radius:18px;padding:8px 14px;background:#fff;color:#222;font-size:15px}#zmv .zs{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}#zmv .zs img{display:block;width:100%;height:auto;margin:0 auto}#zmv .zf{display:flex;justify-content:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}#zmv .zf button{border:0;border-radius:22px;padding:12px 28px;background:#fff;color:#222;font-size:16px;font-weight:600}#zmv .zf button:disabled{background:#555;color:#ddd}
 .it{background:var(--tile);border-radius:16px;padding:10px;margin:8px 0;position:relative}
 .it input{border:0;background:var(--card);border-radius:12px;padding:9px 12px;width:100%;margin-bottom:6px}
 .it .two{display:flex;gap:6px}.it .two input{margin:0}
@@ -605,7 +605,7 @@ async function metaAccept(){let R;try{R=await loadAll()}catch(e){toast('⚠ 讀�
             st.put(Object.assign(metaOf((((m2&&typeof m2.rev==='number')?m2.rev:0))+1,ids2,chOf(fps),shOf(s2)),IMGON?{img:1}:{}),K.meta)}catch(e){fail(e)}}}catch(e){fail(e)}}}catch(e){fail(e)}};
     }catch(e){fail(e)}}});location.reload()}catch(e){toast('⚠ 沒辦法繼續（資料沒有改動）：'+e.message,9000)}}
 /* 唯讀／讀取中／套用中：畫面上所有會改資料的按鈕都擋下（只放行「本身就是」瀏覽、關閉、救援用的元素） */
-const RO_OK='.fpl label,#vs,#vg,#vc,#vf,#vl,.vt button,#chips button,#fpt button,#fmore,#sbtn,#q,#fc,#so,#hs,#hsl,#hsw,#hh,#hpx,#isbtn,#hcol,#dcx,#gear,#sx,#im,#imf,#sydn,[data-snap],#ex,#exl,#bkv,#bkvf,[data-rg],#ghtok,#ghrepo,#autosync,.gh,.cd>h3,#arx,.arl,#flx,#fl [data-ft],[data-kf],[data-cf],[data-ktog],#rob button,#svf button,#uswarn button,[data-bkp],[data-bkc],[data-svf],#bkps,#migstop,[data-mg2],[data-bs],[data-zm],#zmv,#zmv button';
+const RO_OK='.fpl label,#vs,#vg,#vc,#vf,#vl,.vt button,#chips button,#fpt button,#fmore,#sbtn,#q,#fc,#so,#hs,#hsl,#hsw,#hh,#hpx,#isbtn,#hcol,#dcx,#gear,#sx,#im,#imf,#sydn,[data-snap],#ex,#exl,#bkv,#bkvf,[data-rg],#ghtok,#ghrepo,#autosync,.gh,.cd>h3,#arx,.arl,#flx,#fl [data-ft],[data-kf],[data-cf],[data-ktog],#rob button,#svf button,#uswarn button,[data-bkp],[data-bkc],[data-svf],#bkps,#migstop,[data-mg2],[data-bs],[data-c],#zmv,#zmv button';
 const ACT='button,input,select,textarea,label,a,[data-pa],[data-fp],[data-fg],[data-ard],[data-arg],[data-h],[data-hi],[data-hide],[data-fq],[data-fr]';
 ['click','change','input','contextmenu'].forEach(ev=>document.addEventListener(ev,e=>{if(writable())return;const t=e.target;if(!(t instanceof Element))return;const act=t.closest(ACT);if(!act)return;if(act.matches(RO_OK))return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();if(ev==='click')roBlock()},true));
 /* 存檔中的成功提示先排隊，真的寫進手機才顯示；失敗就不顯示 */
@@ -990,8 +990,8 @@ function drawEd(){
     <input type="file" id="docf" accept="application/pdf,.pdf,.txt,.md,.csv,.tsv,.json,.html,.htm,.eml,.xlsx,.xlsm,.xls,.ods,.docx,text/*,image/*" multiple hidden><input type="file" id="shotf" accept="image/*" multiple hidden>
     <div class="msg" id="msg"></div><div class="msg" id="gu"></div>
     <details class="adv" data-adv="gk" ${(!k||ADV.gk)?'open':''}><summary>金鑰設定</summary><div class="fr"><span>Gemini Key</span><input id="gk" type="password" placeholder="貼上免費金鑰" value="${esc(k)}"></div><button class="btn" id="tk">測試金鑰</button></details></div>
-  <div class="cd"><h3>訂單明細圖片（點一下設為封面）</h3>
-    <div class="thumbs">${cur.imgs.map((m,i)=>`<div class="th ${i===cur.cover?'cv':''}" data-c="${i}"><img loading="lazy" decoding="async" ${IS(m.s,'f')}>${i===cur.cover?'<b>封面</b>':''}<i data-rm="${i}">×</i><span class="zm" data-zm="${i}" aria-label="放大看">🔍</span></div>`).join('')}</div>
+  <div class="cd"><h3>訂單明細圖片（點圖放大看）</h3>
+    <div class="thumbs">${cur.imgs.map((m,i)=>`<div class="th ${i===cur.cover?'cv':''}" data-c="${i}"><img loading="lazy" decoding="async" ${IS(m.s,'f')}>${i===cur.cover?'<b>封面</b>':''}<i data-rm="${i}">×</i><span class="zm" aria-hidden="true">🔍</span></div>`).join('')}</div>
     <input type="file" id="imgf" accept="image/*" multiple hidden><div class="itools"><button class="btn" id="addimg">＋新增</button>${cover(cur)?(cur.imgs[cur.cover]&&cur.imgs[cur.cover].o?'<button class="btn" id="undo">還原</button><button class="btn" id="cclc">🧹清殘影</button>':'<button class="btn" id="bg">✂️去背</button>')+'<button class="btn" id="crc">✂裁切</button><button class="btn" id="pstc">📋貼上去背</button>':''}</div>
     <div class="msg" id="msg2"></div></div>
   <div class="cd">${seg('status',[['wish','想買'],['pre','預購中'],['have','已到貨'],['sold','已售出']])}
@@ -1084,7 +1084,7 @@ MO.addEventListener('click',ev=>{
   const hi=t.closest('[data-hi]');if(hi){const [ii,nn]=hi.dataset.hi.split('|').map(Number),itm=cur.items[ii];if(itm){itm.love=(lv(cur,itm)===nn&&itm.love!=null)?nn-1:nn;if(itm.love<0)itm.love=0;drawEd()}return}
   if(h){cur.love=+h.dataset.h;drawEd();return}
   if(rm){cur.imgs.splice(+rm.dataset.rm,1);cur.cover=0;drawEd();return}
-  if(th){cur.cover=+th.dataset.c;drawEd();return}
+  if(th){const k=+th.dataset.c,m=cur.imgs[k];if(m&&m.s)zoomView(m.s,k);return}
   if(!b)return;const id=b.id;
   if(b.dataset.sq!==undefined){const it=cur.items[+b.dataset.sq],q=+it.qty||1;it.sq=Math.max(0,Math.min(q,sq(it)+(+b.dataset.d)));if(!it.sq)it.sp='';derive(cur);drawEd();return}
   if(b.dataset.ex){const k=b.dataset.ex,on=xon(k);(ADV.ex=ADV.ex||{})[k]=!on;if(on){if(k==='ship')cur.ship=0;else if(k==='deposit'){cur.deposit=0;if(cur.pay==='deposit')cur.pay='unpaid'}else cur[k]=''}else if(k==='deposit')cur.pay='deposit';drawEd();return}
@@ -1993,9 +1993,11 @@ function migUI(msg,pct,canStop){let e=$('migov');if(!msg){if(e)e.remove();return
   e.innerHTML='<b style="font-size:17px">升級儲存方式</b><div></div><div style="width:80%;max-width:320px;height:8px;border-radius:4px;background:#fff3"><i style="display:block;height:100%;border-radius:4px;background:#fff;width:'+Math.round((pct||0)*100)+'%"></i></div>'+(canStop?'<button class="btn" id="migstop" style="background:#fff;color:#222">暫停（下次可以繼續）</button>':'');e.children[1].textContent=msg;const b=$('migstop');if(b)b.onclick=()=>{MIGSTOP=true;b.disabled=true;b.textContent='做完這一筆就暫停…'}}
 /* v472 當機保護：舊的儲存方式啟動時要把全部圖片讀進記憶體；資料太多時 iPhone 會一打開就關掉、一直重來。
    啟動前先記一筆「正在讀入舊資料」，順利開好才清掉；下次啟動還看到這筆，就先不讀入，讓使用者選擇直接升級（一筆一筆處理）或再試一次 */
-/* 放大看訂單明細圖：點 🔍 全螢幕顯示完整的圖；兩指縮放或雙擊放大，點「關閉」回去（點圖片本身仍是設為封面） */
-async function zoomView(v){let u=v;try{if(isRef(v))u=await imgURL(v,'f')}catch(e){}if(!u){toast('這張圖讀不到');return}
-  const e=document.createElement('div');e.id='zmv';e.innerHTML='<div class="zb"><span>兩指縮放・雙擊放大</span><button id="zmx">關閉</button></div><div class="zs"><img alt=""></div>';document.body.appendChild(e);
+/* 放大看訂單明細圖：點圖全螢幕顯示完整的圖；兩指縮放或雙擊放大；下方「設為封面」；「關閉」回編輯 */
+async function zoomView(v,k){let u=v;try{if(isRef(v))u=await imgURL(v,'f')}catch(e){}if(!u){toast('這張圖讀不到');return}
+  const e=document.createElement('div');e.id='zmv';e.innerHTML='<div class="zb"><span>兩指縮放・雙擊放大</span><button id="zmx">關閉</button></div><div class="zs"><img alt=""></div>'+(k!=null?'<div class="zf"><button id="zmc"></button></div>':'');document.body.appendChild(e);
+  const cb=e.querySelector('#zmc'),cv=()=>{if(!cb)return;const on=cur&&cur.cover===k;cb.textContent=on?'✓ 這張是封面':'設為封面';cb.disabled=on};cv();
+  if(cb)cb.onclick=()=>{if(!cur||!cur.imgs[k])return;cur.cover=k;drawEd();cv();toast('已設為封面')};
   const im=e.querySelector('img'),sc=e.querySelector('.zs');im.src=u;let w=100,w0=100;
   /* 以手指位置為中心放大，放大後那個位置還在手指下面 */
   const set=(x,cx,cy)=>{const r=sc.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}const px=cx-r.left,py=cy-r.top,fx=(sc.scrollLeft+px-im.offsetLeft)/(im.offsetWidth||1),fy=(sc.scrollTop+py-im.offsetTop)/(im.offsetHeight||1);
@@ -2003,7 +2005,6 @@ async function zoomView(v){let u=v;try{if(isRef(v))u=await imgURL(v,'f')}catch(e
   e.querySelector('#zmx').onclick=()=>e.remove();
   let lt=0;im.addEventListener('touchend',ev=>{const t=Date.now();if(t-lt<300){ev.preventDefault();const p=ev.changedTouches&&ev.changedTouches[0];set(w>100?100:250,p&&p.clientX,p&&p.clientY);lt=0;return}lt=t});im.addEventListener('dblclick',ev=>set(w>100?100:250,ev.clientX,ev.clientY));
   let gx,gy;sc.addEventListener('gesturestart',ev=>{ev.preventDefault();w0=w;gx=ev.clientX;gy=ev.clientY});sc.addEventListener('gesturechange',ev=>{ev.preventDefault();set(w0*ev.scale,gx,gy)});sc.addEventListener('gestureend',ev=>ev.preventDefault())}
-document.addEventListener('click',ev=>{const z=ev.target.closest&&ev.target.closest('[data-zm]');if(!z)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();const m=cur&&cur.imgs&&cur.imgs[+z.dataset.zm];if(m&&m.s)zoomView(m.s)},true);
 const BOOTK='bootLeg';
 /* 已經順利開好之後才重新整理或關閉（例如切換儲存方式、確認用過舊版）→ 不算當機 */
 let BOOTREL=null;const bootDone=()=>{lsSet(BOOTK,'');if(BOOTREL){BOOTREL();BOOTREL=null}};
@@ -3175,7 +3176,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472-zoom ede007d';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v472-zoom f6210d2';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
