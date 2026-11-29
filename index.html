@@ -394,7 +394,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v474・11/29';
+const APPV='v475・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3256,8 +3256,9 @@ function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return Object.keys(D).filte
    const DIFF=/^\s*(剛好(結清)?|已?結清|(溢收|多收|少收|多付|少付)\s*(NT\$)?\s*\d[\d,]*)\s*$/;
    const E=(L.entries||[]).map((e,ei)=>`<div class="fre" data-fre="${esc(f)}|${ei}"><div><b>${esc(fmt(e.d)||e.d||'')}</b>${has(e.due)||has(e.paid)?`<small>應收 ${has(e.due)?NTf(e.due):'—'} ・ 實收 ${has(e.paid)?NTf(e.paid):'—'}</small>`:''}${e.txt&&!DIFF.test(e.txt)?`<small>${esc(e.txt)}</small>`:''}</div>${(()=>{if(!(has(e.due)&&has(e.paid)))return '';const d=Math.round(e.paid-e.due),gk=esc(f)+'|'+ei;return d===0?fpl('剛好','g'):d>0?fpl('多收 '+NTf(d),'r'):e.gift?`<button class="fgb on" data-fgift="${gk}">${fpl('🎁 送禮 '+NTf(-d),'g')}</button>`:`<div class="fgw">${fpl('少收 '+NTf(-d),'y')}<button class="fgb" data-fgift="${gk}">是送禮？</button></div>`})()}</div>`+flEntItems(f,e,ei)).join('');
    const hasSum=has(sm.due)||has(sm.paid)||ne,ht=(L.head||'').replace(/（.*$/,''),pill=hasSum?fpl('已結算','g'):ht?fpl(esc(ht),'b'):'';
-   const EN=(L.entries||[]).filter(e=>has(e.due)||has(e.paid)),tD=EN.length?EN.reduce((a,e)=>a+(+e.due||0),0):sm.due,tP=EN.length?EN.reduce((a,e)=>a+(+e.paid||0),0):sm.paid;
-   const sub=[has(tD)?'應收 '+NTf(tD):'',has(tP)?'實收 '+NTf(tP):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
+   /* 應收扣掉標成送禮的部分（那幾次的應收−實收），送禮另外列出 */
+   const EN=(L.entries||[]).filter(e=>has(e.due)||has(e.paid)),tG=EN.reduce((a,e)=>a+(e.gift?Math.max(0,(+e.due||0)-(+e.paid||0)):0),0),tD=EN.length?EN.reduce((a,e)=>a+(+e.due||0),0)-tG:sm.due,tP=EN.length?EN.reduce((a,e)=>a+(+e.paid||0),0):sm.paid;
+   const sub=[has(tD)?'應收 '+NTf(tD):'',has(tP)?'實收 '+NTf(tP):'',tG?'送禮 '+NTf(tG):''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join('');
    return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op&&ne,pill,sub)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+E:''}</div>`}).join('')}
 function flView(){const L=flPick(flList());
   if(flPg==='rec')return flRecs()||'<div class="empty">沒有結算紀錄</div>';
