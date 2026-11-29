@@ -364,7 +364,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（小數點後一位加 1、日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v472.7・11/29';
+const APPV='v472.8・11/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2485,7 +2485,8 @@ function renderAr(st){
   const el=$('ar');if(!el)return;const A=arList(),late=A.filter(x=>x.d!==null&&x.d<0).length,soon=A.filter(x=>x.d!==null&&x.d>=0&&x.d<=7).length;
   if(!A.length){el.innerHTML='';return}
   el.innerHTML=`<button class="arl" data-arp="1" style="${late?'':'background:var(--chip);color:var(--tx)'}"><span>⏰ ${late?late+' 筆預購超過預計到貨日':soon?soon+' 筆預購 7 天內會到':A.length+' 筆預購中'}</span><span>›</span></button>`}
-function arThumb(o){const s=cover(o)||(o.items.find(i=>i.img)||{img:{}}).img.s||'';return s?`<img ${IS(s,'t')} alt="">`:''}
+/* 預購動態的小圖：先用商品圖；沒有商品圖才用訂單明細圖（封面） */
+function arThumb(o){const s=(o.items.find(i=>i.img&&i.img.s)||{img:{}}).img.s||cover(o)||'';return s?`<img ${IS(s,'t')} alt="">`:''}
 function drawArp(){const L=arList(),wd=d=>'日一二三四五六'[new Date(d+'T00:00').getDay()],md=d=>{const x=d.split('-');return (+x[1])+'/'+(+x[2])+'（'+wd(d)+'）'};
   const G=[['已超過預計到貨日',L.filter(x=>x.d!==null&&x.d<0).sort((a,b)=>a.d-b.d),'late'],['7 天內會到',L.filter(x=>x.d!==null&&x.d>=0&&x.d<=7).sort((a,b)=>a.d-b.d),'soon'],['之後才到',L.filter(x=>x.d!==null&&x.d>7).sort((a,b)=>a.d-b.d),'later'],['還沒填或日期不正確',L.filter(x=>x.d===null),'none']];
   const pill=x=>x.d===null?'<i class="ap none">未填日期</i>':x.d<0?`<i class="ap late">晚了 ${-x.d} 天</i>`:x.d===0?'<i class="ap soon">今天</i>':`<i class="ap ${x.d<=7?'soon':'later'}">還有 ${x.d} 天</i>`;
