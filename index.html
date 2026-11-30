@@ -39,7 +39,7 @@ input,select,textarea,button{font:inherit;color:var(--tx)}
 .cell img,.row img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 2px 3px #0003)}
 .nm{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pr{color:var(--mu);font:600 15px var(--num)}
-.cs{font-style:normal;font-size:.7em;margin-right:1px;letter-spacing:.02em}
+.dr span.nt0,.nt0{white-space:nowrap;color:inherit}.cs{font-style:normal;font-size:.7em;margin-right:1px;letter-spacing:.02em}
 .tw .nt{font-style:normal;font-size:.7em;margin-right:2px;letter-spacing:.02em}
 .pr .tw{display:block;text-align:center;font-size:15px;color:#c4705c;margin-top:-1px}
 .bd{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;background:var(--chip);color:var(--mu);margin-left:4px}
@@ -395,7 +395,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v484・11/30';
+const APPV='v485・11/30';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -900,7 +900,7 @@ function openDetail(id,ix){
   let list='',rows='';
   if(single){if(it.note)rows+=R('備註',esc(it.note))}
   else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
-  if(o.fsc)rows+=R('運費','🎫 免運券'+(+o.fsc.ship>0?'('+money(o,+o.fsc.ship)+')':''));
+  if(o.fsc)rows+=R('運費','🎫 免運券'+(+o.fsc.ship>0?'(<span class="nt0">'+money(o,+o.fsc.ship)+'</span>)':''));
   else if(o.status!=='wish')rows+=`<div class="dr dsh"><span>運費${!single||o.items.length>1?'<small class="inote">整筆訂單</small>':''}</span><b>${+o.ship?money(o,+o.ship):'<em>0</em>'}${!+o.ship&&shipDefOk(o)?`<button type="button" data-dsh="def">＋${money(o,SHIPDEF)}</button>`:''}<button type="button" data-dsh="ed">改</button></b></div>`;
   if(!(o.items.length===1&&!+o.ship))rows+=R('訂單總額','NT$'+Math.round(tw(o,total(o))).toLocaleString());
   if(+o.twPaid>0){let ta=+o.twPaid;if(o.feeLater==='1')ta+=(+o.feeAmt>0?+o.feeAmt:o.twPaid*feeOf(o)/100);rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');rows+=R('訂單總額','NT$'+Math.round(ta).toLocaleString())}
@@ -1003,7 +1003,7 @@ const h=e.target.closest('[data-dh]');if(h&&dvState){const o=items.find(x=>x.id=
 let ADV={};
 const XF=[['deposit','已付訂金','number','0'],['ship','運費／折扣','text','折扣填負數'],['supAmt','二補','number','金額']];
 const xon=k=>{const x=ADV.ex||{};if(k in x)return x[k];return k==='ship'?((+cur.ship||0)!==0||!!cur.fsc):k==='deposit'?cur.pay==='deposit':(+cur[k]||0)>0};
-const xfields=()=>`<div class="xch">${XF.map(f=>`<button data-ex="${f[0]}" class="${xon(f[0])?'on':''}">${f[1]}</button>`).join('')}</div>`+XF.filter(f=>xon(f[0])).map(f=>`<div class="fr big"><span>${f[1]}</span><input data-f="${f[0]}" type="${f[2]}" ${f[2]==='number'?'inputmode="decimal"':''} value="${esc(cur[f[0]])}" placeholder="${f[3]}"></div>`+(f[0]==='ship'?`<div class="fscr"><button type="button" id="efsc" class="${cur.fsc?'on':''}">${cur.fsc?'🎫 免運券'+(+cur.fsc.ship>0?'('+money(cur,+cur.fsc.ship)+')':''):'🎫 免運券'}</button></div>`:'')).join('');
+const xfields=()=>`<div class="xch">${XF.map(f=>`<button data-ex="${f[0]}" class="${xon(f[0])?'on':''}">${f[1]}</button>`).join('')}</div>`+XF.filter(f=>xon(f[0])).map(f=>`<div class="fr big"><span>${f[1]}</span><input data-f="${f[0]}" type="${f[2]}" ${f[2]==='number'?'inputmode="decimal"':''} value="${esc(cur[f[0]])}" placeholder="${f[3]}"></div>`+(f[0]==='ship'?`<div class="fscr"><button type="button" id="efsc" class="${cur.fsc?'on':''}">${cur.fsc?'🎫 免運券'+(+cur.fsc.ship>0?'(<span class="nt0">'+money(cur,+cur.fsc.ship)+'</span>)':''):'🎫 免運券'}</button></div>`:'')).join('');
 /* 台灣（台幣）網購新訂單：運費預設 NT$38，可以改或按「🎫 免運券」；門市、日本現場、朋友幫買不預設。
    cur._sd＝運費還是預設值（使用者沒碰過），換來源／幣別時跟著變；存檔時拿掉 */
 const SHIPDEF=38,shipDefOk=o=>(o.cur||'TWD')==='TWD'&&!['門市／實體店','日本現場','朋友幫買'].includes(o.src);
@@ -3427,7 +3427,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 (function(){
   const skip={SCRIPT:1,STYLE:1,INPUT:1,TEXTAREA:1,OPTION:1,SELECT:1,TITLE:1};
   function walk(root){
-    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||skip[p.nodeName]||(p.classList&&(p.classList.contains('cs')||p.classList.contains('nt'))))return NodeFilter.FILTER_REJECT;return /NT\$|US\$|CN¥|¥|₩/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(!p||skip[p.nodeName]||(p.classList&&(p.classList.contains('cs')||p.classList.contains('nt')||p.classList.contains('nt0'))))return NodeFilter.FILTER_REJECT;return /NT\$|US\$|CN¥|¥|₩/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
     const L=[];while(w.nextNode())L.push(w.currentNode);
     L.forEach(n=>{const parts=n.nodeValue.split(/(NT\$|US\$|HK\$|CN¥|¥|₩)/),f=document.createDocumentFragment();parts.forEach((t,i)=>{if(i%2){const e=document.createElement('i');e.className='cs';e.textContent=t;f.appendChild(e)}else if(t)f.appendChild(document.createTextNode(t))});n.parentNode.replaceChild(f,n)})}
   let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;walk(document.body)})}).observe(document.body,{childList:true,subtree:true,characterData:true});
