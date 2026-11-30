@@ -900,7 +900,7 @@ function openDetail(id,ix){
   let list='',rows='';
   if(single){if(it.note)rows+=R('備註',esc(it.note))}
   else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
-  if(o.fsc)rows+=R('運費','🎫 免運券'+(+o.fsc.ship>0?'(原 '+money(o,+o.fsc.ship)+')':''));
+  if(o.fsc)rows+=R('運費','🎫 免運券'+(+o.fsc.ship>0?'('+money(o,+o.fsc.ship)+')':''));
   else if(o.status!=='wish')rows+=`<div class="dr dsh"><span>運費${!single||o.items.length>1?'<small class="inote">整筆訂單</small>':''}</span><b>${+o.ship?money(o,+o.ship):'<em>0</em>'}${!+o.ship&&shipDefOk(o)?`<button type="button" data-dsh="def">＋${money(o,SHIPDEF)}</button>`:''}<button type="button" data-dsh="ed">改</button></b></div>`;
   if(!(o.items.length===1&&!+o.ship))rows+=R('訂單總額','NT$'+Math.round(tw(o,total(o))).toLocaleString());
   if(+o.twPaid>0){let ta=+o.twPaid;if(o.feeLater==='1')ta+=(+o.feeAmt>0?+o.feeAmt:o.twPaid*feeOf(o)/100);rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');rows+=R('訂單總額','NT$'+Math.round(ta).toLocaleString())}
@@ -1003,7 +1003,7 @@ const h=e.target.closest('[data-dh]');if(h&&dvState){const o=items.find(x=>x.id=
 let ADV={};
 const XF=[['deposit','已付訂金','number','0'],['ship','運費／折扣','text','折扣填負數'],['supAmt','二補','number','金額']];
 const xon=k=>{const x=ADV.ex||{};if(k in x)return x[k];return k==='ship'?((+cur.ship||0)!==0||!!cur.fsc):k==='deposit'?cur.pay==='deposit':(+cur[k]||0)>0};
-const xfields=()=>`<div class="xch">${XF.map(f=>`<button data-ex="${f[0]}" class="${xon(f[0])?'on':''}">${f[1]}</button>`).join('')}</div>`+XF.filter(f=>xon(f[0])).map(f=>`<div class="fr big"><span>${f[1]}</span><input data-f="${f[0]}" type="${f[2]}" ${f[2]==='number'?'inputmode="decimal"':''} value="${esc(cur[f[0]])}" placeholder="${f[3]}"></div>`+(f[0]==='ship'?`<div class="fscr"><button type="button" id="efsc" class="${cur.fsc?'on':''}">${cur.fsc?'🎫 免運券'+(+cur.fsc.ship>0?'(原 '+money(cur,+cur.fsc.ship)+')':''):'🎫 免運券'}</button></div>`:'')).join('');
+const xfields=()=>`<div class="xch">${XF.map(f=>`<button data-ex="${f[0]}" class="${xon(f[0])?'on':''}">${f[1]}</button>`).join('')}</div>`+XF.filter(f=>xon(f[0])).map(f=>`<div class="fr big"><span>${f[1]}</span><input data-f="${f[0]}" type="${f[2]}" ${f[2]==='number'?'inputmode="decimal"':''} value="${esc(cur[f[0]])}" placeholder="${f[3]}"></div>`+(f[0]==='ship'?`<div class="fscr"><button type="button" id="efsc" class="${cur.fsc?'on':''}">${cur.fsc?'🎫 免運券'+(+cur.fsc.ship>0?'('+money(cur,+cur.fsc.ship)+')':''):'🎫 免運券'}</button></div>`:'')).join('');
 /* 台灣（台幣）網購新訂單：運費預設 NT$38，可以改或按「🎫 免運券」；門市、日本現場、朋友幫買不預設。
    cur._sd＝運費還是預設值（使用者沒碰過），換來源／幣別時跟著變；存檔時拿掉 */
 const SHIPDEF=38,shipDefOk=o=>(o.cur||'TWD')==='TWD'&&!['門市／實體店','日本現場','朋友幫買'].includes(o.src);
