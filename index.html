@@ -396,7 +396,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v487・12/1';
+const APPV='v488・12/1';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -696,7 +696,8 @@ const total=o=>sub(o)+(+o.ship||0);
 function fixPaid(){const l=items.filter(o=>(o.status==='have'||o.status==='sold')&&o.pay!=='paid');if(!l.length)return 0;return putPrev().then(sid=>{if(!sid)return snapFail();l.forEach(o=>{o.pay='paid';o.deposit=0});save({undo:sid});return l.length})}
 /* 付款和到貨分開：有記錄付款狀態就照記錄；舊資料已到貨／已售出但沒記錄付款的，沿用舊版當作已付清，但畫面標「付款未記錄」 */
 const payUnk=o=>(o.status==='have'||o.status==='sold')&&!o.pay;
-const paidAmt=o=>o.pay==='paid'?total(o):o.pay==='deposit'?Math.min(+o.deposit||0,total(o)):(o.pay==='unpaid'||o.pay==='cod')?0:payUnk(o)?total(o):0;
+/* 貨到付款：收到貨（已到貨／已售出）就是付清了 */
+const paidAmt=o=>o.pay==='paid'?total(o):o.pay==='deposit'?Math.min(+o.deposit||0,total(o)):o.pay==='cod'?(o.status==='have'||o.status==='sold'?total(o):0):o.pay==='unpaid'?0:payUnk(o)?total(o):0;
 const bal=o=>total(o)-paidAmt(o);
 const feeOf=o=>(o.fee===''||o.fee==null)?(+S.cardFee||0):(+o.fee||0);
 function effRate(o){
@@ -2960,7 +2961,7 @@ function applyRules(rules){let n=0;(rules||[]).forEach(R=>{const hits=[];items.f
     if(parts.length){o.items.splice(ix,1,...parts);n+=parts.length}if(R.ocat)o.cat=R.ocat;if(R.oset)Object.assign(o,R.oset)})});return n}
 function delByNote(L){let n=0;(L||[]).forEach(k=>{items.forEach(o=>{if(!(o.note||'').includes(k.note))return;const b=o.items.length;o.items=o.items.filter(i=>(i.name||'')!==k.name);n+=b-o.items.length});items=items.filter(o=>o.items.length>0)});return n}
 /* 補丁白名單：只允許改這些欄位，金額（單價、數量、幣別、匯率、運費）、編號、圖片一律不准用補丁改 */
-const PO_OK={status:v=>['wish','pre','have','sold'].includes(v),buyDate:'d',recvDate:'d',eta:'d',soldDate:'d',start:'d',cat:'s',seller:'s',src:'s',note:'s',link:'s',rel:'s',pay:v=>['paid','deposit','unpaid','cod',''].includes(v),fs:v=>['unrel','rel',''].includes(v),tg:v=>['1','2',''].includes(v),proxy:v=>['0','1',''].includes(v),fpd:v=>['0','1','g',''].includes(v)};
+const PO_OK={status:v=>['wish','pre','have','sold'].includes(v),buyDate:'d',recvDate:'d',eta:'d',soldDate:'d',start:'d',cat:'s',seller:'s',src:'s',note:'s',link:'s',rel:'s',pay:v=>['paid','deposit','unpaid','cod',''].includes(v),fs:v=>['unrel','rel',''].includes(v),tg:v=>['1','2','3',''].includes(v),proxy:v=>['0','1',''].includes(v),fpd:v=>['0','1','g',''].includes(v)};
 const PI_OK={name:'s',cat:'s',ch:'s',kind:'s',note:'s',fn:'s',sell:'b',hide:'b',got:'b',ap:'b',proxy:v=>['0','1',''].includes(v),fpd:v=>['0','1','g',''].includes(v),fpa:'n',sq:'n',sp:'n',giv:v=>v===''||/^\d{4}-\d{2}-\d{2}$/.test(v),love:'n'};
 function cleanSet(set,A){const ok={},bad=[];if(!isRec(set))return {ok,bad:['（格式錯誤）']};for(const [k,v] of Object.entries(set)){const r=A[k];let g=false;if(r==='s')g=typeof v==='string';else if(r==='d')g=v===''||(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v));else if(r==='n')g=v===''||(typeof v==='number'&&isFinite(v)&&v>=0)||(typeof v==='string'&&/^\d+(\.\d+)?$/.test(v));else if(r==='b')g=typeof v==='boolean'||v===0||v===1||v==='';else if(typeof r==='function')g=r(v);if(g)ok[k]=v;else bad.push(k)}return {ok,bad}}
 function planPatch(list){const P=[];let skip=0;const why=[];(list||[]).forEach(x=>{const o=x&&items.find(y=>y.id===x.id);if(!o){skip++;return}const os=x.set?cleanSet(x.set,PO_OK):{ok:{},bad:[]};if(os.bad.length)why.push(title(o).slice(0,12)+'：不允許改 '+os.bad.join('、'));const its=[];
