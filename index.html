@@ -1182,7 +1182,7 @@ MO.addEventListener('click',ev=>{
     if(names.length>q){alert('這個品項只有 '+q+' 個，但輸入了 '+names.length+' 款。\n款數不能比數量多（不然總數和金額會變多），請重新輸入。');return}
     const sold=sq(it);let toNew=false;if(sold>0&&sold<q)toNew=confirm('這件有 '+sold+' 個已經賣掉。\n已賣掉的是新分出來的這幾款嗎？\n按「確定」＝先算在新分出的款，按「取消」＝留在原本那一筆');
     const base=it.name||'',r=splitUnits(it,names.length,toNew,j=>Object.assign({name:(base?base+' ':'')+names[j]},it.ch?{ch:it.ch}:{}));if(!r)return;
-    if(+it.qty>0)cur.items.splice(i+1,0,...r);else cur.items.splice(i,1,...r);drawEd();toast('已分成 '+names.length+' 款'+(+it.qty>0?'，原本那筆還剩 '+it.qty+' 個':'')+'，可以各自加照片');return}
+    if(+it.qty>0)cur.items.splice(i+1,0,...r);else{if(it.img&&!r[0].img)r[0].img=it.img;cur.items.splice(i,1,...r)}drawEd();toast('已分成 '+names.length+' 款'+(+it.qty>0?'，原本那筆還剩 '+it.qty+' 個':'')+'，可以各自加照片');return}
   if(b.dataset.chs!==undefined){const i=+b.dataset.chs,it=cur.items[i],v=prompt('輸入角色／款式名稱，用頓號或逗號分開\n例如：美樂蒂、凱蒂、大耳狗\n（每個角色會變成一個品項，各自加照片、標已收到）','');if(v===null)return;
     const nm0=v.split(/[、,，;；\/\n]+/).map(x=>canon(x)).filter(Boolean),sk=new Set(),names=nm0.filter(x=>{const k=cK(x);if(sk.has(k))return false;sk.add(k);return true});if(!names.length)return;
     const q=+it.qty||1;if(names.length>q){alert('這個品項只有 '+q+' 個，但輸入了 '+names.length+' 個角色。\n角色數不能比數量多（不然總數和金額會變多），請重新輸入。');return}
@@ -3452,7 +3452,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v490 6874212';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v490 3a6006e';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
