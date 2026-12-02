@@ -396,7 +396,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v490・12/2';
+const APPV='v491・12/2';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -692,7 +692,9 @@ function calcEta(start,dur,unit){
 const chkWarn=o=>{if(!(+o.tot>0)||(o.cur&&o.cur!=='TWD')||(+o.ship<0))return'';const sm=sub(o),sh=+o.ship||0,df=sm+sh-o.tot;return Math.abs(df)<1?'':`<div class="warn">⚠ 品項加總 ${sm.toLocaleString()} ＋ 運費 ${sh.toLocaleString()} ＝ ${(sm+sh).toLocaleString()}，和圖上總額 ${Math.round(o.tot).toLocaleString()} ${df>0?'多':'少'}了 ${Math.abs(Math.round(df)).toLocaleString()}。可能有折扣，或有品項價格抓錯，請核對。<br><button class="wok" data-wok="1">我確認過了，不用提醒</button></div>`};
 const lv=(o,it)=>it&&it.love!=null&&it.love!==''?+it.love:(+o.love||0);
 const sub=o=>o.items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);
-const total=o=>sub(o)+(+o.ship||0);
+/* 二補（supAmt）是整筆訂單後來補的錢：算進總額，和運費一樣分攤到每件成本 */
+const shipX=o=>(+o.ship||0)+(+o.supAmt||0);
+const total=o=>sub(o)+shipX(o);
 function fixPaid(){const l=items.filter(o=>(o.status==='have'||o.status==='sold')&&o.pay!=='paid');if(!l.length)return 0;return putPrev().then(sid=>{if(!sid)return snapFail();l.forEach(o=>{o.pay='paid';o.deposit=0});save({undo:sid});return l.length})}
 /* 付款和到貨分開：有記錄付款狀態就照記錄；舊資料已到貨／已售出但沒記錄付款的，沿用舊版當作已付清，但畫面標「付款未記錄」 */
 const payUnk=o=>(o.status==='have'||o.status==='sold')&&!o.pay;
@@ -735,7 +737,7 @@ const STAL=[[/yodobashi|ヨドバシ/,['友都巴西','友都八喜','優都巴�
 let AVC=null;const nkey=x=>String(x||'').trim().toLowerCase();
 const avgMap=()=>{if(AVC)return AVC;const T=new Map();items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(i=>{if(!i.avg||!i.name)return;const q=+i.qty||1,k=nkey(i.name),t=T.get(k)||[0,0];t[0]+=rawUnit(o,i)*q;t[1]+=q;T.set(k,t)})});AVC=new Map([...T].map(([k,t])=>[k,t[0]/(t[1]||1)]));return AVC};
 const unitCost=(o,i)=>{if(i.avg&&i.name){const a=avgMap().get(nkey(i.name));if(a!=null)return a}return rawUnit(o,i)};
-const rawUnit=(o,i)=>Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,+o.ship||0)*(+i.price||0)/sub(o):tw(o,+o.ship||0)/(units(o)||1));
+const rawUnit=(o,i)=>Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipX(o))/(units(o)||1));
 const soldCost=o=>o.items.reduce((a,i)=>a+sq(i)*unitCost(o,i),0);
 const profitTW=o=>soldRev(o)-soldCost(o);
 function derive(o){if(o.status!=='have'&&o.status!=='sold')return;o.status=soldUnits(o)>=units(o)?'sold':'have';if(soldUnits(o)>0&&!o.soldDate)o.soldDate=today()}
@@ -750,7 +752,7 @@ const fpdOf=(o,it)=>it&&(it.fpd==='0'||it.fpd==='1'||it.fpd==='g')?it.fpd:o.fpd;
 const ip=(o,it)=>(it&&it.proxy)||o.proxy||'0';
 const friendNet=o=>{ // 朋友付的 − 朋友品項應分攤的成本 (正=多收)
   const fp=+o.fpaid||0;if(!fp)return null;const fr=o.items.filter(i=>ip(o,i)==='1'),mine=o.items.filter(i=>ip(o,i)!=='1');if(!fr.length||!mine.length)return null;
-  const sb=a=>a.reduce((x,i)=>x+(+i.qty||0)*(+i.price||0),0),fs=sb(fr),all=sb(o.items),fair=fs+(all?(+o.ship||0)*fs/all:0);return{fp,fair,net:fp-fair,mineSub:sb(mine)}};
+  const sb=a=>a.reduce((x,i)=>x+(+i.qty||0)*(+i.price||0),0),fs=sb(fr),all=sb(o.items),fair=fs+(all?shipX(o)*fs/all:0);return{fp,fair,net:fp-fair,mineSub:sb(mine)}};
 const got=(o,it)=>o.status==='have'||o.status==='sold'||(o.status==='pre'&&!!it.got);
 let kindF='',charF='',KH='',CH_H='',KO=(()=>{try{return localStorage.getItem('kopen')==='1'}catch(e){return false}})();const CH=()=>Array.isArray(S.chars)?S.chars:[];
 const cfs=(t,ar)=>{const n=[...String(t)].reduce((a,c)=>a+(/[\x00-\x7f]/.test(c)?.55:1),0)+(ar?.7:0),f=Math.max(12,Math.min(28,Math.floor(92/Math.max(n,1))));return f<28?' style="font-size:'+f+'px'+(f<=12?';white-space:normal;line-height:1.2':'')+'"':''};
@@ -764,7 +766,7 @@ function scoped(fc){
   const out=[];items.forEach(o=>{const f=o.items.filter(i=>vis(o,i,fc));if(!f.length)return;if(f.length===o.items.length){out.push(o);return}
     const r=sub(o)?f.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0)/sub(o):0;
     let adj=0;const fn=friendNet(o);if(fn&&fn.mineSub&&o.items.filter(i=>ip(o,i)==='1').every(i=>!f.includes(i))){const fsub=f.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);adj=fn.net*Math.min(1,fsub/fn.mineSub)}
-    out.push(Object.assign({},o,{items:f,ship:(+o.ship||0)*r-adj,deposit:(+o.deposit||0)*r,twPaid:o.twPaid?+o.twPaid*r:o.twPaid,feeAmt:o.feeAmt?+o.feeAmt*r:o.feeAmt}))});
+    out.push(Object.assign({},o,{items:f,ship:(+o.ship||0)*r-adj,supAmt:(+o.supAmt||0)*r,deposit:(+o.deposit||0)*r,twPaid:o.twPaid?+o.twPaid*r:o.twPaid,feeAmt:o.feeAmt?+o.feeAmt*r:o.feeAmt}))});
   return out}
 function render(){
   document.body.classList.toggle('fm',fMode);AVC=null;mig79();const st=scoped($('fc').value);renderBk();renderAr(st);
@@ -816,7 +818,7 @@ function render(){
     const split=mixed||((o.status==='have'||o.status==='sold')&&(o.items.length>1||soldUnits(o)>0))||(o.status==='pre'&&(o.items.length>1||o.items.some(i=>i.got)));
     if(split)o.items.forEach(it=>{
       const q=+it.qty||1,n=sq(it),r=q-n;
-      const shu=(+o.ship||0)/(o.items.length||1);
+      const shu=shipX(o)/(o.items.length||1);
       const u=(fs==='sold'&&n>0&&r>0)?n:(n>0&&r>0?r:q);
       const gt=o.status==='pre'&&!!it.got;if(o.status==='pre'&&((fs==='have'&&!gt)||(fs==='pre'&&gt)))return;
       if(!vis(o,it,fc))return;if(fs==='have'&&r<=0)return;if(fs==='sold'&&(n<=0||r>0))return;if(HSE()&&r<=0)return;
@@ -3015,7 +3017,7 @@ $('bulkf').addEventListener('change',e=>{const fs=[...e.target.files];e.target.v
 function fillZero(o,T){ // 未填價格的品項，平均分掉「實際總額 − 已知價格」的剩餘
   const r0=effRate(o),zi=o.items.filter(i=>!(+i.price>0)),zu=zi.reduce((a,i)=>a+(+i.qty||1),0);
   if(!zu||!(r0>0))return '沒有未填價格的品項';
-  const rest=T/r0-sub(o)-(+o.ship||0),av=T/r0-(+o.ship||0);if(av<=0)return '實際總額太小，扣掉運費後沒有金額可分';
+  const rest=T/r0-sub(o)-shipX(o),av=T/r0-shipX(o);if(av<=0)return '實際總額太小，扣掉運費（和二補）後沒有金額可分';
   o.tw0=o.twPaid===undefined?'':o.twPaid;o.items.forEach(i=>{if(i.p0===undefined)i.p0=i.price});
   if(rest<=0){ // 已知價格已用完總額：從已填價格的品項照比例拆一份給未填的（每件權重＝已填品項的平均單價）
     const ki=o.items.filter(i=>+i.price>0),ku=ki.reduce((a,i)=>a+(+i.qty||1),0),ks=sub(o),w=ks/ku,f=av/(ks+zu*w);
@@ -3166,7 +3168,7 @@ const ccTxt=cc=>cc.slice(0,8).map(c=>'・'+String(c.n).slice(0,16)+(c.fn?'（幫
 function buildMerge(ch,ev){const f=ch[0];if(new Set(ch.map(o=>o.cur||'TWD')).size>1)return null;
   const m=JSON.parse(JSON.stringify(f));m.id='o'+Date.now();
   m.items=[];ch.forEach(o=>JSON.parse(JSON.stringify(o.items)).forEach(i=>{if(i.p0!==undefined){i.price=i.p0;delete i.p0}m.items.push(i)}));
-  m.ship=ch.reduce((a,o)=>a+(+o.ship||0),0);delete m.fsc;if(ch.some(o=>o.fsc))m.fsc={ship:ch.reduce((a,o)=>a+(o.fsc?+o.fsc.ship||0:0),0)};
+  m.ship=ch.reduce((a,o)=>a+(+o.ship||0),0);{const sa=ch.reduce((a,o)=>a+(+o.supAmt||0),0);if(sa)m.supAmt=sa;else delete m.supAmt}delete m.fsc;if(ch.some(o=>o.fsc))m.fsc={ship:ch.reduce((a,o)=>a+(o.fsc?+o.fsc.ship||0:0),0)};
   const tt=ch.reduce((a,o)=>a+total(o),0),pd=ch.reduce((a,o)=>a+paidAmt(o),0);
   m.pay=pd>=tt-0.005?'paid':pd>0?'deposit':(ch.every(o=>o.pay==='cod')?'cod':'unpaid');m.deposit=m.pay==='deposit'?pd:0;
   m.twPaid=Math.round(ch.reduce((a,o)=>a+tw(o,total(o)),0)*100)/100;m.feeLater='';m.feeAmt='';delete m.tot;delete m.rate;m.pm='cash';m.fee='';
