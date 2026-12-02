@@ -397,7 +397,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v489・12/1';
+const APPV='v490・12/2';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1076,7 +1076,7 @@ ${it.img?`<div class="itools">${it.img.o?`<button class="btn" data-iun="${i}">�
       <div class="fr" style="padding:6px 0"><span>角色</span><select data-i="${i}" data-k="ch"><option value="">未設定</option>${(CH().includes(it.ch)||!it.ch?CH():[...CH(),it.ch]).map(k=>`<option ${it.ch===k?'selected':''}>${esc(k)}</option>`).join('')}<option value="__new">＋ 新增角色…</option></select></div>
       ${(it.kind==='扭蛋'||/扭蛋|轉蛋|盲|盒玩|一番賞/.test(it.name||'')||(+it.qty||1)>1)?`<div style="margin:4px 0 6px"><button class="btn" data-chs="${i}">＋ 一次輸入多個角色（自動拆成多個品項）</button></div>`:''}
       <div class="fr love" style="padding:6px 0"><span>喜愛</span><span>${[1,2,3,4,5].map(n=>`<span data-hi="${i}|${n}">${n<=lv(cur,it)?'♥':'♡'}</span>`).join('')}</span></div>
-      ${(+it.qty||1)>1?`<div style="margin:4px 0 6px"><button class="btn" data-split="${i}">＋ 拆出一款（盲盒不同款式）</button></div>`:''}<div class="two"><input data-i="${i}" data-k="qty" type="number" inputmode="numeric" placeholder="數量" value="${esc(it.qty)}"><input data-i="${i}" data-k="price" type="number" inputmode="decimal" placeholder="${isNP(it)?'忘記了':'單價'}" value="${isNP(it)?'':esc(it.price)}"${isNP(it)?' disabled':''}></div><div class="npr"><button type="button" data-np="${i}" class="${isNP(it)?'on':''}">${isNP(it)?'✓ 忘記價格（再按取消）':'🤔 忘記價格'}</button></div>${cur.taxf?`<input data-i="${i}" data-k="tx" type="number" inputmode="decimal" placeholder="（選填）這個品項的退稅金額（${CURN[cur.cur]||cur.cur}，合計）" value="${esc(it.tx||'')}" style="margin-top:6px">`:''}
+      ${(+it.qty||1)>1?`<div style="margin:4px 0 6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-split="${i}">＋ 拆出一款（盲盒不同款式）</button><button class="btn" data-spc="${i}">＋ 一次分成多款（例如顏色）</button></div>`:''}<div class="two"><input data-i="${i}" data-k="qty" type="number" inputmode="numeric" placeholder="數量" value="${esc(it.qty)}"><input data-i="${i}" data-k="price" type="number" inputmode="decimal" placeholder="${isNP(it)?'忘記了':'單價'}" value="${isNP(it)?'':esc(it.price)}"${isNP(it)?' disabled':''}></div><div class="npr"><button type="button" data-np="${i}" class="${isNP(it)?'on':''}">${isNP(it)?'✓ 忘記價格（再按取消）':'🤔 忘記價格'}</button></div>${cur.taxf?`<input data-i="${i}" data-k="tx" type="number" inputmode="decimal" placeholder="（選填）這個品項的退稅金額（${CURN[cur.cur]||cur.cur}，合計）" value="${esc(it.tx||'')}" style="margin-top:6px">`:''}
       ${cur.status==='have'||cur.status==='sold'?`<div class="sell"><span>已售出</span><button data-sq="${i}" data-d="-1">−</button><b>${sq(it)} / ${+it.qty||1}</b><button data-sq="${i}" data-d="1">＋</button>${sq(it)?`<input data-i="${i}" data-k="sp" type="number" inputmode="decimal" placeholder="賣了多少（台幣總額）" value="${esc(it.sp||'')}">`:''}</div>`:''}
 </div>`).join('')}
     <input type="file" id="itf" accept="image/*" hidden>
@@ -1175,6 +1175,14 @@ MO.addEventListener('click',ev=>{
   if(b.dataset.split!==undefined){const i=+b.dataset.split,it=cur.items[i],q=+it.qty||1;if(q<2)return;
     const sold=sq(it);let toNew=false;if(sold>0&&sold<q)toNew=confirm('這件有 '+sold+' 個已經賣掉。\n拆出來的這一款也是已經賣掉的嗎？\n按「確定」＝是，按「取消」＝不是');
     const r=splitUnits(it,1,toNew,()=>({name:it.name}));if(!r)return;cur.items.splice(i+1,0,...r);drawEd();toast('已拆出一款，可以改名字、加照片');return}
+  /* 一次分成多款（顏色／款式）：每款 1 個，名字後面加款式，角色不變、不會加進角色清單；總數、總價守恆 */
+  if(b.dataset.spc!==undefined){const i=+b.dataset.spc,it=cur.items[i],q=+it.qty||1;if(q<2)return;
+    const v=prompt('輸入要分的款式（例如顏色），用頓號或逗號分開\n例如：黃、紫、藍、橘、深藍、粉\n每一款會變成 1 個品項，名字後面加上款式（目前 '+q+' 個）','');if(v===null)return;
+    const names=[...new Set(v.split(/[、,，;；\/\n]+/).map(x=>x.trim()).filter(Boolean))];if(!names.length)return;
+    if(names.length>q){alert('這個品項只有 '+q+' 個，但輸入了 '+names.length+' 款。\n款數不能比數量多（不然總數和金額會變多），請重新輸入。');return}
+    const sold=sq(it);let toNew=false;if(sold>0&&sold<q)toNew=confirm('這件有 '+sold+' 個已經賣掉。\n已賣掉的是新分出來的這幾款嗎？\n按「確定」＝先算在新分出的款，按「取消」＝留在原本那一筆');
+    const base=it.name||'',r=splitUnits(it,names.length,toNew,j=>Object.assign({name:(base?base+' ':'')+names[j]},it.ch?{ch:it.ch}:{}));if(!r)return;
+    if(+it.qty>0)cur.items.splice(i+1,0,...r);else cur.items.splice(i,1,...r);drawEd();toast('已分成 '+names.length+' 款'+(+it.qty>0?'，原本那筆還剩 '+it.qty+' 個':'')+'，可以各自加照片');return}
   if(b.dataset.chs!==undefined){const i=+b.dataset.chs,it=cur.items[i],v=prompt('輸入角色／款式名稱，用頓號或逗號分開\n例如：美樂蒂、凱蒂、大耳狗\n（每個角色會變成一個品項，各自加照片、標已收到）','');if(v===null)return;
     const nm0=v.split(/[、,，;；\/\n]+/).map(x=>canon(x)).filter(Boolean),sk=new Set(),names=nm0.filter(x=>{const k=cK(x);if(sk.has(k))return false;sk.add(k);return true});if(!names.length)return;
     const q=+it.qty||1;if(names.length>q){alert('這個品項只有 '+q+' 個，但輸入了 '+names.length+' 個角色。\n角色數不能比數量多（不然總數和金額會變多），請重新輸入。');return}
@@ -3444,7 +3452,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v489 1f2fc59';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v490 6874212';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
