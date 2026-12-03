@@ -1,0 +1,25 @@
+name: LINE 預購提醒
+on:
+  schedule:
+    - cron: '7 4 * * *'   # 每天台灣時間 12:07（GitHub 排程可能晚幾分鐘）
+  workflow_dispatch:      # 也可以在 Actions 頁手動按「Run workflow」測試
+permissions:
+  contents: read
+concurrency: line-reminder
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node .github/line-remind.mjs
+        env:
+          LINE_TOKEN: ${{ secrets.LINE_TOKEN }}
+          LINE_USER: ${{ secrets.LINE_USER }}
+          DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+          DATA_REPO: ${{ secrets.DATA_REPO }}
