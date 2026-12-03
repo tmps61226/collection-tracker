@@ -5,6 +5,9 @@ const APP = 'https://tmps61226.github.io/collection-tracker/';
 const QR = ['預購', '今天', '逾期', '尾款', '朋友', '說明'];
 
 export default {
+  // 舊版機器人在 Cloudflare 綁過「佇列」和「排程」：留空的處理，讓部署能成功（不做任何事）
+  async queue(batch) { try { batch.ackAll(); } catch (e) {} },
+  async scheduled() {},
   async fetch(req, env, ctx) {
     if (req.method !== 'POST') return new Response('收藏櫃 LINE 機器人運作中');
     const body = await req.text();
