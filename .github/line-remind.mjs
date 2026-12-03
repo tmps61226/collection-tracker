@@ -54,15 +54,17 @@ const sec = (title, L) => L.length ? [
   ...(L.length > 12 ? [{ type: 'text', text: '…還有 ' + (L.length - 12) + ' 筆', size: 'xs', color: '#9a8f84', margin: 'sm' }] : [])
 ] : [];
 
-if (!today.length && !tomorrow.length) { console.log('今天沒有要提醒的預購'); process.exit(0); }
+const TEST = env('TEST_SEND') === 'true';
+if (!today.length && !tomorrow.length && !TEST) { console.log('今天沒有要提醒的預購'); process.exit(0); }
 
 const body = [
   ...sec('今天有 ' + today.length + ' 筆預購預計到手，記得確認進度！', today),
   ...sec('明天有 ' + tomorrow.length + ' 筆預購預計到手', tomorrow)
 ];
+if (!body.length) body.push({ type: 'text', text: '✅ 設定成功！今天和明天都沒有預計到手的預購，有的話每天中午會在這裡提醒你。', size: 'sm', color: '#3d3530', wrap: true, margin: 'lg' });
 const msg = {
   type: 'flex',
-  altText: '📦 預購提醒：' + (today.length ? '今天 ' + today.length + ' 筆' : '') + (today.length && tomorrow.length ? '、' : '') + (tomorrow.length ? '明天 ' + tomorrow.length + ' 筆' : '') + '預計到手',
+  altText: !today.length && !tomorrow.length ? '📦 預購提醒：設定成功' : '📦 預購提醒：' + (today.length ? '今天 ' + today.length + ' 筆' : '') + (today.length && tomorrow.length ? '、' : '') + (tomorrow.length ? '明天 ' + tomorrow.length + ' 筆' : '') + '預計到手',
   contents: { type: 'bubble',
     header: { type: 'box', layout: 'vertical', backgroundColor: '#ddd2c8', paddingAll: '16px', contents: [{ type: 'text', text: '📦 預購提醒', weight: 'bold', size: 'lg', color: '#5c4d42' }] },
     body: { type: 'box', layout: 'vertical', paddingTop: '4px', contents: body },

@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '7 4 * * *'   # 每天台灣時間 12:07（GitHub 排程可能晚幾分鐘）
   workflow_dispatch:      # 也可以在 Actions 頁手動按「Run workflow」測試
+    inputs:
+      test:
+        description: '測試：沒有到貨的預購也傳一則「設定成功」'
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency: line-reminder
@@ -23,3 +28,4 @@ jobs:
           LINE_USER: ${{ secrets.LINE_USER }}
           DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
           DATA_REPO: ${{ secrets.DATA_REPO }}
+          TEST_SEND: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
