@@ -396,7 +396,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v492・12/3';
+const APPV='v493・12/3';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -697,9 +697,9 @@ const shipX=o=>(+o.ship||0)+(+o.supAmt||0);
 const total=o=>sub(o)+shipX(o);
 function fixPaid(){const l=items.filter(o=>(o.status==='have'||o.status==='sold')&&o.pay!=='paid');if(!l.length)return 0;return putPrev().then(sid=>{if(!sid)return snapFail();l.forEach(o=>{o.pay='paid';o.deposit=0});save({undo:sid});return l.length})}
 /* 付款和到貨分開：有記錄付款狀態就照記錄；舊資料已到貨／已售出但沒記錄付款的，沿用舊版當作已付清，但畫面標「付款未記錄」 */
-const payUnk=o=>(o.status==='have'||o.status==='sold')&&!o.pay;
-/* 貨到付款：收到貨（已到貨／已售出）就是付清了 */
-const paidAmt=o=>o.pay==='paid'?total(o):o.pay==='deposit'?Math.min(+o.deposit||0,total(o)):o.pay==='cod'?(o.status==='have'||o.status==='sold'?total(o):0):o.pay==='unpaid'?0:payUnk(o)?total(o):0;
+const payUnk=o=>false; /* 收到貨就算付清，不再顯示「付款未記錄」 */
+/* 收到貨（已到貨／已售出）就算付清：不管當初記成未付、訂金或貨到付款，貨到手就是錢付了；只有預購中才算還欠 */
+const paidAmt=o=>(o.status==='have'||o.status==='sold')?total(o):o.pay==='paid'?total(o):o.pay==='deposit'?Math.min(+o.deposit||0,total(o)):0;
 const bal=o=>total(o)-paidAmt(o);
 const feeOf=o=>(o.fee===''||o.fee==null)?(+S.cardFee||0):(+o.fee||0);
 function effRate(o){

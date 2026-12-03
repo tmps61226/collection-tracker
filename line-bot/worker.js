@@ -75,8 +75,7 @@ function answer(q, d) {
   const nkey = x => String(x || '').trim().toLowerCase();
   const AV = new Map(); items.forEach(o => { if (o.status === 'wish') return; o.items.forEach(i => { if (!i.avg || !i.name) return; const k = nkey(i.name), t = AV.get(k) || [0, 0]; t[0] += rawUnit(o, i) * (+i.qty || 1); t[1] += +i.qty || 1; AV.set(k, t); }); });
   const unitCost = (o, i) => { if (i.avg && i.name) { const t = AV.get(nkey(i.name)); if (t) return t[0] / (t[1] || 1); } return rawUnit(o, i); };
-  const payUnk = o => (o.status === 'have' || o.status === 'sold') && !o.pay;
-  const paidAmt = o => o.pay === 'paid' ? total(o) : o.pay === 'deposit' ? Math.min(+o.deposit || 0, total(o)) : o.pay === 'cod' ? (o.status === 'have' || o.status === 'sold' ? total(o) : 0) : o.pay === 'unpaid' ? 0 : payUnk(o) ? total(o) : 0;
+  const paidAmt = o => (o.status === 'have' || o.status === 'sold') ? total(o) : o.pay === 'paid' ? total(o) : o.pay === 'deposit' ? Math.min(+o.deposit || 0, total(o)) : 0; // 收到貨就算付清
   const nt = o => Math.round(tw(o, total(o))), owe = o => Math.round(tw(o, total(o) - paidAmt(o)));
   // 朋友
   const ip = (o, it) => (it && it.proxy) || o.proxy || '0';
