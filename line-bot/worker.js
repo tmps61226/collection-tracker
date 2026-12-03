@@ -27,10 +27,13 @@ async function verify(body, sig, secret) {
   return btoa(s) === sig;
 }
 
+// 名字裡像網址的字（例如 xxx.tw、www.）：點後面塞一個看不見的字元，LINE 就不會自動做網站預覽卡片；收藏櫃自己的網址保留
+const noLink = t => t.split(APP).map(x => x.replace(/\.(?=[A-Za-z]{2,})/g, '.\u200b').replace(/(https?):\/\//gi, '$1:/\u200b/')).join(APP);
+
 async function reply(env, token, text) {
   const r = await fetch('https://api.line.me/v2/bot/message/reply', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.LINE_TOKEN },
-    body: JSON.stringify({ replyToken: token, messages: [{ type: 'text', text: text.slice(0, 4900),
+    body: JSON.stringify({ replyToken: token, messages: [{ type: 'text', text: noLink(text).slice(0, 4900),
       quickReply: { items: QR.map(t => ({ type: 'action', action: { type: 'message', label: t, text: t } })) } }] })
   });
   if (!r.ok) console.log('LINE 回覆失敗 HTTP ' + r.status);
