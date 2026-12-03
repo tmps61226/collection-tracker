@@ -67,8 +67,7 @@ const msg = {
   altText: !today.length && !tomorrow.length ? '📦 預購提醒：設定成功' : '📦 預購提醒：' + (today.length ? '今天 ' + today.length + ' 筆' : '') + (today.length && tomorrow.length ? '、' : '') + (tomorrow.length ? '明天 ' + tomorrow.length + ' 筆' : '') + '預計到手',
   contents: { type: 'bubble',
     header: { type: 'box', layout: 'vertical', backgroundColor: '#ddd2c8', paddingAll: '16px', contents: [{ type: 'text', text: '📦 預購提醒', weight: 'bold', size: 'lg', color: '#5c4d42' }] },
-    body: { type: 'box', layout: 'vertical', paddingTop: '4px', contents: body },
-    footer: { type: 'box', layout: 'vertical', contents: [{ type: 'button', style: 'primary', color: '#8b7765', action: { type: 'uri', label: '打開收藏櫃', uri: APP_URL } }] } }
+    body: { type: 'box', layout: 'vertical', paddingTop: '4px', contents: body } }
 };
 
 if (DRY) { console.log(JSON.stringify(msg, null, 1)); process.exit(0); }

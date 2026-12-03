@@ -43,15 +43,14 @@ function card(c) {
     if (!sec.rows.length) return;
     if (sec.label) body.push({ type: 'text', text: sec.label, size: 'xs', weight: 'bold', color: sec.color || C.br, margin: k ? 'xl' : 'none' });
     sec.rows.forEach((r, n) => { if (n) body.push({ type: 'separator', margin: 'md', color: '#eee6dc' }); body.push(row(r)); });
-    if (sec.more) body.push({ type: 'text', text: '還有 ' + sec.more + ' 筆，打開收藏櫃看全部', size: 'xs', color: C.mu, margin: 'md' });
+    if (sec.more) body.push({ type: 'text', text: '還有 ' + sec.more + ' 筆，到手機主畫面的收藏櫃看全部', size: 'xs', color: C.mu, margin: 'md' });
   });
   if (!body.length) body.push({ type: 'text', text: c.empty || '沒有資料', size: 'sm', color: C.ink, wrap: true });
   return { type: 'flex', altText: noLink(c.title + (c.sub ? '｜' + c.sub : '')).slice(0, 380), contents: { type: 'bubble', size: 'mega',
     header: { type: 'box', layout: 'vertical', backgroundColor: C.bg, paddingAll: '14px', contents: [
       { type: 'text', text: noLink(c.title), weight: 'bold', size: 'md', color: '#5c4d42', wrap: true },
       ...(c.sub ? [{ type: 'text', text: noLink(c.sub), size: 'xs', color: '#6f6157', wrap: true, margin: 'xs' }] : [])] },
-    body: { type: 'box', layout: 'vertical', paddingAll: '14px', contents: body },
-    footer: { type: 'box', layout: 'vertical', paddingAll: '10px', contents: [{ type: 'button', style: 'link', height: 'sm', color: C.br, action: { type: 'uri', label: '打開收藏櫃', uri: APP } }] } } };
+    body: { type: 'box', layout: 'vertical', paddingAll: '14px', contents: body } } };
 }
 async function reply(env, token, ans) {
   const msg = typeof ans === 'string' ? { type: 'text', text: noLink(ans).slice(0, 4900) } : card(ans);
