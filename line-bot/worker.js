@@ -100,43 +100,46 @@ function answer(q, d) {
     FL.push({ o, it, n, p, g, gv, q: +it.qty || 1, done: g && gv && fpOk(p), fr: it.fn || ((o.src === '朋友幫買' && o.seller) ? o.seller : '朋友') }); }); });
   const fnorm = x => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
-  const NT = v => 'NT$' + Math.round(v).toLocaleString('en-US');
+  const NT = v => '$' + Math.round(v).toLocaleString('en-US');
   const day = off => new Date(Date.now() + 8 * 3600e3 + off * 864e5).toISOString().slice(0, 10), T0 = day(0), T1 = day(1);
   const dd = (a, b) => Math.round((new Date(b + 'T00:00Z') - new Date(a + 'T00:00Z')) / 864e5);
   const md = s => s ? +s.slice(5, 7) + '/' + +s.slice(8, 10) : '';
-  const nm = o => { const f = o.items.find(i => i.name) || {}; return (o.seller ? o.seller + '・' : '') + (f.name || '商品') + (o.items.length > 1 ? ' 等' + o.items.length + '項' : ''); };
-  const cut = (L, n, f) => L.slice(0, n).map(f).join('\n') + (L.length > n ? '\n…還有 ' + (L.length - n) + ' 筆，打開收藏櫃看全部' : '');
+  const sh = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
+  // 一行短短的：賣家（最多 5 字）・品名（最多 9 字）
+  const nm = o => { const f = o.items.find(i => i.name) || {}; return (o.seller ? sh(o.seller, 5) + '・' : '') + sh(f.name || '商品', 9) + (o.items.length > 1 ? '等' + o.items.length : ''); };
+  const cut = (L, n, f) => L.slice(0, n).map(f).join('\n') + (L.length > n ? '\n…還有 ' + (L.length - n) + ' 筆' : '');
   const pre = items.filter(o => o.status === 'pre');
   const k = q.replace(/\s/g, '');
 
-  if (/^(說明|help|\?|？|指令|選單|你好|嗨|hi)$/i.test(k)) return '我可以幫你查收藏櫃 👇\n\n📦 預購：還沒到的預購\n📅 今天：今天、明天預計到手\n⏰ 逾期：過了預計日還沒到\n💰 尾款：還沒付清的\n👭 朋友：朋友的帳\n🔍 打朋友名字：看那位朋友的明細\n🔍 打品名、角色或賣家（例如「漢頓」）：查收藏和花費\n\n也可以點下面的按鈕。\n' + APP;
+  if (/^(說明|help|\?|？|指令|選單|你好|嗨|hi)$/i.test(k)) return '可以打：\n預購｜今天｜逾期｜尾款｜朋友\n朋友名字（看明細）\n品名或角色，例如「漢頓」\n\n💰＝還沒付清';
   if (/^(預購|到貨|預購清單)$/.test(k)) {
     if (!pre.length) return '目前沒有預購中的訂單 🎉';
-    const L = pre.slice().sort((a, b) => (a.eta || '9999') < (b.eta || '9999') ? -1 : 1);
-    return '📦 預購中 ' + L.length + ' 筆\n\n' + cut(L, 20, o => (o.eta ? (o.eta < T0 ? '⏰' + md(o.eta) + '（逾期' + dd(o.eta, T0) + '天）' : md(o.eta) + (o.eta === T0 ? '（今天）' : '（' + dd(T0, o.eta) + '天後）')) : '未定') + ' ' + nm(o) + ' ' + NT(nt(o)) + (owe(o) > 0 ? '・待付' + NT(owe(o)) : ''));
+    const od = pre.filter(o => o.eta && o.eta < T0).sort((a, b) => a.eta < b.eta ? -1 : 1), up = pre.filter(o => !(o.eta && o.eta < T0)).sort((a, b) => (a.eta || '9999') < (b.eta || '9999') ? -1 : 1);
+    const ln = o => (o.eta ? md(o.eta) : '未定') + ' ' + nm(o) + ' ' + NT(nt(o)) + (owe(o) > 0 ? '💰' : '');
+    return '📦 預購 ' + pre.length + ' 筆' + (od.length ? '（逾期 ' + od.length + '）' : '') + (od.length ? '\n\n⏰ 逾期\n' + cut(od, 6, ln) : '') + (up.length ? '\n\n接下來\n' + cut(up, 12, ln) : '');
   }
   if (/^(今天|明天|今日|最近)$/.test(k)) {
-    const a = pre.filter(o => o.eta === T0), b = pre.filter(o => o.eta === T1);
-    if (!a.length && !b.length) return '今天和明天都沒有預計到手的預購。打「預購」可以看全部。';
-    return (a.length ? '📅 今天預計到手 ' + a.length + ' 筆\n' + a.map(o => '• ' + nm(o) + '（' + NT(nt(o)) + '）').join('\n') : '今天沒有預計到手的') + '\n\n' + (b.length ? '明天預計到手 ' + b.length + ' 筆\n' + b.map(o => '• ' + nm(o) + '（' + NT(nt(o)) + '）').join('\n') : '明天沒有預計到手的');
+    const a = pre.filter(o => o.eta === T0), b = pre.filter(o => o.eta === T1), ln = o => nm(o) + ' ' + NT(nt(o)) + (owe(o) > 0 ? '💰' : '');
+    if (!a.length && !b.length) return '今天、明天都沒有預計到手的';
+    return '📅 今天 ' + a.length + ' 筆' + (a.length ? '\n' + a.map(ln).join('\n') : '') + '\n\n明天 ' + b.length + ' 筆' + (b.length ? '\n' + b.map(ln).join('\n') : '');
   }
   if (/^(逾期|延遲|還沒到)$/.test(k)) {
     const L = pre.filter(o => o.eta && o.eta < T0).sort((a, b) => a.eta < b.eta ? -1 : 1);
     if (!L.length) return '沒有逾期的預購 👍';
-    return '⏰ 過了預計到貨日還沒收到 ' + L.length + ' 筆\n\n' + cut(L, 20, o => '• ' + nm(o) + '（' + md(o.eta) + '，逾期 ' + dd(o.eta, T0) + ' 天）');
+    return '⏰ 逾期 ' + L.length + ' 筆\n' + cut(L, 15, o => md(o.eta) + ' ' + nm(o) + '（' + dd(o.eta, T0) + '天）');
   }
   if (/^(尾款|沒付|未付|付款|欠款|待付)$/.test(k)) {
-    const L = items.filter(o => o.status !== 'wish' && owe(o) > 0).sort((a, b) => (a.buyDate || '') < (b.buyDate || '') ? -1 : 1);
+    const L = items.filter(o => o.status !== 'wish' && owe(o) > 0).sort((a, b) => owe(b) - owe(a));
     if (!L.length) return '全部都付清了 👍';
-    return '💰 還沒付清 ' + L.length + ' 筆，共 ' + NT(L.reduce((a, o) => a + owe(o), 0)) + '\n\n' + cut(L, 20, o => '• ' + nm(o) + '：還要付 ' + NT(owe(o)));
+    return '💰 待付 ' + L.length + ' 筆，共 ' + NT(L.reduce((a, o) => a + owe(o), 0)) + '\n' + cut(L, 15, o => nm(o) + ' ' + NT(owe(o)));
   }
   const frSum = A => ({ owe: A.reduce((a, x) => a + (x.p.owe > 0 ? x.p.owe : 0), 0), hand: A.filter(x => x.g && !x.gv).length, pre: A.filter(x => !x.g).length, chk: A.filter(x => x.p.k === 'unk' || x.p.k === 'chk').length });
-  const frLine = s => [s.owe > 0 ? '待收 ' + NT(s.owe) : '', s.hand ? '待交 ' + s.hand + ' 件' : '', s.pre ? '預購中 ' + s.pre + ' 件' : '', s.chk ? '付款待確認 ' + s.chk + ' 件' : ''].filter(Boolean).join('・');
+  const frLine = s => [s.owe > 0 ? '待收' + NT(s.owe) : '', s.hand ? '待交' + s.hand : '', s.pre ? '預購' + s.pre : '', s.chk ? '待確認' + s.chk : ''].filter(Boolean).join('・');
   if (/^(朋友|朋友帳|代買)$/.test(k)) {
     const G = new Map(); FL.filter(x => !x.done).forEach(x => { if (!G.has(x.fr)) G.set(x.fr, []); G.get(x.fr).push(x); });
     if (!G.size) return '朋友的帳都結清、東西也都交了 🎉';
     const L = [...G].map(([f, A]) => [f, frSum(A)]).sort((a, b) => b[1].owe - a[1].owe);
-    return '👭 還有待處理的朋友 ' + L.length + ' 位，共待收 ' + NT(L.reduce((a, x) => a + x[1].owe, 0)) + '\n\n' + L.map(([f, s]) => '• ' + f + '：' + (frLine(s) || '待確認')).join('\n') + '\n\n打朋友的名字可以看明細';
+    return '👭 朋友（共待收 ' + NT(L.reduce((a, x) => a + x[1].owe, 0)) + '）\n' + L.map(([f, s]) => sh(f, 8) + '：' + (frLine(s) || '待確認')).join('\n') + '\n\n打名字看明細';
   }
   // 朋友名字
   const kn = fnorm(k);
@@ -144,18 +147,19 @@ function answer(q, d) {
     const fs = [...new Set(FL.map(x => x.fr))], hit = fs.find(f => fnorm(f) === kn) || (kn.length >= 2 ? fs.find(f => fnorm(f).includes(kn)) : null);
     if (hit) {
       const A = FL.filter(x => x.fr === hit && !x.done), s = frSum(A);
-      if (!A.length) return hit + ' 的東西都交了、錢也都結清了 🎉';
-      const pl = x => x.p.k === 'gift' ? '送的' : x.p.owe > 0 ? (x.p.rec > 0 ? '還差 ' + NT(x.p.owe) : '還沒付') : (x.p.k === 'unk' || x.p.k === 'chk') ? '付款待確認' : '已付';
-      return '👭 ' + hit + '：' + (frLine(s) || '') + '\n\n' + cut(A, 20, x => '• ' + (x.it.name || '商品') + (x.q > 1 ? ' ×' + x.q : '') + ' ' + NT(x.n) + '（' + [!x.g ? '預購中' : !x.gv ? '到貨了還沒交' : '已交貨', pl(x)].join('・') + '）');
+      if (!A.length) return hit + ' 都結清、也都交了 🎉';
+      const unpaid = A.filter(x => x.p.owe > 0 || x.p.k === 'unk' || x.p.k === 'chk'), paid = A.filter(x => !unpaid.includes(x));
+      const ln = x => sh(x.it.name || '商品', 12) + (x.q > 1 ? '×' + x.q : '') + ' ' + NT(x.p.owe > 0 ? x.p.owe : x.n) + (!x.g ? '' : !x.gv ? ' 📦' : '') + (x.p.k === 'gift' ? ' 🎁' : '');
+      return '👭 ' + hit + '　' + (frLine(s) || '') + (unpaid.length ? '\n\n💰 還沒付\n' + cut(unpaid, 12, ln) : '') + (paid.length ? '\n\n✅ 已付\n' + cut(paid, 8, ln) : '') + (A.some(x => x.g && !x.gv) ? '\n\n📦＝到貨了還沒交' : '');
     }
   }
   // 搜尋品名／角色／賣家／分類
   if (k.length < 1) return '打「說明」看看我可以查什麼';
   const R = []; items.forEach(o => { if (o.status === 'wish') return; o.items.forEach(it => { if (ip(o, it) === '1') return;
     const hay = [it.name, it.ch, it.cat, o.cat, o.seller, o.src, it.kind, it.note].map(fnorm).join('|'); if (hay.includes(kn)) R.push({ o, it }); }); });
-  if (!R.length) return '找不到「' + q + '」。打「說明」看看我可以查什麼。';
+  if (!R.length) return '找不到「' + q + '」，打「說明」看可以查什麼';
   const qty = R.reduce((a, x) => a + (+x.it.qty || 1), 0), cost = R.reduce((a, x) => a + unitCost(x.o, x.it) * (+x.it.qty || 1), 0);
   const c = s => R.filter(x => s(x)).reduce((a, x) => a + (+x.it.qty || 1), 0), cp = c(x => !got(x.o, x.it)), sold = R.reduce((a, x) => a + Math.max(0, Math.min(+x.it.sq || 0, +x.it.qty || 1)), 0);
   const L = R.slice().sort((a, b) => (b.o.buyDate || '') < (a.o.buyDate || '') ? -1 : 1);
-  return '🔍「' + q + '」：自己的共 ' + qty + ' 件，花了 ' + NT(cost) + '\n' + [cp ? '預購中 ' + cp + ' 件' : '', '已到手 ' + (qty - cp - sold) + ' 件', sold ? '已賣出 ' + sold + ' 件' : ''].filter(Boolean).join('・') + '\n\n最近的：\n' + cut(L, 10, x => '• ' + (x.it.name || '商品') + ((+x.it.qty || 1) > 1 ? ' ×' + x.it.qty : '') + ' ' + NT(unitCost(x.o, x.it) * (+x.it.qty || 1)) + (x.o.buyDate ? '（' + x.o.buyDate.replace(/-/g, '/') + '）' : ''));
+  return '🔍 ' + sh(q, 10) + '：' + qty + ' 件・' + NT(cost) + '\n' + ['到手' + (qty - cp - sold), cp ? '預購' + cp : '', sold ? '賣出' + sold : ''].filter(Boolean).join('・') + '\n\n最近\n' + cut(L, 8, x => sh(x.it.name || '商品', 12) + ((+x.it.qty || 1) > 1 ? '×' + x.it.qty : '') + ' ' + NT(unitCost(x.o, x.it) * (+x.it.qty || 1)));
 }
