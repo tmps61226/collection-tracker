@@ -9,12 +9,18 @@ export default {
   async queue(batch) { try { batch.ackAll(); } catch (e) {} },
   async scheduled() {},
   async fetch(req, env, ctx) {
-    if (req.method !== 'POST') return new Response('收藏櫃 LINE 機器人運作中');
+    const url = new URL(req.url);
+    if (req.method === 'GET' && (url.pathname === '/v' || url.pathname.startsWith('/i/'))) {
+      if (!(await linkOk(env, url))) return new Response('這個連結過期了，請在 LINE 再按一次「查看全部」', { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      if (url.pathname === '/v') return viewPage(env, url);
+      return imgProxy(env, decodeURIComponent(url.pathname.slice(3)));
+    }
+    if (req.method !== 'POST') return new Response('收藏櫃 LINE 機器人運作中', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     const body = await req.text();
     if (!(await verify(body, req.headers.get('x-line-signature') || '', env.LINE_SECRET || ''))) return new Response('bad signature', { status: 401 });
     let ev = [];
     try { ev = JSON.parse(body).events || []; } catch (e) {}
-    ctx.waitUntil(Promise.all(ev.map(e => handle(e, env).catch(err => console.log('錯誤：' + String(err && err.message || err).slice(0, 120))))));
+    ctx.waitUntil(Promise.all(ev.map(e => handle(e, env, url.origin).catch(err => console.log('錯誤：' + String(err && err.message || err).slice(0, 120))))));
     return new Response('ok');
   }
 };
@@ -32,7 +38,7 @@ const noLink = t => t.split(APP).map(x => x.replace(/\.(?=[A-Za-z]{2,})/g, '.\u2
 
 // 卡片（Flex）：標題、摘要、分段清單；名字完整顯示會自動換行，不用「…」截斷
 const C = { ink: '#3d3530', mu: '#9a8f84', br: '#8b7765', red: '#c4543a', ok: '#3f8a5a', bg: '#ddd2c8' };
-function card(c) {
+function card(c, link) {
   const row = r => ({ type: 'box', layout: 'vertical', margin: 'md', contents: [
     { type: 'box', layout: 'horizontal', spacing: 'md', contents: [
       { type: 'text', text: noLink(r.t), size: 'sm', color: C.ink, wrap: true, flex: 1 },
@@ -43,17 +49,18 @@ function card(c) {
     if (!sec.rows.length) return;
     if (sec.label) body.push({ type: 'text', text: sec.label, size: 'xs', weight: 'bold', color: sec.color || C.br, margin: k ? 'xl' : 'none' });
     sec.rows.forEach((r, n) => { if (n) body.push({ type: 'separator', margin: 'md', color: '#eee6dc' }); body.push(row(r)); });
-    if (sec.more) body.push({ type: 'text', text: '還有 ' + sec.more + ' 筆，到手機主畫面的收藏櫃看全部', size: 'xs', color: C.mu, margin: 'md' });
+    if (sec.more) body.push({ type: 'text', text: '還有 ' + sec.more + ' 筆，按「查看全部」', size: 'xs', color: C.mu, margin: 'md' });
   });
   if (!body.length) body.push({ type: 'text', text: c.empty || '沒有資料', size: 'sm', color: C.ink, wrap: true });
   return { type: 'flex', altText: noLink(c.title + (c.sub ? '｜' + c.sub : '')).slice(0, 380), contents: { type: 'bubble', size: 'mega',
     header: { type: 'box', layout: 'vertical', backgroundColor: C.bg, paddingAll: '14px', contents: [
       { type: 'text', text: noLink(c.title), weight: 'bold', size: 'md', color: '#5c4d42', wrap: true },
       ...(c.sub ? [{ type: 'text', text: noLink(c.sub), size: 'xs', color: '#6f6157', wrap: true, margin: 'xs' }] : [])] },
-    body: { type: 'box', layout: 'vertical', paddingAll: '14px', contents: body } } };
+    body: { type: 'box', layout: 'vertical', paddingAll: '14px', contents: body },
+    ...(link ? { footer: { type: 'box', layout: 'vertical', paddingAll: '10px', contents: [{ type: 'button', style: 'link', height: 'sm', color: C.br, action: { type: 'uri', label: '查看全部', uri: link } }] } } : {}) } };
 }
-async function reply(env, token, ans) {
-  const msg = typeof ans === 'string' ? { type: 'text', text: noLink(ans).slice(0, 4900) } : card(ans);
+async function reply(env, token, ans, origin) {
+  const msg = typeof ans === 'string' ? { type: 'text', text: noLink(ans).slice(0, 4900) } : card(ans, origin ? await makeLink(env, origin, ans.tab || '') : '');
   msg.quickReply = { items: QR.map(t => ({ type: 'action', action: { type: 'message', label: t, text: t } })) };
   const r = await fetch('https://api.line.me/v2/bot/message/reply', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.LINE_TOKEN },
@@ -70,12 +77,12 @@ async function loadData(env) {
   return JSON.parse(await r.text());
 }
 
-async function handle(e, env) {
+async function handle(e, env, origin) {
   if (e.type !== 'message' || !e.message || e.message.type !== 'text' || !e.replyToken) return;
   if (!e.source || e.source.userId !== env.LINE_USER) return; // 只回主人
   let d;
   try { d = await loadData(env); } catch (err) { return reply(env, e.replyToken, '⚠️ 讀不到收藏櫃的雲端資料，請確認 Cloudflare 的 DATA_TOKEN、DATA_REPO 有沒有設對，或 GitHub 鑰匙是不是到期了。'); }
-  return reply(env, e.replyToken, answer(String(e.message.text || '').trim(), d));
+  return reply(env, e.replyToken, answer(String(e.message.text || '').trim(), d), origin);
 }
 
 // ===== 以下算法和收藏櫃 app 相同 =====
@@ -138,22 +145,22 @@ function answer(q, d) {
     const od = pre.filter(o => o.eta && o.eta < T0).sort((a, b) => a.eta < b.eta ? -1 : 1), up = pre.filter(o => !(o.eta && o.eta < T0)).sort((a, b) => (a.eta || '9999') < (b.eta || '9999') ? -1 : 1);
     const wo = pre.reduce((a, o) => a + owe(o), 0);
     const r = o => ({ t: iname(o), amt: NT(nt(o)), amtColor: owe(o) > 0 ? C.red : C.ink, sub: [o.eta ? md(o.eta) + (o.eta < T0 ? ' 逾期' + dd(o.eta, T0) + '天' : '') : '日期未定', o.seller].filter(Boolean).join('・') });
-    return { title: '📦 預購中 ' + pre.length + ' 筆', sub: [od.length ? '逾期 ' + od.length + ' 筆' : '', wo > 0 ? '待付 ' + NT(wo) + '（紅色金額＝還沒付清）' : ''].filter(Boolean).join('・'), sections: [sec('⏰ 逾期', od, 4, r, C.red), sec('接下來', up, 6, r)] };
+    return { tab: 'pre', title: '📦 預購中 ' + pre.length + ' 筆', sub: [od.length ? '逾期 ' + od.length + ' 筆' : '', wo > 0 ? '待付 ' + NT(wo) + '（紅色金額＝還沒付清）' : ''].filter(Boolean).join('・'), sections: [sec('⏰ 逾期', od, 4, r, C.red), sec('接下來', up, 6, r)] };
   }
   if (/^(今天|明天|今日|最近)$/.test(k)) {
     const a = pre.filter(o => o.eta === T0), b = pre.filter(o => o.eta === T1);
     const r = o => ({ t: iname(o), amt: NT(nt(o)), amtColor: owe(o) > 0 ? C.red : C.ink, sub: o.seller || '' });
-    return { title: '📅 今天 ' + a.length + ' 筆・明天 ' + b.length + ' 筆', sections: [sec('今天', a, 8, r), sec('明天', b, 8, r)], empty: '今天、明天都沒有預計到手的' };
+    return { tab: 'pre', title: '📅 今天 ' + a.length + ' 筆・明天 ' + b.length + ' 筆', sections: [sec('今天', a, 8, r), sec('明天', b, 8, r)], empty: '今天、明天都沒有預計到手的' };
   }
   if (/^(逾期|延遲|還沒到)$/.test(k)) {
     const L = pre.filter(o => o.eta && o.eta < T0).sort((a, b) => a.eta < b.eta ? -1 : 1);
     if (!L.length) return '沒有逾期的預購 👍';
-    return { title: '⏰ 逾期 ' + L.length + ' 筆', sub: '過了預計到貨日還沒收到', sections: [sec('', L, 10, o => ({ t: iname(o), amt: dd(o.eta, T0) + '天', amtColor: C.red, sub: md(o.eta) + (o.seller ? '・' + o.seller : '') }))] };
+    return { tab: 'od', title: '⏰ 逾期 ' + L.length + ' 筆', sub: '過了預計到貨日還沒收到', sections: [sec('', L, 10, o => ({ t: iname(o), amt: dd(o.eta, T0) + '天', amtColor: C.red, sub: md(o.eta) + (o.seller ? '・' + o.seller : '') }))] };
   }
   if (/^(尾款|沒付|未付|付款|欠款|待付)$/.test(k)) {
     const L = items.filter(o => o.status !== 'wish' && owe(o) > 0).sort((a, b) => owe(b) - owe(a));
     if (!L.length) return '全部都付清了 👍';
-    return { title: '💰 待付 ' + NT(L.reduce((a, o) => a + owe(o), 0)), sub: L.length + ' 筆預購還沒付清', sections: [sec('', L, 10, o => ({ t: iname(o), amt: NT(owe(o)), amtColor: C.red, sub: [o.seller, o.eta ? md(o.eta) + ' 到貨' : ''].filter(Boolean).join('・') }))] };
+    return { tab: 'owe', title: '💰 待付 ' + NT(L.reduce((a, o) => a + owe(o), 0)), sub: L.length + ' 筆預購還沒付清', sections: [sec('', L, 10, o => ({ t: iname(o), amt: NT(owe(o)), amtColor: C.red, sub: [o.seller, o.eta ? md(o.eta) + ' 到貨' : ''].filter(Boolean).join('・') }))] };
   }
   const frSum = A => ({ owe: A.reduce((a, x) => a + (x.p.owe > 0 ? x.p.owe : 0), 0), hand: A.filter(x => x.g && !x.gv).length, pre: A.filter(x => !x.g).length, chk: A.filter(x => x.p.k === 'unk' || x.p.k === 'chk').length });
   const frLine = s => [s.hand ? '待交 ' + s.hand : '', s.pre ? '預購中 ' + s.pre : '', s.chk ? '付款待確認 ' + s.chk : ''].filter(Boolean).join('・');
@@ -184,4 +191,72 @@ function answer(q, d) {
   const c = s => R.filter(x => s(x)).reduce((a, x) => a + (+x.it.qty || 1), 0), cp = c(x => !got(x.o, x.it)), sold = R.reduce((a, x) => a + Math.max(0, Math.min(+x.it.sq || 0, +x.it.qty || 1)), 0);
   const L = R.slice().sort((a, b) => (b.o.buyDate || '') < (a.o.buyDate || '') ? -1 : 1);
   return { title: '🔍 ' + q + '・' + qty + ' 件・' + NT(cost), sub: ['到手 ' + (qty - cp - sold), cp ? '預購中 ' + cp : '', sold ? '賣出 ' + sold : ''].filter(Boolean).join('・'), sections: [sec('最近買的', L, 6, x => ({ t: (x.it.name || '商品') + ((+x.it.qty || 1) > 1 ? ' ×' + x.it.qty : ''), amt: NT(unitCost(x.o, x.it) * (+x.it.qty || 1)), sub: [x.o.buyDate ? md(x.o.buyDate) : '', x.o.seller, !got(x.o, x.it) ? '預購中' : ''].filter(Boolean).join('・') }))] };
+}
+
+
+// ===== 只能看的收藏頁（LINE「查看全部」）：連結帶簽章，24 小時後失效 =====
+async function hmac(env, msg) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.LINE_SECRET || ''), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg)))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function makeLink(env, origin, tab) {
+  const e = Math.floor(Date.now() / 1000) + 86400;
+  return origin + '/v?e=' + e + '&s=' + (await hmac(env, 'v' + e)) + (tab ? '&t=' + tab : '');
+}
+async function linkOk(env, url) {
+  const e = +url.searchParams.get('e') || 0, s = url.searchParams.get('s') || '';
+  return e * 1000 > Date.now() && s.length === 32 && s === (await hmac(env, 'v' + e));
+}
+async function imgProxy(env, name) {
+  if (!/^[\w.\-]+$/.test(name)) return new Response('bad', { status: 400 });
+  const r = await fetch(`https://api.github.com/repos/${env.DATA_REPO}/contents/img/${name}`, {
+    headers: { Authorization: 'Bearer ' + env.DATA_TOKEN, Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'line-bot' } });
+  if (!r.ok) return new Response('', { status: 404 });
+  const b = new Uint8Array(await r.arrayBuffer());
+  const mime = b[0] === 0x89 ? 'image/png' : b[0] === 0xff ? 'image/jpeg' : b[0] === 0x52 ? 'image/webp' : b[0] === 0x47 ? 'image/gif' : 'image/jpeg';
+  return new Response(b, { headers: { 'content-type': mime, 'cache-control': 'private, max-age=86400' } });
+}
+async function viewPage(env, url) {
+  let d; try { d = await loadData(env); } catch (e) { return new Response('讀不到雲端資料', { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } }); }
+  const S = d.settings || {}, items = (Array.isArray(d.items) ? d.items : []).filter(o => o && Array.isArray(o.items));
+  const RATES = Object.assign({ TWD: 1, JPY: .21, CNY: 4.5, KRW: .023, USD: 31, HKD: 4 }, S.rates || {});
+  const sub = o => o.items.reduce((a, i) => a + (+i.qty || 0) * (+i.price || 0), 0), total = o => sub(o) + (+o.ship || 0) + (+o.supAmt || 0);
+  const feeOf = o => (o.fee === '' || o.fee == null) ? (+S.cardFee || 0) : (+o.fee || 0);
+  const eff = o => { const t = total(o); if (+o.twPaid > 0 && t > 0) { let x = +o.twPaid; if (o.feeLater === '1') x += (+o.feeAmt > 0 ? +o.feeAmt : x * feeOf(o) / 100); return x / t; }
+    if ((o.cur || 'TWD') === 'TWD') return 1 + (o.pm === 'card' ? feeOf(o) / 100 : 0); const r = +o.rate > 0 ? +o.rate : (+RATES[o.cur] || 1); return r * (1 + (o.pm === 'card' ? feeOf(o) / 100 : 0)); };
+  const paid = o => (o.status === 'have' || o.status === 'sold') ? total(o) : o.pay === 'paid' ? total(o) : o.pay === 'deposit' ? Math.min(+o.deposit || 0, total(o)) : 0;
+  const units = o => o.items.reduce((a, i) => a + (+i.qty || 1), 0);
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  const im = v => typeof v === 'string' && v.startsWith('@img:') ? v.slice(5) : '';
+  const rows = [];
+  items.forEach(o => { const r = eff(o), owe = Math.round((total(o) - paid(o)) * r), cov = o.imgs && (o.imgs[o.cover] || o.imgs[0]);
+    o.items.forEach(i => { const q = +i.qty || 1, c = Math.round(((+i.price || 0) + (sub(o) > 0 && o.shipBy === 'p' ? ((+o.ship || 0) + (+o.supAmt || 0)) * (+i.price || 0) / sub(o) : ((+o.ship || 0) + (+o.supAmt || 0)) / (units(o) || 1))) * r * q);
+      rows.push({ n: i.name || '商品', q, c, st: o.status === 'pre' && i.got ? 'have' : o.status, eta: o.eta || '', bd: o.buyDate || '', se: o.seller || o.src || '', ch: i.ch || '', fn: (i.proxy || o.proxy) === '1' ? (i.fn || '朋友') : '', owe: o.status === 'pre' && owe > 0 ? 1 : 0, od: o.status === 'pre' && o.eta && o.eta < today ? 1 : 0, img: im(i.img && i.img.s) || im(cov && cov.s) }); }); });
+  const q = '?e=' + url.searchParams.get('e') + '&s=' + url.searchParams.get('s'), tab = url.searchParams.get('t') || 'all';
+  const json = JSON.stringify(rows).replace(/</g, '\\u003c');
+  const html = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>收藏櫃（只能看）</title>
+<style>body{margin:0;background:#f4efe7;color:#3d3530;font:15px/1.5 -apple-system,"PingFang TC",sans-serif}header{position:sticky;top:0;background:#f4efe7;padding:12px 14px 8px;z-index:2}
+h1{font-size:20px;margin:0 0 8px}.tabs{display:flex;gap:6px;overflow-x:auto}.tabs button{flex:none;border:0;border-radius:999px;padding:8px 14px;background:#e6ddd0;color:#3d3530;font:inherit}.tabs button.on{background:#3d3530;color:#fff}
+input{width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #e0d6c8;border-radius:12px;padding:9px 12px;font:16px inherit;background:#fff}.n{color:#8b7f74;font-size:13px;margin:6px 0 0}
+main{padding:4px 12px 40px;display:grid;gap:8px}.c{display:flex;gap:10px;background:#fff;border-radius:14px;padding:10px;align-items:center}.c img,.c .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#efe7dc;flex:none}
+.c b{display:block;font-size:15px}.c small{display:block;color:#8b7f74;font-size:12.5px}.t{display:flex;gap:6px;margin-top:3px;flex-wrap:wrap}.t i{font-style:normal;font-size:12px;border-radius:999px;padding:1px 8px;background:#efe7dc}.t .r{background:#f8dcd4;color:#b0442c}.t .g{background:#d8ecdf;color:#2f6b4a}.t .b{background:#e3e0f4;color:#5a4f94}
+.p{margin-left:auto;font-weight:700;white-space:nowrap}.m{margin:10px auto;display:block;border:0;background:#e6ddd0;border-radius:999px;padding:10px 20px;font:inherit}</style></head><body>
+<header><h1>收藏櫃（只能看）</h1><div class="tabs" id="tb"></div><input id="q" placeholder="搜尋品名、角色、賣家、朋友"><p class="n" id="n"></p></header><main id="l"></main>
+<script type="application/json" id="d">${json}</script><script>{
+const D=JSON.parse(document.getElementById('d').textContent),Q=${JSON.stringify(q)},T=[['all','全部'],['pre','預購中'],['od','逾期'],['owe','待付'],['have','已到貨'],['fr','幫朋友買'],['wish','想買']];
+const F={all:x=>x.st!=='wish',pre:x=>x.st==='pre',od:x=>x.od,owe:x=>x.owe,have:x=>x.st==='have'||x.st==='sold',fr:x=>x.fn&&x.st!=='wish',wish:x=>x.st==='wish'};
+let tab=${JSON.stringify(tab)},lim=60;const L=document.getElementById('l'),tb=document.getElementById('tb'),qi=document.getElementById('q'),nn=document.getElementById('n');
+const md=s=>s?(+s.slice(5,7))+'/'+(+s.slice(8,10)):'';const N=v=>'$'+v.toLocaleString('en-US');
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function draw(){tb.innerHTML='';T.forEach(([k,n])=>{const b=el('button',k===tab?'on':'',n);b.onclick=()=>{tab=k;lim=60;draw()};tb.appendChild(b)});
+ const s=qi.value.trim().toLowerCase();let A=D.filter(F[tab]||F.all).filter(x=>!s||(x.n+' '+x.ch+' '+x.se+' '+x.fn).toLowerCase().includes(s));
+ A.sort((a,b)=>tab==='pre'||tab==='od'?((a.eta||'9')<(b.eta||'9')?-1:1):(b.bd<a.bd?-1:1));nn.textContent=A.length+' 件';L.innerHTML='';
+ A.slice(0,lim).forEach(x=>{const c=el('div','c');if(x.img){const i=el('img');i.loading='lazy';i.src='/i/'+encodeURIComponent(x.img)+Q;c.appendChild(i)}else c.appendChild(el('div','ph'));
+  const m=el('div');m.style.minWidth='0';m.appendChild(el('b','',x.n+(x.q>1?' ×'+x.q:'')));m.appendChild(el('small','',[x.st==='pre'&&x.eta?md(x.eta)+' 到貨':'',x.se].filter(Boolean).join('・')));
+  const t=el('div','t');const tag=(z,k)=>t.appendChild(el('i',k,z));
+  if(x.st==='pre')tag(x.od?'逾期':'預購中',x.od?'r':'b');else if(x.st==='have')tag('已到貨','g');else if(x.st==='sold')tag('已售出','');else if(x.st==='wish')tag('想買','');
+  if(x.owe)tag('待付','r');if(x.fn)tag('幫'+x.fn+'買','');if(x.ch)tag(x.ch,'');m.appendChild(t);c.appendChild(m);c.appendChild(el('div','p',N(x.c)));L.appendChild(c)});
+ if(A.length>lim){const b=el('button','m','再顯示 60 件');b.onclick=()=>{lim+=60;draw()};L.appendChild(b)}}
+qi.oninput=()=>{lim=60;draw()};draw()}</script></body></html>`;
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 }
