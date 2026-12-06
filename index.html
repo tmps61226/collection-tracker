@@ -402,7 +402,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v506・12/7';
+const APPV='v507・12/7';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -945,7 +945,7 @@ function openDetail(id,ix){
   const cnt=single?q:o.items.reduce((a,i)=>a+(+i.qty||1),0);
   const ntTot=Math.round(single?unitCost(o,it)*q:tw(o,total(o))),ntUnit=Math.round(single?unitCost(o,it):tw(o,total(o))/(units(o)||1));
   const pst=(()=>{const pd=paidAmt(o),k=payUnk(o)?['付款未記錄','y']:bal(o)<=0?['已付清','g']:(pd>0?['已付訂金','y']:['未付清','r']);return `<i class="pt ${k[1]}">${k[0]}</i>`})();
-  const stats=`<div class="dst"><div class="m"><b>${cnt} 件</b>數量</div><div class="p" style="position:relative"><b${cfs(ic(o,single?it:null)||'未分類',1)}>${esc(ic(o,single?it:null)||'未分類')} <span style="font-size:12px;opacity:.55">▾</span></b>分類<select id="dcat" aria-label="改分類" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px">${(()=>{const cv=ic(o,single?it:null),L=S.cats.includes(cv)||!cv?S.cats:[...S.cats,cv];return (cv?'':'<option value="" selected>未分類</option>')+L.map(c=>`<option value="${esc(c)}" ${cv===c?'selected':''}>${esc(c)}</option>`).join('')})()}</select></div>${giftO(o)?`<div class="y"><b style="font-size:20px">${giftL(o)[0]} ${o.src==='寶寶買的'?'寶寶買的':'送的'}</b><span>${(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1)));return v>0?'價值 NT$'+v.toLocaleString()+'・不算成本':'不算成本'})()}</span></div></div>`:`<div class="y">${(single&&it.cu)||o.status==='wish'?'':pst}<b${(single?isNP(it):o.items.every(isNP))?' style="font-size:20px"':''}>${single&&it.cu?'不明':(single?isNP(it):o.items.every(isNP))?'忘記價格':'NT$'+ntUnit.toLocaleString()}</b><span>單件成本</span></div></div>`}`;
+  const stats=`<div class="dst"><div class="m"><b>${cnt} 件</b>數量</div><div class="p" style="position:relative"><b${cfs(ic(o,single?it:null)||'未分類',1)}>${esc(ic(o,single?it:null)||'未分類')} <span style="font-size:12px;opacity:.55">▾</span></b>分類<select id="dcat" aria-label="改分類" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px">${(()=>{const cv=ic(o,single?it:null),L=S.cats.includes(cv)||!cv?S.cats:[...S.cats,cv];return (cv?'':'<option value="" selected>未分類</option>')+L.map(c=>`<option value="${esc(c)}" ${cv===c?'selected':''}>${esc(c)}</option>`).join('')})()}</select></div>${giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return `<div class="y"><i class="pt g">不算成本</i><b>${v>0?'NT$'+v.toLocaleString():L[0]}</b><span>${v>0?L[0]+' ':''}${L[1]}</span></div></div>`})():`<div class="y">${(single&&it.cu)||o.status==='wish'?'':pst}<b${(single?isNP(it):o.items.every(isNP))?' style="font-size:20px"':''}>${single&&it.cu?'不明':(single?isNP(it):o.items.every(isNP))?'忘記價格':'NT$'+ntUnit.toLocaleString()}</b><span>單件成本</span></div></div>`}`;
   const gotBtn=o.status==='pre'&&!(single&&it.got&&o.items.length>1)?'<button class="dgot" id="dgot">收到貨了</button>':'';
   let prog='';
   if(o.status==='pre'&&o.eta){const d0=new Date(today()+'T00:00'),e=new Date(o.eta+'T00:00'),st=new Date((o.buyDate||o.start||today())+'T00:00');const dl=Math.round((e-d0)/864e5),span=Math.max(1,Math.round((e-st)/864e5)),pct=Math.max(4,Math.min(100,Math.round((1-dl/span)*100)));
@@ -3554,7 +3554,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v506 caa62a5';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v507 5d2c89c';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
