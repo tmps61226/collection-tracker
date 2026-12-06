@@ -402,7 +402,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v509・12/7';
+const APPV='v509・12/7b';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -708,6 +708,13 @@ const sub=o=>o.items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);
 /* 折扣 o.disc（正數，折多少填多少）和運費分開記；舊資料的負運費視為折扣 */
 const shipX=o=>(+o.ship||0)+(+o.supAmt||0)-(+o.disc||0);
 const shipP=o=>Math.max(0,+o.ship||0),discP=o=>(+o.disc||0)+Math.max(0,-(+o.ship||0));
+/* 想買的每個品項都是獨立的一筆：想買訂單有多個品項時拆成多筆（第一個品項留在原訂單，其餘各開一筆）。被砍單紀錄不拆，保留原訂單 */
+const wishMulti=o=>!!o&&o.status==='wish'&&!o.cut&&Array.isArray(o.items)&&o.items.length>1;
+const newOid=(()=>{let q=0;return()=>{let id;do{id='o'+(Date.now()+(q++))}while(items.some(x=>x.id===id));return id}})();
+function wishExplode(o){return o.items.map((it,k)=>{const n=JSON.parse(JSON.stringify(o)),i2=n.items[k],wid=i2._wid;delete i2._wid;n.items=[i2];
+  if(k>0){n.id=wid||newOid();['ship','deposit','supAmt','disc','twPaid','feeAmt'].forEach(f=>{if(+n[f])n[f]=typeof n[f]==='string'?'':0});delete n.fsc;delete n.tot;if(i2.img&&i2.img.s){n.imgs=[];n.cover=0}}
+  return n})}
+function wishSplitAll(){let n=0;const out=[];items.forEach(o=>{if(wishMulti(o)){out.push(...wishExplode(o));n++}else out.push(o)});if(n)items=out;return n}
 /* 發售時間 o.rel：只填年份「2025」，或年月「2025-03」（舊資料）。relNorm 看不懂回傳 null，空白回傳 '' */
 const relNorm=v=>{v=String(v==null?'':v).trim().replace(/[年月／.\-]/g,'/').replace(/\/+$/,'');if(!v)return'';const m=v.match(/^(\d{4})(?:\/(\d{1,2}))?(?:\/\d{1,2})?$/);if(!m||+m[1]<1970||+m[1]>2100)return null;if(!m[2])return m[1];if(+m[2]<1||+m[2]>12)return null;return m[1]+'-'+String(+m[2]).padStart(2,'0')};
 const relShow=v=>{const m=String(v||'').match(/^(\d{4})(?:-(\d{1,2}))?/);return m?(m[2]?m[1]+'/'+(+m[2]):m[1]):''};
@@ -1285,7 +1292,10 @@ MO.addEventListener('click',ev=>{
   if(id==='cclc'){const m=cur.imgs[cur.cover];busyBtn(b,'⏳ 清理中…');cleanCut(m.s).then(t=>{m.s=t;drawEd();toast('✓ 已清掉殘影')});return}
   if(id==='undo'){const m=cur.imgs[cur.cover];m.s=m.o;delete m.o;drawEd();toast('已還原原圖')}
   if(b.dataset.wok){delete cur.tot;upd();return}
-  if(id==='sv'){{const rv=relNorm(cur.rel);if(rv===null){toast('發售年份看不懂，請填像 2025 或 2025/3，或清空');const el=MO.querySelector('input[data-f="rel"]');if(el){el.scrollIntoView({block:'center'});el.focus()}return}if(rv)cur.rel=rv;else delete cur.rel}delete cur._new;delete cur._sd;delete cur.chk;delete cur.tot;if(cur.cut&&cur.status!=='wish')delete cur.cut;derive(cur);cur.items=cur.items.filter((i,n)=>i.name||+i.price||n===0);if(!writable(true))return;const i=items.findIndex(x=>x.id===cur.id),me=cur;i<0?items.unshift(me):items[i]=me;render();save().then(ok=>{if(!ok){toast('⚠ 沒有存進手機。剛改的內容還在，可以再按一次「儲存」或下方的「再試一次」',7000);return}MO.classList.remove('show');backDetail()})}
+  if(id==='sv'){{const rv=relNorm(cur.rel);if(rv===null){toast('發售年份看不懂，請填像 2025 或 2025/3，或清空');const el=MO.querySelector('input[data-f="rel"]');if(el){el.scrollIntoView({block:'center'});el.focus()}return}if(rv)cur.rel=rv;else delete cur.rel}delete cur._new;delete cur._sd;delete cur.chk;delete cur.tot;if(cur.cut&&cur.status!=='wish')delete cur.cut;derive(cur);cur.items=cur.items.filter((i,n)=>i.name||+i.price||n===0);if(!writable(true))return;const i=items.findIndex(x=>x.id===cur.id),me=cur;let wn=0;
+    if(wishMulti(me)){me.items.forEach((it,k)=>{if(k>0&&!it._wid)it._wid=newOid()});const P=wishExplode(me),ids=new Set(P.slice(1).map(x=>x.id));items=items.filter(x=>!ids.has(x.id));const j=items.findIndex(x=>x.id===me.id);j<0?items.unshift(...P):items.splice(j,1,...P);wn=P.length}
+    else i<0?items.unshift(me):items[i]=me;
+    render();save().then(ok=>{if(!ok){toast('⚠ 沒有存進手機。剛改的內容還在，可以再按一次「儲存」或下方的「再試一次」',7000);return}MO.classList.remove('show');backDetail();if(wn)toast('想買的 '+wn+' 個品項已各自分開，之後可以單獨改成已買到',4500)})}
   if(id==='dl'&&confirm('確定要刪除整筆訂單「'+title(cur)+'」（共 '+cur.items.length+' 個品項）？\n只刪這個品項請回到編輯頁，用該品項的「刪除」。')){const did=cur.id;dvState=null;MO.classList.remove('show');delOrder(did)}
 });
 const setMsg=t=>{const m=$('msg');if(m)m.textContent=t};
@@ -3539,7 +3549,7 @@ async function autoTrimAll(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){autoPull();}else if(autoOn()&&isDirty()&&lsGet('syncSha'))syncUp(true)});
 (async()=>{await initStore();if(MIGREQ&&!RO&&(await migCore(MIGREQ)))return;
   const legBoot=!RO&&K===K0&&!IMGON;if(legBoot){if(lsGet(BOOTK)&&!(await bootBusy())){const a=await bootSafe();if(a==='mig'){try{await migRequestNow()}catch(e){alert('⚠ 沒辦法開始升級：'+((e&&e.message)||'錯誤'))}return}}lsSet(BOOTK,String(Date.now()));try{if(navigator.locks)navigator.locks.request('ct-legboot',()=>new Promise(r=>BOOTREL=r)).catch(()=>{})}catch(e){}}
-  const LD=await loadItems(),s=LD.settings;if(s&&s.cats)S=Object.assign(S,s);items=(LD.items||[]).map(mig);READY=true;renderCats();usWarn();if(IMGON){MISSN=imgMissCount(items);if(MISSN)setTimeout(()=>toast('⚠ 有 '+MISSN+' 張圖片在手機裡找不到（畫面顯示「缺圖」）。上傳與完整備份會暫停；可以用之前的完整備份還原修補，或到設定匯出救援備份',12000),1500)}if(RO)roBanner();else{if(JUNKN>0){const n=JUNKN;setTimeout(()=>{save().then(ok=>{if(ok)toast('已清掉 '+n+' 個品名／備註裡誤貼的圖片亂碼',5000)})},1200)}if(dedupChars()>0)setTimeout(()=>{save().then(ok=>{if(ok)toast('已合併重複的角色',3500)})},800);setTimeout(feeAuto,1500)}try{if(!RO&&!localStorage.getItem('fixCut1')){localStorage.setItem('fixCut1','1');Promise.resolve(fixCut()).then(n=>{if(n){render();toast('已找回 '+n+' 張去背圖的標記',4000)}}).catch(()=>{})}}catch(e){}try{const f=localStorage.getItem('fcSel');if(f&&[...$('fc').options].some(o=>o.value===f))$('fc').value=f}catch(e){}try{const h=localStorage.getItem('hp2')||(localStorage.getItem('hp')==='0'?'all':'hide');$('hp').value=h}catch(e){}
+  const LD=await loadItems(),s=LD.settings;if(s&&s.cats)S=Object.assign(S,s);items=(LD.items||[]).map(mig);READY=true;renderCats();usWarn();if(IMGON){MISSN=imgMissCount(items);if(MISSN)setTimeout(()=>toast('⚠ 有 '+MISSN+' 張圖片在手機裡找不到（畫面顯示「缺圖」）。上傳與完整備份會暫停；可以用之前的完整備份還原修補，或到設定匯出救援備份',12000),1500)}if(RO)roBanner();else{{const wn=wishSplitAll();if(wn)setTimeout(()=>{save().then(ok=>{if(ok)toast('已把想買裡 '+wn+' 筆多品項的訂單拆成各自獨立的商品',5000)})},1500)}if(JUNKN>0){const n=JUNKN;setTimeout(()=>{save().then(ok=>{if(ok)toast('已清掉 '+n+' 個品名／備註裡誤貼的圖片亂碼',5000)})},1200)}if(dedupChars()>0)setTimeout(()=>{save().then(ok=>{if(ok)toast('已合併重複的角色',3500)})},800);setTimeout(feeAuto,1500)}try{if(!RO&&!localStorage.getItem('fixCut1')){localStorage.setItem('fixCut1','1');Promise.resolve(fixCut()).then(n=>{if(n){render();toast('已找回 '+n+' 張去背圖的標記',4000)}}).catch(()=>{})}}catch(e){}try{const f=localStorage.getItem('fcSel');if(f&&[...$('fc').options].some(o=>o.value===f))$('fc').value=f}catch(e){}try{const h=localStorage.getItem('hp2')||(localStorage.getItem('hp')==='0'?'all':'hide');$('hp').value=h}catch(e){}
 try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forEach(([k,id])=>$(id).classList.toggle('on',k===view))}catch(e){}render();if(lsGet(BOOTK))setTimeout(bootDone,1500);if(!RO)setTimeout(()=>autoTrimAll().catch(()=>{}),400);jobs=[];saveJobs();if(applyCfgHash()){fillCfg();toast('已設定，開始從雲端下載…');setTimeout(()=>syncDown(),300)}else if(!RO)setTimeout(autoPull,1500)})();
 
 /* shrink every "NT$" next to numerals (Hoefler old-style figures make caps look big) */
@@ -3555,7 +3565,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v509 8ddb760';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v509b 3d7a7a5';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
