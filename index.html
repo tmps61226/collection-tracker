@@ -189,9 +189,9 @@ html,body{touch-action:manipulation}#dv{z-index:5;max-width:100vw;overflow-x:hid
 #selbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:8;display:none;align-items:center;justify-content:space-between;gap:10px;background:#fffffff7;border-radius:26px;padding:10px 12px;box-shadow:0 6px 24px #3a2e1a33}#selbar.show{display:flex}#selbar button{border:0;border-radius:18px;padding:11px 20px;font:inherit;font-weight:700;background:#f3f0e8}#selbar #seldel{background:#b05545;color:#fff}#selbar #seldel:disabled{opacity:.35}#selmsg{font-weight:700;font-size:14px;white-space:nowrap}#selbar button{padding:11px 14px}#selbar #selcat{background:#dcefe6}.sc,.row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.sc.sel,.row.sel{outline:3px solid #6fc2a8;outline-offset:-3px;border-radius:14px;background-color:#6fc2a826;position:relative}.sc.sel::before,.row.sel::before{content:'✓';position:absolute;top:6px;left:6px;z-index:6;width:24px;height:24px;border-radius:50%;background:#6fc2a8;color:#fff;font-weight:700;text-align:center;line-height:24px}
 #mo{z-index:6}#dv:has(~ #mo.show){visibility:hidden}
 /* 編輯頁打開時改成「整頁一起捲」（不是浮在上面的固定層）：iPhone 鍵盤打開時畫面被推動，固定層裡的游標和選取框會畫錯位置 */
-html.edf #mo.show{position:absolute;inset:auto;top:0;left:0;right:0;height:auto;min-height:100vh;min-height:100lvh;overflow:visible}
+html.edf .mo.flw{position:absolute;inset:auto;top:0;left:0;right:0;height:auto;min-height:100vh;min-height:100lvh;overflow:visible}
 html.edf .w{position:fixed;top:0;left:0;right:0;visibility:hidden;pointer-events:none}
-html.edf .nav,html.edf #fl,html.edf #dv,html.edf #selbar{visibility:hidden}/* 編輯頁蓋在詳細頁上時，把底下那層藏起來，避免 iOS 點輸入欄時去推到底下那層 */
+html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁蓋在詳細頁上時，把底下那層藏起來，避免 iOS 點輸入欄時去推到底下那層 */
 .dgot{border:1.5px solid #2a2622;background:#fff;color:#2a2622;border-radius:14px;padding:4px 13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}.dvp{position:relative;background:#fff;border-radius:14px;margin:36px 74px 6px;padding:26px 10px 10px;transform:rotate(-1.5deg);box-shadow:0 4px 14px #3a2e1a14;text-align:center}.dvp .dvi{height:176px;padding:0;align-items:center}.dvp .dvi img{width:100%;height:100%}.dvp .tp{display:none}
 .dvp .dch{position:absolute;top:-24px;left:50%;transform:translateX(-50%) rotate(-2deg);padding:11px 38px;font-weight:700;font-size:16px;letter-spacing:6px;white-space:nowrap;background-color:#a9ddcf;color:#2c6a58;border-radius:0;font-family:var(--hw);background-image:linear-gradient(#ffffff40 1px,transparent 1px),linear-gradient(90deg,#ffffff40 1px,transparent 1px);background-size:12px 12px;clip-path:polygon(0 8%,3% 0,6% 10%,9% 0,100% 0,97% 12%,100% 25%,97% 38%,100% 52%,97% 65%,100% 80%,97% 100%,6% 100%,3% 88%,0 100%,2% 70%,0 55%,2% 35%,0 20%)}.dvp .dch span{display:block;transform:rotate(2deg)}
 :root{--hw:var(--ff),sans-serif}
@@ -401,7 +401,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v500・12/6';
+const APPV='v501・12/6';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1140,9 +1140,15 @@ function upd(){
   const p=$('pf');if(p&&cur.items.some(i=>i.cu)){p.textContent='成本不明';p.style.color='var(--mu)'}else if(p){const v=profitTW(cur);p.textContent=(v>=0?'+':'')+'NT$'+Math.round(v).toLocaleString();p.style.color=v>=0?'var(--gr)':'var(--rd)'}
 }
 const MO=$('mo');
-/* 編輯頁開／關時切換「整頁一起捲」，並記住原本頁面捲到哪裡（所有開關都會經過這裡） */
-{let y0=0;const H=document.documentElement,cl=MO.classList,flow=on=>{if(on===H.classList.contains('edf'))return;if(on){y0=window.scrollY;H.classList.add('edf');window.scrollTo(0,0)}else{H.classList.remove('edf');window.scrollTo(0,y0)}};
-  ['add','remove','toggle'].forEach(k=>{const f=cl[k].bind(cl);cl[k]=(...a)=>{const r=f(...a);flow(cl.contains('show'));return r}})}
+/* 有輸入欄的畫面（編輯頁、設定、朋友的商品、合併／批次刪除）打開時切換成「整頁一起捲」：
+   最上面那一層變成一般頁面（.flw），底下的層藏起來（.flh），並記住每一層原本捲到哪裡。所有開關都會經過這裡 */
+{const H=document.documentElement,FL=['mg','fl','mo','so2'].map(id=>$(id)),ALL=[...document.querySelectorAll('.mo')];let y0=0,top=null;
+  const zi=e=>(+getComputedStyle(e).zIndex||0)*100+ALL.indexOf(e),shown=e=>e.classList.contains('show');
+  const sync=()=>{const t=FL.filter(shown).sort((a,b)=>zi(b)-zi(a))[0]||null;
+    if(t!==top){if(top){const y=window.scrollY;top.classList.remove('flw');if(shown(top))top.scrollTop=y}else y0=window.scrollY;
+      if(t){const y=top?t.scrollTop:0;H.classList.add('edf');t.classList.add('flw');t.classList.remove('flh');top=t;window.scrollTo(0,y)}else{top=null;H.classList.remove('edf');window.scrollTo(0,y0)}}
+    ALL.forEach(e=>{if(e!==top)e.classList.toggle('flh',!!top&&shown(e)&&zi(e)<zi(top))})};
+  [...new Set([...FL,...ALL])].forEach(e=>{const cl=e.classList;['add','remove','toggle'].forEach(k=>{const f=cl[k].bind(cl);cl[k]=(...a)=>{const r=f(...a);if(a[0]==='show')sync();return r}})})}
 function onField(ev){
   const e=ev.target;
   if(e.dataset.i!==undefined){const it=cur.items[+e.dataset.i];if(it){if(e.dataset.k==='ch'&&e.value==='__new'){const v=(prompt('新增角色名稱（例如 美樂蒂）')||'').trim();if(v){const cv=canon(v);if(!CH().includes(cv))S.chars=[...CH(),cv];it.ch=cv;save()}drawEd();return}it[e.dataset.k]=e.value;if(e.dataset.k==='sp'){const q=MO.querySelector('[data-f="_sold"]');if(q)q.value=cur.items.reduce((a,i)=>a+(+i.sp||0),0)||''}if(e.dataset.k==='price'&&e.value!==''&&+e.value>=0){delete it.cu;delete it.np}if(e.dataset.k==='proxy'){if(e.value==='1'&&cur.fpd==null)cur.fpd='0';drawEd();return}if(e.dataset.k==='price'&&cur.even){cur.even='';delete cur.tw0;delete cur._s0;cur.items.forEach(x=>delete x.p0)}upd()}return}
