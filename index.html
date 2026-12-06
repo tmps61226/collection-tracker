@@ -401,7 +401,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v503・12/7';
+const APPV='v504・12/7';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -707,6 +707,9 @@ const sub=o=>o.items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);
 /* 折扣 o.disc（正數，折多少填多少）和運費分開記；舊資料的負運費視為折扣 */
 const shipX=o=>(+o.ship||0)+(+o.supAmt||0)-(+o.disc||0);
 const shipP=o=>Math.max(0,+o.ship||0),discP=o=>(+o.disc||0)+Math.max(0,-(+o.ship||0));
+/* 發售時間 o.rel：只填年份「2025」，或年月「2025-03」（舊資料）。relNorm 看不懂回傳 null，空白回傳 '' */
+const relNorm=v=>{v=String(v==null?'':v).trim().replace(/[年月／.\-]/g,'/').replace(/\/+$/,'');if(!v)return'';const m=v.match(/^(\d{4})(?:\/(\d{1,2}))?(?:\/\d{1,2})?$/);if(!m||+m[1]<1970||+m[1]>2100)return null;if(!m[2])return m[1];if(+m[2]<1||+m[2]>12)return null;return m[1]+'-'+String(+m[2]).padStart(2,'0')};
+const relShow=v=>{const m=String(v||'').match(/^(\d{4})(?:-(\d{1,2}))?/);return m?(m[2]?m[1]+'/'+(+m[2]):m[1]):''};
 /* 朋友送我：價格只是參考價值，不算成本、不算總投入 */
 const giftO=o=>!!o&&o.src==='朋友送我';
 const total=o=>giftO(o)?0:sub(o)+shipX(o);
@@ -929,7 +932,7 @@ function openDetail(id,ix){
   if(!giftO(o)&&!(o.items.length===1&&!+o.ship&&!+o.disc))rows+=R('訂單總額','NT$'+Math.round(tw(o,total(o))).toLocaleString());
   if(+o.twPaid>0){let ta=+o.twPaid;if(o.feeLater==='1')ta+=(+o.feeAmt>0?+o.feeAmt:o.twPaid*feeOf(o)/100);rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');rows+=R('訂單總額','NT$'+Math.round(ta).toLocaleString())}
   if(o.taxf==='done'&&(single?txI(o,it)>0:txO(o)>0))rows+=R('已退稅','−'+pp(o,single?txI(o,it):txO(o)));else if(o.taxf==='can')rows+=R('退稅','可退稅・還沒領');
-  rows+=R('發售',(o.rel||'').slice(0,7).replace(/^(\d{4})-0?(\d{1,2})$/,'$1/$2'));
+  rows+=`<div class="dr dsh"><span>發售${!single||o.items.length>1?'<small class="inote">整筆訂單</small>':''}</span><b>${relShow(o.rel)?'<span class="dsv">'+relShow(o.rel)+'</span>':'<em>未填</em>'}<button type="button" data-drel="1">改</button></b></div>`;
   if(o.status==='wish'&&FS[o.fs])rows+=R('發售狀態','<i class="fsp '+o.fs+'">'+FS[o.fs]+'</i>');if(o.status==='pre'&&o.tg)rows+=o.tg==='3'?R('進度','<i class="fsp got">已買到</i>'):R('湊團','<i class="fsp '+(o.tg==='2'?'rel':'unrel')+'">'+(o.tg==='2'?'已成團':'未成團')+'</i>');if(o.status==='pre'&&FS[o.fs])rows+=R('貨況','<i class="fsp '+o.fs+'">'+FS[o.fs]+'</i>');if(+o.supAmt>0)rows+=R('二補',pp(o,+o.supAmt));
   if(o.status!=='pre'&&o.status!=='wish')rows+=R('收貨日期',fmt(o.recvDate));
   if(n>0){rows+=R('出售日期',fmt(o.soldDate))+R('賣出金額',+it.sp?'NT$'+Math.round(+it.sp).toLocaleString():'')+(it.fee?R('已扣手續費','−NT$'+Math.round(it.fee).toLocaleString()+'（原 NT$'+Math.round(it.gsp).toLocaleString()+'）'):'')+(it.mg?R('賣出統計','已併入買進商品，不重複計算'):'')+(it.mgi&&it.mgi.length?R('賣貨便',it.mgi.map(m=>(m.d?fmt(m.d)+' ':'')+'整批 NT$'+Math.round(m.a).toLocaleString()+(m.n?'・訂單 '+m.n:'')).join('；')):'');if(single&&it.cu)rows+=R('成本','不明（不計入盈虧）');else if(single&&+it.sp){const p=(+it.sp||0)-unitCost(o,it)*n;rows+=R('淨賺／虧損',(p>=0?'+':'')+'NT$'+Math.round(p).toLocaleString())}}
@@ -977,6 +980,9 @@ DV.addEventListener('click',e=>{
   if(e.target.closest('[data-dnm]')&&dvState){const o=items.find(x=>x.id===dvState.id);if(!o)return;const ix=dvState.ix>=0?dvState.ix:0,it=o.items[ix];if(!it)return;
     const a=prompt('品名',it.name||'');if(a===null)return;const v=deJunk(a).replace(/\s+/g,' ').trim();if(!v){toast('品名不能是空的');return}if(v===(it.name||''))return;
     putPrev().then(sid=>{if(!sid)return snapFail();it.name=v;const id1=dvState.id,ix1=dvState.ix;save({undo:sid,undoMsg:'品名已改'});render();reopenKeep(id1,ix1)});return}
+  /* 商品頁直接填發售年份 */
+  if(e.target.closest('[data-drel]')&&dvState){const o=items.find(x=>x.id===dvState.id);if(!o)return;const a=prompt('發售年份（例如 2025）\n知道月份也可以填 2025/3；要清掉就留空',relShow(o.rel));if(a===null)return;const v=relNorm(a);if(v===null){toast('看不懂這個年份，請填像 2025 或 2025/3');return}if(v===(o.rel||''))return;
+    putPrev().then(sid=>{if(!sid)return snapFail();if(v)o.rel=v;else delete o.rel;const id1=dvState.id,ix1=dvState.ix;save({undo:sid,undoMsg:v?'發售 '+relShow(v):'已清掉發售年份'});render();reopenKeep(id1,ix1)});return}
   /* 商品頁直接改運費：＋NT$38 一鍵補上，「改」輸入金額；可復原 */
   {const sb=e.target.closest('[data-dsh]');if(sb&&dvState){const o=items.find(x=>x.id===dvState.id);if(!o)return;let v;
     if(sb.dataset.dsh==='dc'){const a=prompt('這筆訂單的折扣（'+(o.cur&&o.cur!=='TWD'?o.cur:'台幣')+'，折多少就填多少，例如折 50 填 50；沒有折扣填 0）',discP(o)||'');if(a===null)return;const d=Math.abs(parseFloat(String(a).replace(/[,，\s−-]/g,''))||0);if(d===discP(o))return;
@@ -1102,7 +1108,7 @@ function drawEd(){
   <div class="cd">${seg('status',[['wish','想買'],['pre','預購中'],['have','已到貨'],['sold','已售出']])}
     ${seg('proxy',[['0','整筆是我的'],['1','整筆是幫朋友買']])+sel('分類（預設）','cat',[['','未分類'],...cats.map(c=>[c,c])])}
 </div>
-  <div class="cd"><h3>來源</h3>${sel('類型','src',srcOpts())}${storeRow()}${fr('連結','link','url','https://')}${fr('購買日期','buyDate','date')}<div class="fr"><span>發售年月</span><input data-f="rel" type="month" value="${esc((cur.rel||'').slice(0,7))}"></div></div>
+  <div class="cd"><h3>來源</h3>${sel('類型','src',srcOpts())}${storeRow()}${fr('連結','link','url','https://')}${fr('購買日期','buyDate','date')}<div class="fr"><span>發售年份</span><input data-f="rel" type="text" inputmode="numeric" placeholder="例如 2025（或 2025/3）" value="${esc(relNorm(cur.rel)===null?cur.rel:relShow(cur.rel))}"></div></div>
   <div class="cd"><h3>品項</h3>
     ${cur.items.map((it,i)=>`<div class="it">
       <div class="ir"><div class="ith" data-ip="${i}">${it.img?`<img loading="lazy" decoding="async" ${IS(it.img.s,'f')}>`:'📷'}</div><input data-i="${i}" data-k="name" placeholder="品名" value="${esc(it.name)}"><span class="ixb"><button class="x cp" data-cp="${i}">複製</button><button class="x" data-del="${i}">刪除</button></span></div> 
@@ -1274,7 +1280,7 @@ MO.addEventListener('click',ev=>{
   if(id==='cclc'){const m=cur.imgs[cur.cover];busyBtn(b,'⏳ 清理中…');cleanCut(m.s).then(t=>{m.s=t;drawEd();toast('✓ 已清掉殘影')});return}
   if(id==='undo'){const m=cur.imgs[cur.cover];m.s=m.o;delete m.o;drawEd();toast('已還原原圖')}
   if(b.dataset.wok){delete cur.tot;upd();return}
-  if(id==='sv'){delete cur._new;delete cur._sd;delete cur.chk;delete cur.tot;if(cur.cut&&cur.status!=='wish')delete cur.cut;derive(cur);cur.items=cur.items.filter((i,n)=>i.name||+i.price||n===0);if(!writable(true))return;const i=items.findIndex(x=>x.id===cur.id),me=cur;i<0?items.unshift(me):items[i]=me;render();save().then(ok=>{if(!ok){toast('⚠ 沒有存進手機。剛改的內容還在，可以再按一次「儲存」或下方的「再試一次」',7000);return}MO.classList.remove('show');backDetail()})}
+  if(id==='sv'){{const rv=relNorm(cur.rel);if(rv===null){toast('發售年份看不懂，請填像 2025 或 2025/3，或清空');const el=MO.querySelector('input[data-f="rel"]');if(el){el.scrollIntoView({block:'center'});el.focus()}return}if(rv)cur.rel=rv;else delete cur.rel}delete cur._new;delete cur._sd;delete cur.chk;delete cur.tot;if(cur.cut&&cur.status!=='wish')delete cur.cut;derive(cur);cur.items=cur.items.filter((i,n)=>i.name||+i.price||n===0);if(!writable(true))return;const i=items.findIndex(x=>x.id===cur.id),me=cur;i<0?items.unshift(me):items[i]=me;render();save().then(ok=>{if(!ok){toast('⚠ 沒有存進手機。剛改的內容還在，可以再按一次「儲存」或下方的「再試一次」',7000);return}MO.classList.remove('show');backDetail()})}
   if(id==='dl'&&confirm('確定要刪除整筆訂單「'+title(cur)+'」（共 '+cur.items.length+' 個品項）？\n只刪這個品項請回到編輯頁，用該品項的「刪除」。')){const did=cur.id;dvState=null;MO.classList.remove('show');delOrder(did)}
 });
 const setMsg=t=>{const m=$('msg');if(m)m.textContent=t};
