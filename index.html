@@ -401,7 +401,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v502・12/7';
+const APPV='v502・12/7b';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -678,8 +678,9 @@ function migSold(o){
 }
 /* migrate v1 records */
 /* 文字欄位裡誤貼的圖片亂碼（iPhone 拷貝圖片時會連同 data:image/…;base64,… 一起複製，貼到文字格就是一長串英文）：讀取、同步、匯入時自動清掉 */
-const JUNKRX=/\s*data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=%_-]*/gi;let JUNKN=0;
-const hasJunk=v=>typeof v==='string'&&v.length>30&&v.indexOf(';base64,')>=0&&(JUNKRX.lastIndex=0,JUNKRX.test(v));
+/* 只清「真的是一張圖」的長亂碼（base64 內容 100 字以上）；自己打的短字（例如備註寫 data:image/png;base64,AAAA）不動 */
+const JUNKRX=/\s*data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=%_-]{100,}/gi;let JUNKN=0;
+const hasJunk=v=>typeof v==='string'&&v.length>120&&v.indexOf(';base64,')>=0&&(JUNKRX.lastIndex=0,JUNKRX.test(v));
 const deJunk=v=>hasJunk(v)?v.replace(JUNKRX,'').trim():v;
 function deJunkO(o){let n=0;const fx=(x,ks)=>ks.forEach(k=>{if(hasJunk(x[k])){x[k]=deJunk(x[k]);n++}});if(o&&typeof o==='object'){fx(o,['seller','note','link','cat','src']);if(Array.isArray(o.items))o.items.forEach(it=>{if(it&&typeof it==='object')fx(it,['name','note','ch','kind','fn','cat'])})}JUNKN+=n;return o}
 function mig(o){
