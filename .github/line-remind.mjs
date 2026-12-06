@@ -23,7 +23,7 @@ const S = d.settings || {};
 const items = Array.isArray(d.items) ? d.items : [];
 const RATES = Object.assign({ TWD: 1, JPY: .21, CNY: 4.5, KRW: .023, USD: 31, HKD: 4 }, S.rates || {});
 const sub = o => (o.items || []).reduce((a, i) => a + (+i.qty || 0) * (+i.price || 0), 0);
-const total = o => sub(o) + (+o.ship || 0) + (+o.supAmt || 0);
+const total = o => sub(o) + (+o.ship || 0) + (+o.supAmt || 0) - (+o.disc || 0);
 const feeOf = o => (o.fee === '' || o.fee == null) ? (+S.cardFee || 0) : (+o.fee || 0);
 function effRate(o) { // 和 app 的算法相同
   const t = total(o);

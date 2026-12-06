@@ -90,7 +90,7 @@ function answer(q, d) {
   const S = d.settings || {}, items = (Array.isArray(d.items) ? d.items : []).filter(o => o && Array.isArray(o.items));
   const RATES = Object.assign({ TWD: 1, JPY: .21, CNY: 4.5, KRW: .023, USD: 31, HKD: 4 }, S.rates || {});
   const sub = o => o.items.reduce((a, i) => a + (+i.qty || 0) * (+i.price || 0), 0);
-  const shipX = o => (+o.ship || 0) + (+o.supAmt || 0);
+  const shipX = o => (+o.ship || 0) + (+o.supAmt || 0) - (+o.disc || 0);
   const total = o => sub(o) + shipX(o);
   const units = o => o.items.reduce((a, i) => a + (+i.qty || 1), 0);
   const feeOf = o => (o.fee === '' || o.fee == null) ? (+S.cardFee || 0) : (+o.fee || 0);
@@ -220,7 +220,7 @@ async function viewPage(env, url) {
   let d; try { d = await loadData(env); } catch (e) { return new Response('讀不到雲端資料', { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } }); }
   const S = d.settings || {}, items = (Array.isArray(d.items) ? d.items : []).filter(o => o && Array.isArray(o.items));
   const RATES = Object.assign({ TWD: 1, JPY: .21, CNY: 4.5, KRW: .023, USD: 31, HKD: 4 }, S.rates || {});
-  const sub = o => o.items.reduce((a, i) => a + (+i.qty || 0) * (+i.price || 0), 0), total = o => sub(o) + (+o.ship || 0) + (+o.supAmt || 0);
+  const sub = o => o.items.reduce((a, i) => a + (+i.qty || 0) * (+i.price || 0), 0), total = o => sub(o) + (+o.ship || 0) + (+o.supAmt || 0) - (+o.disc || 0);
   const feeOf = o => (o.fee === '' || o.fee == null) ? (+S.cardFee || 0) : (+o.fee || 0);
   const eff = o => { const t = total(o); if (+o.twPaid > 0 && t > 0) { let x = +o.twPaid; if (o.feeLater === '1') x += (+o.feeAmt > 0 ? +o.feeAmt : x * feeOf(o) / 100); return x / t; }
     if ((o.cur || 'TWD') === 'TWD') return 1 + (o.pm === 'card' ? feeOf(o) / 100 : 0); const r = +o.rate > 0 ? +o.rate : (+RATES[o.cur] || 1); return r * (1 + (o.pm === 'card' ? feeOf(o) / 100 : 0)); };
@@ -230,7 +230,7 @@ async function viewPage(env, url) {
   const im = v => typeof v === 'string' && v.startsWith('@img:') ? v.slice(5) : '';
   const rows = [];
   items.forEach(o => { const r = eff(o), owe = Math.round((total(o) - paid(o)) * r), cov = o.imgs && (o.imgs[o.cover] || o.imgs[0]);
-    o.items.forEach(i => { const q = +i.qty || 1, c = Math.round(((+i.price || 0) + (sub(o) > 0 && o.shipBy === 'p' ? ((+o.ship || 0) + (+o.supAmt || 0)) * (+i.price || 0) / sub(o) : ((+o.ship || 0) + (+o.supAmt || 0)) / (units(o) || 1))) * r * q);
+    o.items.forEach(i => { const q = +i.qty || 1, c = Math.round(((+i.price || 0) + (sub(o) > 0 && o.shipBy === 'p' ? ((+o.ship || 0) + (+o.supAmt || 0) - (+o.disc || 0)) * (+i.price || 0) / sub(o) : ((+o.ship || 0) + (+o.supAmt || 0) - (+o.disc || 0)) / (units(o) || 1))) * r * q);
       rows.push({ n: i.name || '商品', q, c, st: o.status === 'pre' && i.got ? 'have' : o.status, eta: o.eta || '', bd: o.buyDate || '', se: o.seller || o.src || '', ch: i.ch || '', fn: (i.proxy || o.proxy) === '1' ? (i.fn || '朋友') : '', owe: o.status === 'pre' && owe > 0 ? 1 : 0, od: o.status === 'pre' && o.eta && o.eta < today ? 1 : 0, img: im(i.img && i.img.s) || im(cov && cov.s) }); }); });
   const q = '?e=' + url.searchParams.get('e') + '&s=' + url.searchParams.get('s'), tab = url.searchParams.get('t') || 'all';
   const json = JSON.stringify(rows).replace(/</g, '\\u003c');
