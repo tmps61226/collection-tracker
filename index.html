@@ -398,7 +398,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v495・12/6';
+const APPV='v495・12/6b';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2822,6 +2822,13 @@ $('fc').addEventListener('input',()=>setFc($('fc').value));
 const VB={grid:'vg',list:'vl',shelf:'vs',cal:'vc'};
 let calY=new Date().getFullYear(),calMo=new Date().getMonth(),calD='';
 let calRL=(()=>{try{return localStorage.getItem('calRL')==='1'}catch(e){return false}})();
+/* 透明背景的圖（從網路找的去背圖）也算去背：檢查圖片邊緣是不是透明，結果記起來 */
+const calAK=v=>isRef(v)?v:(String(v).length+':'+String(v).slice(-60));
+const calA=(()=>{try{return new Map(Object.entries(JSON.parse(localStorage.getItem('calA')||'{}')))}catch(e){return new Map()}})();
+function calAChk(v){return new Promise(async res=>{try{const u=isRef(v)?await imgURL(v,'t'):v;if(!u)return res(0);const im=new Image();im.onload=()=>{try{const N=24,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.drawImage(im,0,0,N,N);const d=x.getImageData(0,0,N,N).data,P=[[0,0],[N-1,0],[0,N-1],[N-1,N-1],[N>>1,0],[0,N>>1],[N-1,N>>1],[N>>1,N-1]];res(P.filter(([a,b])=>d[(b*N+a)*4+3]<20).length>=3?1:0)}catch(e){res(0)}};im.onerror=()=>res(0);im.src=u}catch(e){res(0)}})}
+let calABusy=false;
+async function calAScan(L){if(calABusy)return;calABusy=true;let hit=0;for(const v of L){const k=calAK(v);if(calA.has(k))continue;const r=await calAChk(v);calA.set(k,r);if(r)hit++}
+  try{localStorage.setItem('calA',JSON.stringify(Object.fromEntries(calA)))}catch(e){}calABusy=false;if(hit&&view==='cal'&&!fMode){const y0=scrollY;render();window.scrollTo(0,y0)}}
 
 const CALT=['❄️','💝','🌸','🍀','🌿','☔','🌻','🍉','🍂','🎃','🍁','🎄'];
 const DDC=['#f9c6d3','#bcd8f4','#fbe49a','#c8e6b4','#e3d3f4'];
@@ -2913,8 +2920,8 @@ function calLay(D,first,days,pre){
   gr.appendChild(L)}
 function calRender(){
   $('chips').style.display='none';
-  const pad=n=>String(n).padStart(2,'0'),y=calY,mo=calMo,pre=y+'-'+pad(mo+1)+'-',D={};let cntAll=0;
-  items.forEach(o=>{const od=o.recvDate||o.buyDate;if(!(o.status==='have'||o.status==='sold')||!od)return;o.items.forEach((it,ix)=>{if(ip(o,it)==='1')return;if(it.sell&&sq(it)<(+it.qty||1))return;if(!/漢頓|ハンギョドン|hangyodon/i.test([ic(o,it),it.ch,it.name,it.note,it.kind].join(' ')))return;if((it.hide||it.mg)&&!$('hh').checked)return;if(od.startsWith(pre))cntAll+=+it.qty||1;const cut=!!(it.img&&it.img.s&&(it.img.o||it.img.c));if(!(it.img&&it.img.s))return;const src=it.img.s;(D[od]=D[od]||[]).push({o,ix,q:+it.qty||1,name:it.name||'未命名',img:src,pol:!cut})})});
+  const pad=n=>String(n).padStart(2,'0'),y=calY,mo=calMo,pre=y+'-'+pad(mo+1)+'-',D={},AQ=[];let cntAll=0;
+  items.forEach(o=>{const od=o.recvDate||o.buyDate;if(!(o.status==='have'||o.status==='sold')||!od)return;o.items.forEach((it,ix)=>{if(ip(o,it)==='1')return;if(it.sell&&sq(it)<(+it.qty||1))return;if(!/漢頓|ハンギョドン|hangyodon/i.test([ic(o,it),it.ch,it.name,it.note,it.kind].join(' ')))return;if((it.hide||it.mg)&&!$('hh').checked)return;if(od.startsWith(pre))cntAll+=+it.qty||1;if(!(it.img&&it.img.s))return;const cut=!!(it.img.o||it.img.c||calA.get(calAK(it.img.s))===1);if(!cut&&!calA.has(calAK(it.img.s)))AQ.push(it.img.s);const src=it.img.s;(D[od]=D[od]||[]).push({o,ix,q:+it.qty||1,name:it.name||'未命名',img:src,pol:!cut})})});
   /* 這個月收到的全部商品（不限漢頓、不限有沒有去背） */
   const RL=[];items.forEach(o=>{const rd=o.recvDate||o.buyDate;if(!(o.status==='have'||o.status==='sold')||!rd||!rd.startsWith(pre))return;o.items.forEach((it,ix)=>{if(ip(o,it)==='1')return;if((it.hide||it.mg)&&!$('hh').checked)return;RL.push({o,ix,it,d:rd})})});
   RL.sort((a,b)=>b.d.localeCompare(a.d));const rlq=RL.reduce((a,x)=>a+(+x.it.qty||1),0);
@@ -2931,6 +2938,7 @@ function calRender(){
   ${rlH}
   ${st.size?`<div class="cpk"><h4>這個月的貼紙</h4><div class="pile" style="height:${Math.ceil(st.size/4)*96+20}px">${[...st.values()].map((x,i)=>`<${x.pol?'div':'img'} class="${x.pol?'pol':'stk2'}" data-ci="${x.o.id}|${x.ix}" ${x.pol?(isRef(x.img)?'data-irb="'+x.img+'"':''):'loading="lazy" '+IS(x.img,'t')+' alt=""'} style="${x.pol&&!isRef(x.img)?'--pi:url(&quot;'+x.img.replace(/"/g,'%22')+'&quot;);':''}left:${Math.round((i%4)*24+rnd(x.o.id,"x")*5)}%;top:${Math.round(Math.floor(i/4)*96+rnd(x.o.id,"y")*12)}px;transform:rotate(${Math.round(rnd(x.o.id,"r")*40-20)}deg);z-index:${1+Math.floor(rnd(x.o.id,"z")*3)}">${x.pol?'</div>':''}`).join('')}</div></div>`:''}</div>`;
   calLay(D,first,days,pre);
+  if(AQ.length)calAScan(AQ);
   const pl=document.querySelector('.pile');if(pl&&pl.clientWidth){const R=pl.getBoundingClientRect(),PP=[...pl.querySelectorAll('.stk2,.pol')].map(e=>{const q=e.getBoundingClientRect();return {x:q.left-R.left+q.width/2,y:q.top-R.top+q.height/2}});calDeco(pl,PP,pl.clientWidth,pl.clientHeight,80,'p'+y+'-'+mo)}
 }
 const rnd=(a,b)=>{let h=2166136261;for(const c of String(a)+b)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return (h%1000)/1000};
@@ -3487,7 +3495,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v495 bb49c96';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v495b b8fc1d5';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
