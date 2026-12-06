@@ -401,7 +401,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v501・12/6';
+const APPV='v502・12/7';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -677,13 +677,18 @@ function migSold(o){
   return o;
 }
 /* migrate v1 records */
+/* 文字欄位裡誤貼的圖片亂碼（iPhone 拷貝圖片時會連同 data:image/…;base64,… 一起複製，貼到文字格就是一長串英文）：讀取、同步、匯入時自動清掉 */
+const JUNKRX=/\s*data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=%_-]*/gi;let JUNKN=0;
+const hasJunk=v=>typeof v==='string'&&v.length>30&&v.indexOf(';base64,')>=0&&(JUNKRX.lastIndex=0,JUNKRX.test(v));
+const deJunk=v=>hasJunk(v)?v.replace(JUNKRX,'').trim():v;
+function deJunkO(o){let n=0;const fx=(x,ks)=>ks.forEach(k=>{if(hasJunk(x[k])){x[k]=deJunk(x[k]);n++}});if(o&&typeof o==='object'){fx(o,['seller','note','link','cat','src']);if(Array.isArray(o.items))o.items.forEach(it=>{if(it&&typeof it==='object')fx(it,['name','note','ch','kind','fn','cat'])})}JUNKN+=n;return o}
 function mig(o){
-  if(Array.isArray(o.items))return migSold(o);
+  if(Array.isArray(o.items))return deJunkO(migSold(o));
   const n={id:o.id,status:o.status||'have',src:o.platform||'其他',seller:o.seller||'',link:'',cat:o.cat||'',items:[{name:o.name||'',qty:1,price:+o.price||0}],cur:'TWD',ship:+o.ship||0,
     pay:o.mode==='dep'?(o.balPaid?'paid':'deposit'):'paid',deposit:+o.deposit||0,buyDate:o.buyDate||'',start:o.start||'',dur:o.dur||'',unit:o.unit||'month',eta:'',recvDate:o.recvDate||'',love:o.love||3,note:o.note||'',
     imgs:o.img?[{s:o.img,o:o.imgOrig}]:[],cover:0,soldPrice:o.soldPrice||'',soldDate:o.soldDate||''};
   if(o.preorder&&o.start&&o.dur){const e=calcEta(o.start,o.dur,o.unit);if(e)n.eta=e}
-  return migSold(n);
+  return deJunkO(migSold(n));
 }
 function newOrder(){return {id:'o'+Date.now(),status:'pre',src:'LINE社群',seller:'',link:'',cat:S.cats[0]||'',items:[{name:'',qty:1,price:''}],cur:'TWD',ship:0,pay:'paid',deposit:0,buyDate:today(),start:today(),dur:'',unit:'month',eta:'',recvDate:'',love:3,note:'',imgs:[],cover:0,soldPrice:'',soldDate:'',pm:'cash',rate:'',fee:'',twPaid:''}}
 
@@ -1139,6 +1144,11 @@ function upd(){
   const fh=$('fxh');if(fh){const r=effRate(cur);fh.textContent='目前算法：1 '+CURN[cur.cur]+' ≈ NT$'+(Math.round(r*10000)/10000)+(+cur.twPaid>0?(cur.feeLater==='1'?'（實際扣款＋手續費）':'（依實際扣款）'):cur.pm==='card'&&!(+cur.rate>0)?'（預設匯率＋手續費 '+feeOf(cur)+'%）':+cur.rate>0?'（你填的匯率'+(cur.pm==='card'&&feeOf(cur)?'＋手續費 '+feeOf(cur)+'%':'')+'）':'（設定裡的預設匯率）')}
   const p=$('pf');if(p&&cur.items.some(i=>i.cu)){p.textContent='成本不明';p.style.color='var(--mu)'}else if(p){const v=profitTW(cur);p.textContent=(v>=0?'+':'')+'NT$'+Math.round(v).toLocaleString();p.style.color=v>=0?'var(--gr)':'var(--rd)'}
 }
+/* 任何文字格：貼上或輸入的內容如果夾著圖片亂碼，當場拿掉（在其他處理之前） */
+{const txt=t=>t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(checkbox|radio|file|date|month|number|range|password)$/.test(t.type)));
+  document.addEventListener('paste',e=>{const t=e.target;if(!txt(t))return;let v='';try{v=(e.clipboardData||window.clipboardData).getData('text')||''}catch(x){}if(!hasJunk(v))return;e.preventDefault();const c=deJunk(v);
+    if(c){const a=t.selectionStart??t.value.length,b=t.selectionEnd??a;t.setRangeText(c,a,b,'end');t.dispatchEvent(new Event('input',{bubbles:true}))}toast('已略過圖片的亂碼文字（要貼圖片請按「📋貼上去背」）',4500)},true);
+  document.addEventListener('input',e=>{const t=e.target;if(!txt(t)||!hasJunk(t.value))return;t.value=deJunk(t.value);toast('已略過圖片的亂碼文字',3500)},true)}
 const MO=$('mo');
 /* 有輸入欄的畫面（編輯頁、設定、朋友的商品、合併／批次刪除）打開時切換成「整頁一起捲」：
    最上面那一層變成一般頁面（.flw），底下的層藏起來（.flh），並記住每一層原本捲到哪裡。所有開關都會經過這裡 */
@@ -3513,7 +3523,7 @@ async function autoTrimAll(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){autoPull();}else if(autoOn()&&isDirty()&&lsGet('syncSha'))syncUp(true)});
 (async()=>{await initStore();if(MIGREQ&&!RO&&(await migCore(MIGREQ)))return;
   const legBoot=!RO&&K===K0&&!IMGON;if(legBoot){if(lsGet(BOOTK)&&!(await bootBusy())){const a=await bootSafe();if(a==='mig'){try{await migRequestNow()}catch(e){alert('⚠ 沒辦法開始升級：'+((e&&e.message)||'錯誤'))}return}}lsSet(BOOTK,String(Date.now()));try{if(navigator.locks)navigator.locks.request('ct-legboot',()=>new Promise(r=>BOOTREL=r)).catch(()=>{})}catch(e){}}
-  const LD=await loadItems(),s=LD.settings;if(s&&s.cats)S=Object.assign(S,s);items=(LD.items||[]).map(mig);READY=true;renderCats();usWarn();if(IMGON){MISSN=imgMissCount(items);if(MISSN)setTimeout(()=>toast('⚠ 有 '+MISSN+' 張圖片在手機裡找不到（畫面顯示「缺圖」）。上傳與完整備份會暫停；可以用之前的完整備份還原修補，或到設定匯出救援備份',12000),1500)}if(RO)roBanner();else{if(dedupChars()>0)setTimeout(()=>{save().then(ok=>{if(ok)toast('已合併重複的角色',3500)})},800);setTimeout(feeAuto,1500)}try{if(!RO&&!localStorage.getItem('fixCut1')){localStorage.setItem('fixCut1','1');Promise.resolve(fixCut()).then(n=>{if(n){render();toast('已找回 '+n+' 張去背圖的標記',4000)}}).catch(()=>{})}}catch(e){}try{const f=localStorage.getItem('fcSel');if(f&&[...$('fc').options].some(o=>o.value===f))$('fc').value=f}catch(e){}try{const h=localStorage.getItem('hp2')||(localStorage.getItem('hp')==='0'?'all':'hide');$('hp').value=h}catch(e){}
+  const LD=await loadItems(),s=LD.settings;if(s&&s.cats)S=Object.assign(S,s);items=(LD.items||[]).map(mig);READY=true;renderCats();usWarn();if(IMGON){MISSN=imgMissCount(items);if(MISSN)setTimeout(()=>toast('⚠ 有 '+MISSN+' 張圖片在手機裡找不到（畫面顯示「缺圖」）。上傳與完整備份會暫停；可以用之前的完整備份還原修補，或到設定匯出救援備份',12000),1500)}if(RO)roBanner();else{if(JUNKN>0){const n=JUNKN;setTimeout(()=>{save().then(ok=>{if(ok)toast('已清掉 '+n+' 個品名／備註裡誤貼的圖片亂碼',5000)})},1200)}if(dedupChars()>0)setTimeout(()=>{save().then(ok=>{if(ok)toast('已合併重複的角色',3500)})},800);setTimeout(feeAuto,1500)}try{if(!RO&&!localStorage.getItem('fixCut1')){localStorage.setItem('fixCut1','1');Promise.resolve(fixCut()).then(n=>{if(n){render();toast('已找回 '+n+' 張去背圖的標記',4000)}}).catch(()=>{})}}catch(e){}try{const f=localStorage.getItem('fcSel');if(f&&[...$('fc').options].some(o=>o.value===f))$('fc').value=f}catch(e){}try{const h=localStorage.getItem('hp2')||(localStorage.getItem('hp')==='0'?'all':'hide');$('hp').value=h}catch(e){}
 try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forEach(([k,id])=>$(id).classList.toggle('on',k===view))}catch(e){}render();if(lsGet(BOOTK))setTimeout(bootDone,1500);if(!RO)setTimeout(()=>autoTrimAll().catch(()=>{}),400);jobs=[];saveJobs();if(applyCfgHash()){fillCfg();toast('已設定，開始從雲端下載…');setTimeout(()=>syncDown(),300)}else if(!RO)setTimeout(autoPull,1500)})();
 
 /* shrink every "NT$" next to numerals (Hoefler old-style figures make caps look big) */
