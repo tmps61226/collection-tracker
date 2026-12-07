@@ -406,7 +406,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v510・12/8c';
+const APPV='v510・12/8d';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -916,7 +916,7 @@ function openGD(ids){
   const gkey=nkey((L[0].it.name||'').replace(/\s*×\d+$/,'')),gseen=new Set(L.map(x=>x.o.id+'|'+x.ix)),FR=[];
   [...new Set(L.map(x=>x.o))].forEach(o=>o.items.forEach((it,ix)=>{if(ip(o,it)==='1'&&nkey(it.name)===gkey&&!gseen.has(o.id+'|'+ix))FR.push({o,ix,it})}));
   /* 每一列標明是誰的：自己留／打算賣／已售出／幫朋友買 */
-  const own=x=>{const it=x.it,qq=+it.qty||1,n=sq(it);if(ip(x.o,it)==='1')return['fr','幫'+(it.fn?esc(it.fn):'朋友')+'買'];if(n>=qq)return['so','已售出'];if(it.sell)return['se',n>0?'💰 要賣・已售 '+n+'/'+qq:'💰 打算賣'];return['me','自己留']};
+  const own=x=>{const it=x.it,qq=+it.qty||1,n=sq(it);if(ip(x.o,it)==='1')return['fr','幫朋友買'];if(n>=qq)return['so','已售出'];if(it.sell)return['se',n>0?'💰 要賣・已售 '+n+'/'+qq:'💰 打算賣'];return['me','自己留']};
   const GALL=[...L,...FR].map(x=>({...x,ow:own(x)})).sort((a,b)=>'me,se,so,fr'.indexOf(a.ow[0])-'me,se,so,fr'.indexOf(b.ow[0]));
   const gsumH=(()=>{const m={me:0,se:0,so:0,fr:0};GALL.forEach(x=>{m[x.ow[0]]+=(+x.it.qty||1)});const P=[['me','自己留'],['se','要賣'],['so','已售出'],['fr','幫朋友買']].filter(([k])=>m[k]>0);return P.length>1?`<div class="gsum">${P.map(([k,l])=>`<span class="ow ${k}">${l} ${m[k]} 件</span>`).join('')}</div>`:''})();
   const f=L[0],q=GALL.reduce((a,x)=>a+(+x.it.qty||1),0),nt=Math.round(L.reduce((a,x)=>a+unitCost(x.o,x.it)*(+x.it.qty||1),0)/(L.reduce((a,x)=>a+(+x.it.qty||1),0)||1));
@@ -933,10 +933,9 @@ function openGD(ids){
   const cards=GO.map(g=>{const o=g.o,late=o.status==='pre'&&o.eta&&o.eta<today();
     const pay=bal(o)>0?'<span class="np">'+(PAY[o.pay]||'未付款')+'</span>':'<span class="okp">已付清</span>';
     const hd=`<div class="glh"><b>${esc(o.seller||o.src||'未填來源')}</b><span class="g2">${fmt(o.buyDate)?'<span>'+esc(fmt(o.buyDate))+'</span>':''}${o.status!=='pre'?'<span>'+(ST[o.status]||'')+'</span>':(o.eta?'<span>預計 '+fmt(o.eta)+'</span>':'')}${late?'<span class="lp">已逾期</span>':''}${pay}</span></div>`;
-    /* 幫朋友買的合成一行：件數、金額加總；朋友不只一位時用小字列出各幾件 */
+    /* 幫朋友買的合成一行：件數、金額加總，不顯示朋友名字 */
     const fr=g.rows.filter(x=>x.ow[0]==='fr'),R2=g.rows.filter(x=>x.ow[0]!=='fr').map(x=>{const qq=+x.it.qty||1;return {ix:x.ix,ow:x.ow,qq,p:(+x.it.price||0)*qq,ntp:Math.round(unitCost(o,x.it)*qq),sub2:x.it.note||''}});
-    if(fr.length){const m=new Map();fr.forEach(x=>{const k=x.it.fn||'';m.set(k,(m.get(k)||0)+(+x.it.qty||1))});const one=m.size===1,nm=[...m.keys()][0];
-      R2.push({ix:fr[0].ix,ow:['fr',one&&nm?'幫'+esc(nm)+'買':'幫朋友買'],qq:fr.reduce((a,x)=>a+(+x.it.qty||1),0),p:fr.reduce((a,x)=>a+(+x.it.price||0)*(+x.it.qty||1),0),ntp:Math.round(fr.reduce((a,x)=>a+unitCost(o,x.it)*(+x.it.qty||1),0)),sub2:one?(fr.length===1?fr[0].it.note||'':''):[...m].map(([k,n])=>(k||'沒填名字')+' '+n).join('、')})}
+    if(fr.length)R2.push({ix:fr[0].ix,ow:['fr','幫朋友買'],qq:fr.reduce((a,x)=>a+(+x.it.qty||1),0),p:fr.reduce((a,x)=>a+(+x.it.price||0)*(+x.it.qty||1),0),ntp:Math.round(fr.reduce((a,x)=>a+unitCost(o,x.it)*(+x.it.qty||1),0)),sub2:''});
     return `<div class="dcd gl2">${hd}${R2.map(x=>{const qq=x.qq,p=x.p,ntp=x.ntp,sub2=x.sub2;
       return `<div class="glr go" data-oid="${o.id}" data-oix="${x.ix}"><span class="ow ${x.ow[0]}">${x.ow[1]}</span><span class="glq">${qq} 件</span>${sub2?`<em class="gln">${esc(sub2)}</em>`:'<em class="gln"></em>'}<span class="glp"><b>NT$${ntp.toLocaleString()}</b>${o.cur!=='TWD'?'<small>'+money(o,p)+'</small>':''}</span></div>`}).join('')}</div>`}).join('');
   DV.innerHTML=`<div class="mh">${dvNb()}<button id="dcx" aria-label="關閉"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
@@ -3584,7 +3583,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v510c c245536';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v510d a6296c3';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
