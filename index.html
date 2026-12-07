@@ -405,7 +405,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v510・12/8b';
+const APPV='v510・12/8c';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -932,7 +932,11 @@ function openGD(ids){
   const cards=GO.map(g=>{const o=g.o,late=o.status==='pre'&&o.eta&&o.eta<today();
     const pay=bal(o)>0?'<span class="np">'+(PAY[o.pay]||'未付款')+'</span>':'<span class="okp">已付清</span>';
     const hd=`<div class="glh"><b>${esc(o.seller||o.src||'未填來源')}</b><span class="g2">${fmt(o.buyDate)?'<span>'+esc(fmt(o.buyDate))+'</span>':''}${o.status!=='pre'?'<span>'+(ST[o.status]||'')+'</span>':(o.eta?'<span>預計 '+fmt(o.eta)+'</span>':'')}${late?'<span class="lp">已逾期</span>':''}${pay}</span></div>`;
-    return `<div class="dcd gl2">${hd}${g.rows.map(x=>{const qq=+x.it.qty||1,p=(+x.it.price||0)*qq,ntp=Math.round(unitCost(o,x.it)*qq),sub2=x.it.note||'';
+    /* 幫朋友買的合成一行：件數、金額加總；朋友不只一位時用小字列出各幾件 */
+    const fr=g.rows.filter(x=>x.ow[0]==='fr'),R2=g.rows.filter(x=>x.ow[0]!=='fr').map(x=>{const qq=+x.it.qty||1;return {ix:x.ix,ow:x.ow,qq,p:(+x.it.price||0)*qq,ntp:Math.round(unitCost(o,x.it)*qq),sub2:x.it.note||''}});
+    if(fr.length){const m=new Map();fr.forEach(x=>{const k=x.it.fn||'';m.set(k,(m.get(k)||0)+(+x.it.qty||1))});const one=m.size===1,nm=[...m.keys()][0];
+      R2.push({ix:fr[0].ix,ow:['fr',one&&nm?'幫'+esc(nm)+'買':'幫朋友買'],qq:fr.reduce((a,x)=>a+(+x.it.qty||1),0),p:fr.reduce((a,x)=>a+(+x.it.price||0)*(+x.it.qty||1),0),ntp:Math.round(fr.reduce((a,x)=>a+unitCost(o,x.it)*(+x.it.qty||1),0)),sub2:one?(fr.length===1?fr[0].it.note||'':''):[...m].map(([k,n])=>(k||'沒填名字')+' '+n).join('、')})}
+    return `<div class="dcd gl2">${hd}${R2.map(x=>{const qq=x.qq,p=x.p,ntp=x.ntp,sub2=x.sub2;
       return `<div class="glr go" data-oid="${o.id}" data-oix="${x.ix}"><span class="ow ${x.ow[0]}">${x.ow[1]}</span><span class="glq">${qq} 件</span>${sub2?`<em class="gln">${esc(sub2)}</em>`:'<em class="gln"></em>'}<span class="glp"><b>NT$${ntp.toLocaleString()}</b>${o.cur!=='TWD'?'<small>'+money(o,p)+'</small>':''}</span></div>`}).join('')}</div>`}).join('');
   DV.innerHTML=`<div class="mh">${dvNb()}<button id="dcx" aria-label="關閉"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
   <div class="dvp"><i class="tp"></i><span class="dch"><span>${f.o.cut&&f.o.status==='wish'?'被砍單':ST[f.o.status]||''}</span></span><div class="dvi">${im?`<img loading="lazy" decoding="async" ${IS(im,'f')} alt="">`:''}</div></div>
