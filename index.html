@@ -207,7 +207,7 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .go{cursor:pointer;padding:14px 16px}.go .g1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.go .g1 b{font-size:16px;min-width:0;word-break:break-word}.go .gp{font-family:var(--num);font-weight:700;font-size:22px;flex:none}.go .g2{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.go .g2 span{background:var(--bg);border-radius:10px;padding:3px 10px;font-size:13px;color:var(--mu)}.go .g2 .okp{background:#dff1ec;color:#2f7a66}
 .ow{font-weight:700}.g2 .ow.me,.gsum .ow.me{background:#dff1ec;color:#2f7a66}.g2 .ow.se,.gsum .ow.se{background:#f6e7b4;color:#7a5a12}.g2 .ow.so,.gsum .ow.so{background:#e9e4da;color:#7a7168}.g2 .ow.fr,.gsum .ow.fr{background:#eadff5;color:#6a4a8a}.gsum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}.gsum span{border-radius:10px;padding:4px 10px;font-size:13px}
 .gl2{padding:12px 16px 4px}.glh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:8px}.glh b{font-size:15px}.glh .g2{margin-top:0;gap:5px}.glh .g2 span{font-size:12px;padding:2px 8px}
-.glr.go{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #0000000f;cursor:pointer}.glr .ow{flex:none;border-radius:10px;padding:3px 10px;font-size:13px;white-space:nowrap}.glr .ow.me{background:#dff1ec;color:#2f7a66}.glr .ow.se{background:#f6e7b4;color:#7a5a12}.glr .ow.so{background:#e9e4da;color:#7a7168}.glr .ow.fr{background:#eadff5;color:#6a4a8a}
+.glr{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #0000000f}.glr.go{cursor:pointer}.gl1{padding:4px 16px}.gl1>.glr:first-child{border-top:0}.glr .ow{flex:none;border-radius:10px;padding:3px 10px;font-size:13px;white-space:nowrap}.glr .ow.me{background:#dff1ec;color:#2f7a66}.glr .ow.se{background:#f6e7b4;color:#7a5a12}.glr .ow.so{background:#e9e4da;color:#7a7168}.glr .ow.fr{background:#eadff5;color:#6a4a8a}
 .glq{flex:none;font-size:14px;font-weight:700;color:#5a5048}.gln{flex:1;min-width:0;font-style:normal;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.glp{flex:none;text-align:right;line-height:1.15}.glp b{font-family:var(--num);font-size:17px;display:block}.glp small{font-size:11px;color:var(--mu)}.go .g2 .np{background:#e5695a;color:#fff;font-weight:700}.go .g2 .lp{background:#f7d6d0;color:#a3402b}
 .dth{font-weight:700;font-size:15px;margin-bottom:2px}.ddt summary{list-style:none;cursor:pointer;color:var(--mu);font-size:14px;display:flex;justify-content:space-between}.ddt summary::-webkit-details-marker{display:none}.ddt summary:after{content:"▾"}.ddt[open] summary:after{content:"▴"}.ddt[open] summary{margin-bottom:4px}
 .jbtn{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:4px 12px;margin-left:6px;font-size:13px}
@@ -405,7 +405,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v510・12/8d';
+const APPV='v511・12/8';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -967,7 +967,15 @@ function openDetail(id,ix){
   if(o.link)rows+=R('連結',`<a href="${esc(o.link)}" target="_blank" rel="noopener">開啟</a>`);
   {const cl=[...new Set((single?[it]:o.items).map(i=>i.ch).filter(Boolean))];if(cl.length)rows=R('角色',cl.map(esc).join('、'))+rows}
   rows+=R('備註',esc(o.note||'').replace(/\n/g,'<br>'));
-  const cnt=single?q:o.items.reduce((a,i)=>a+(+i.qty||1),0);
+  /* 單一品項頁：賣掉一部分／打算賣／同訂單同名幫朋友買時，列出各幾件（跟同名商品頁同一種版型）；只有一種就不顯示 */
+  let own1='',frq=0;
+  if(single&&it&&ip(o,it)!=='1'&&o.status!=='wish'){const r=q-n,uc=unitCost(o,it),k1=nkey(it.name),FRS=o.items.map((x,j)=>({x,j})).filter(y=>y.x!==it&&ip(o,y.x)==='1'&&nkey(y.x.name)===k1);
+    frq=FRS.reduce((a,y)=>a+(+y.x.qty||1),0);const RW=[];
+    if(r>0)RW.push([it.sell?'se':'me',it.sell?'💰 打算賣':'自己留',r,'NT$'+Math.round(uc*r).toLocaleString(),n>0?'成本':'',-1]);
+    if(n>0)RW.push(['so','已售出',n,+it.sp?'NT$'+Math.round(+it.sp).toLocaleString():'',+it.sp?'賣出':'',-1]);
+    if(frq)RW.push(['fr','幫朋友買',frq,'NT$'+Math.round(FRS.reduce((a,y)=>a+unitCost(o,y.x)*(+y.x.qty||1),0)).toLocaleString(),'',FRS[0].j]);
+    if(RW.length>1)own1=`<div class="dcd gl2 gl1">${RW.map(w=>`<div class="glr${w[5]>=0?' go" data-oid="'+o.id+'" data-oix="'+w[5]:''}"><span class="ow ${w[0]}">${w[1]}</span><span class="glq">${w[2]} 件</span><em class="gln"></em><span class="glp"><b>${w[3]}</b>${w[4]?'<small>'+w[4]+'</small>':''}</span></div>`).join('')}</div>`;else frq=0}
+  const cnt=single?q+frq:o.items.reduce((a,i)=>a+(+i.qty||1),0);
   const ntTot=Math.round(single?unitCost(o,it)*q:tw(o,total(o))),ntUnit=Math.round(single?unitCost(o,it):tw(o,total(o))/(units(o)||1));
   const pst=(()=>{const pd=paidAmt(o),k=payUnk(o)?['付款未記錄','y']:bal(o)<=0?['已付清','g']:(pd>0?['已付訂金','y']:['未付清','r']);return `<i class="pt ${k[1]}">${k[0]}</i>`})();
   const stats=`<div class="dst"><div class="m"><b>${cnt} 件</b>數量</div><div class="p" style="position:relative"><b${cfs(ic(o,single?it:null)||'未分類',1)}>${esc(ic(o,single?it:null)||'未分類')} <span style="font-size:12px;opacity:.55">▾</span></b>分類<select id="dcat" aria-label="改分類" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px">${(()=>{const cv=ic(o,single?it:null),L=S.cats.includes(cv)||!cv?S.cats:[...S.cats,cv];return (cv?'':'<option value="" selected>未分類</option>')+L.map(c=>`<option value="${esc(c)}" ${cv===c?'selected':''}>${esc(c)}</option>`).join('')})()}</select></div>${giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return `<div class="y"><i class="pt g">不算成本</i><b>${v>0?'NT$'+v.toLocaleString():L[0]}</b><span>${v>0?L[0]+' ':''}${L[1]}</span></div></div>`})():`<div class="y">${(single&&it.cu)||o.status==='wish'?'':pst}<b${(single?isNP(it):o.items.every(isNP))?' style="font-size:20px"':''}>${single&&it.cu?'不明':(single?isNP(it):o.items.every(isNP))?'忘記價格':'NT$'+ntUnit.toLocaleString()}</b><span>單件成本</span></div></div>`}`;
@@ -983,7 +991,7 @@ function openDetail(id,ix){
   DV.innerHTML=`<div class="mh">${dvNb()}<button id="dcx" aria-label="關閉"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
   <div class="dvp"><i class="tp"></i><span class="dch"><span>${n>=q&&q>0?'已售出':o.cut&&o.status==='wish'?'被砍單':ST[o.status]}</span></span><div class="dvi">${img?`<img loading="lazy" decoding="async" ${IS(img,'f')} alt="">`:''}</div></div>
   <div class="dvb"><div class="dvn"${single&&it?' data-dnm="1"':''}>${esc(name)}${single&&it?'<i class="dne">改名</i>':''}</div><div class="dvs"><span class="dvh">${dH(hv)}</span></div>
-  ${stats}${prog||(gotBtn?`<div class="dcd"><div class="dpr"><b>還沒填到貨日</b>${gotBtn}</div></div>`:'')}${list}${chkWarn(o)}${grid}${rows?`<div class="dcd ddt"><div class="dth">明細・備註</div>${rows}</div>`:''}
+  ${stats}${own1}${prog||(gotBtn?`<div class="dcd"><div class="dpr"><b>還沒填到貨日</b>${gotBtn}</div></div>`:'')}${list}${chkWarn(o)}${grid}${rows?`<div class="dcd ddt"><div class="dth">明細・備註</div>${rows}</div>`:''}
   <div class="dtl"><button id="dav">${(single?it:o.items[0]).avg?'🧮 取消均價':'🧮 均價'}</button><a id="dfi" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent((name||'')+' 官方')}">🔍 找圖</a><button id="dfs">📷 拍照搜</button><button id="dfc"${o.fsc?' class="on"':''}>${o.fsc?'✓ 免運券':'🎫 免運券'}</button></div>${paRow(o,single?[it]:o.items)}<button class="dbt pri" id="ded">編輯</button>${o.cut&&o.status==='wish'?`<div class="cutn">✂️ ${fmt(o.cut.d)} 被砍單${o.cut.w?'・想買也看得到':''}</div><button class="dbt" id="dcutw">${o.cut.w?'從想買拿掉（只留被砍單紀錄）':'💗 也放進想買'}</button><button class="dbt" id="dcut">↩ 改回預購中</button>`:o.status==='pre'?'<div class="cutr"><button class="dbt" id="dcutw">✂️ 被砍單・移去想買</button><button class="dbt" id="dcut">✂️ 被砍單・只留紀錄</button></div>':''}<button class="dbt red" id="ddl">刪除這筆訂單</button><div style="text-align:center;font-size:11px;color:#b8b2a2;margin-top:10px">${APPV}</div></div>`;
   DV.classList.add('show');DV.scrollTop=0;fitGrid()}
 const DV=$('dv');
