@@ -204,7 +204,8 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .dpr{display:flex;justify-content:space-between;font-size:14px}.dpr span{color:var(--mu)}.dpr.s{font-size:15px}.dpr.od b{color:#b0503e}.dbar.od i{background:#efb0a4}.dbar{height:8px;border-radius:6px;background:#e6e1d4;overflow:hidden;margin:8px 0 6px}.dbar i{display:block;height:100%;background:#8fd3c0;border-radius:6px}
 .dtot{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.dtot small{display:inline!important;flex:none}.dtot .dn{flex:1;min-width:0}.dtot small,.dgr small{display:block;font-size:12px;color:var(--mu)}.dtot small{font-size:16px}.dtot .dn{font-family:var(--num);font-weight:700;font-size:30px;line-height:1.1}.dtot .r{text-align:right;font-size:16px;color:var(--mu)}
 .dcd.dgr{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:space-between;align-items:baseline;gap:12px}.dgr .gi:first-child{min-width:0;flex:1 1 auto}.dcd.dgr.lg{flex-wrap:wrap!important}.dgr.lg .gi:first-child{flex:1 1 100%}.nb{display:inline-block;max-width:100%;overflow-wrap:anywhere}.dgr .gi:last-child{flex:none;white-space:nowrap}.dgr .gi{display:flex;gap:8px;align-items:baseline}.dgr .gi:first-child{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.dgr .gi:first-child::-webkit-scrollbar{display:none}.dgr .gi:first-child b{white-space:nowrap;word-break:keep-all}.dgr .nb{max-width:none;overflow-wrap:normal;white-space:nowrap}.dgr small{font-size:15px!important;flex:none}.dgr b{font-size:16px;font-weight:600;word-break:break-word;min-width:0}
-.go{cursor:pointer;padding:14px 16px}.go .g1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.go .g1 b{font-size:16px;min-width:0;word-break:break-word}.go .gp{font-family:var(--num);font-weight:700;font-size:22px;flex:none}.go .g2{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.go .g2 span{background:var(--bg);border-radius:10px;padding:3px 10px;font-size:13px;color:var(--mu)}.go .g2 .okp{background:#dff1ec;color:#2f7a66}.go .g2 .np{background:#e5695a;color:#fff;font-weight:700}.go .g2 .lp{background:#f7d6d0;color:#a3402b}
+.go{cursor:pointer;padding:14px 16px}.go .g1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.go .g1 b{font-size:16px;min-width:0;word-break:break-word}.go .gp{font-family:var(--num);font-weight:700;font-size:22px;flex:none}.go .g2{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.go .g2 span{background:var(--bg);border-radius:10px;padding:3px 10px;font-size:13px;color:var(--mu)}.go .g2 .okp{background:#dff1ec;color:#2f7a66}
+.ow{font-weight:700}.g2 .ow.me,.gsum .ow.me{background:#dff1ec;color:#2f7a66}.g2 .ow.se,.gsum .ow.se{background:#f6e7b4;color:#7a5a12}.g2 .ow.so,.gsum .ow.so{background:#e9e4da;color:#7a7168}.g2 .ow.fr,.gsum .ow.fr{background:#eadff5;color:#6a4a8a}.gsum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}.gsum span{border-radius:10px;padding:4px 10px;font-size:13px}.go .g2 .np{background:#e5695a;color:#fff;font-weight:700}.go .g2 .lp{background:#f7d6d0;color:#a3402b}
 .dth{font-weight:700;font-size:15px;margin-bottom:2px}.ddt summary{list-style:none;cursor:pointer;color:var(--mu);font-size:14px;display:flex;justify-content:space-between}.ddt summary::-webkit-details-marker{display:none}.ddt summary:after{content:"▾"}.ddt[open] summary:after{content:"▴"}.ddt[open] summary{margin-bottom:4px}
 .jbtn{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:4px 12px;margin-left:6px;font-size:13px}
 .dr.di span{flex:1;min-width:0;word-break:break-word}.dr.di b{flex:none;white-space:nowrap}.it .gotl{display:flex;flex-direction:row;align-items:center;gap:10px;padding:4px 0 8px;font-size:15px;width:auto}.it .gotl input{width:22px;height:22px;padding:0;margin:0;flex:none;border-radius:6px}.inote{display:block;font-size:13px;color:var(--mu);margin-top:3px;white-space:pre-wrap}
@@ -401,7 +402,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v509・12/7b';
+const APPV='v510・12/8';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -907,7 +908,14 @@ function openGD(ids){
   const L=ids.map(([id,ix])=>{const o=items.find(x=>x.id===id);if(!o)return null;if(!(ix>=0&&ix<o.items.length))ix=0;return o.items[ix]?{o,ix,it:o.items[ix]}:null}).filter(Boolean);if(!L.length)return;
   dvState={id:L[0].o.id,ix:L[0].ix,g:L.map(x=>[x.o.id,x.ix])};
   const ST={pre:'預購中',have:'已到貨',sold:'已售出',wish:'想買'};
-  const f=L[0],q=L.reduce((a,x)=>a+(+x.it.qty||1),0),nt=Math.round(L.reduce((a,x)=>a+unitCost(x.o,x.it)*(+x.it.qty||1),0)/(L.reduce((a,x)=>a+(+x.it.qty||1),0)||1));
+  /* 同一筆訂單裡同名、幫朋友買的品項也列出來並算進總數量（只顯示，不參與「統一改名字／圖片／成本」） */
+  const gkey=nkey((L[0].it.name||'').replace(/\s*×\d+$/,'')),gseen=new Set(L.map(x=>x.o.id+'|'+x.ix)),FR=[];
+  [...new Set(L.map(x=>x.o))].forEach(o=>o.items.forEach((it,ix)=>{if(ip(o,it)==='1'&&nkey(it.name)===gkey&&!gseen.has(o.id+'|'+ix))FR.push({o,ix,it})}));
+  /* 每一列標明是誰的：自己留／打算賣／已售出／幫朋友買 */
+  const own=x=>{const it=x.it,qq=+it.qty||1,n=sq(it);if(ip(x.o,it)==='1')return['fr','幫'+(it.fn?esc(it.fn):'朋友')+'買'];if(n>=qq)return['so','已售出'];if(it.sell)return['se',n>0?'💰 要賣・已售 '+n+'/'+qq:'💰 打算賣'];return['me','自己留']};
+  const GALL=[...L,...FR].map(x=>({...x,ow:own(x)})).sort((a,b)=>'me,se,so,fr'.indexOf(a.ow[0])-'me,se,so,fr'.indexOf(b.ow[0]));
+  const gsumH=(()=>{const m={me:0,se:0,so:0,fr:0};GALL.forEach(x=>{m[x.ow[0]]+=(+x.it.qty||1)});const P=[['me','自己留'],['se','要賣'],['so','已售出'],['fr','幫朋友買']].filter(([k])=>m[k]>0);return P.length>1?`<div class="gsum">${P.map(([k,l])=>`<span class="ow ${k}">${l} ${m[k]} 件</span>`).join('')}</div>`:''})();
+  const f=L[0],q=GALL.reduce((a,x)=>a+(+x.it.qty||1),0),nt=Math.round(L.reduce((a,x)=>a+unitCost(x.o,x.it)*(+x.it.qty||1),0)/(L.reduce((a,x)=>a+(+x.it.qty||1),0)||1));
   const img=(L.find(x=>x.it.img)||{it:{}}).it.img;const im=img?img.s:cover(f.o);
   const base=(f.it.name||'未命名').replace(/\s*×\d+$/,'');
   const hv=lv(f.o,f.it);
@@ -916,13 +924,13 @@ function openGD(ids){
     gprog=`<div class="dcd"><div class="dpr${dl<0?' od':''}"><b>${dl<0?'已逾期 '+(-dl)+' 天':dl===0?'今天到貨':'還有 '+dl+' 天'}</b><span>預計到貨</span></div><div class="dbar${dl<0?' od':''}"><i style="width:${dl<0?100:pct}%"></i></div><div class="dpr s"><span>${o.buyDate?fmt(o.buyDate)+' 下單':''}</span><span>${fmt(o.eta)}</span></div></div>`}
   const unpaid=L.filter(x=>bal(x.o)>0).length;
   const gst=unpaid===0?['已付清','g']:(unpaid===L.length?['未付清','r']:['待付','y']);const gpt=`<i class="pt ${gst[1]}">${gst[0]}</i>`;
-  const cards=L.map(x=>{const o=x.o,qq=+x.it.qty||1,late=o.status==='pre'&&o.eta&&o.eta<today(),p=(+x.it.price||0)*qq,ntp=Math.round(unitCost(o,x.it)*qq);
+  const cards=GALL.map(x=>{const o=x.o,qq=+x.it.qty||1,late=o.status==='pre'&&o.eta&&o.eta<today(),p=(+x.it.price||0)*qq,ntp=Math.round(unitCost(o,x.it)*qq);
     const pay=bal(o)>0?'<span class="np">'+(PAY[o.pay]||'未付款')+'</span>':'<span class="okp">已付清</span>';
-    return `<div class="dcd go" data-oid="${o.id}" data-oix="${x.ix}"><div class="g1"><b>${esc(o.seller||o.src||'未填來源')}${x.it.ch||x.it.note?` <em class="gch">${esc(x.it.ch||x.it.note)}</em>`:''}</b><span class="gp">NT$${ntp.toLocaleString()}</span></div><div class="g2"><span>${esc(fmt(o.buyDate)||'')} 下單</span><span>${qq} 件</span>${o.status!=='pre'?'<span>'+(ST[o.status]||'')+'</span>':(o.eta?'<span>預計 '+fmt(o.eta)+'</span>':'')}${late?'<span class="lp">已逾期</span>':''}${pay}${o.cur!=='TWD'?'<span>'+money(o,p)+'</span>':''}</div></div>`}).join('');
+    return `<div class="dcd go" data-oid="${o.id}" data-oix="${x.ix}"><div class="g1"><b>${esc(o.seller||o.src||'未填來源')}${x.it.ch||x.it.note?` <em class="gch">${esc(x.it.ch||x.it.note)}</em>`:''}</b><span class="gp">NT$${ntp.toLocaleString()}</span></div><div class="g2"><span class="ow ${x.ow[0]}">${x.ow[1]}</span><span>${qq} 件</span><span>${esc(fmt(o.buyDate)||'')} 下單</span>${o.status!=='pre'?'<span>'+(ST[o.status]||'')+'</span>':(o.eta?'<span>預計 '+fmt(o.eta)+'</span>':'')}${late?'<span class="lp">已逾期</span>':''}${pay}${o.cur!=='TWD'?'<span>'+money(o,p)+'</span>':''}</div></div>`}).join('');
   DV.innerHTML=`<div class="mh">${dvNb()}<button id="dcx" aria-label="關閉"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
   <div class="dvp"><i class="tp"></i><span class="dch"><span>${f.o.cut&&f.o.status==='wish'?'被砍單':ST[f.o.status]||''}</span></span><div class="dvi">${im?`<img loading="lazy" decoding="async" ${IS(im,'f')} alt="">`:''}</div></div>
   <div class="dvb"><div class="dvn">${esc(base)}</div><div class="dvs"><span class="dvh">${dH(hv)}</span></div>
-  <div class="dst"><div class="m"><b>${q} 件</b>數量</div><div class="p"><b${cfs(ic(f.o,f.it)||'未分類',0)}>${esc(ic(f.o,f.it)||'未分類')}</b>分類</div><div class="y">${gpt}<b>NT$${nt.toLocaleString()}</b><span>單件成本</span></div></div>${gprog}${cards}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" id="gname" style="flex:1 1 40%">統一改名字</button><button class="btn" id="gimg" style="flex:1 1 40%">統一商品圖片</button><button class="btn" id="gcost" style="flex:1 1 100%">統一設定成本</button></div></div>`;
+  <div class="dst"><div class="m"><b>${q} 件</b>數量</div><div class="p"><b${cfs(ic(f.o,f.it)||'未分類',0)}>${esc(ic(f.o,f.it)||'未分類')}</b>分類</div><div class="y">${gpt}<b>NT$${nt.toLocaleString()}</b><span>單件成本</span></div></div>${gsumH}${gprog}${cards}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" id="gname" style="flex:1 1 40%">統一改名字</button><button class="btn" id="gimg" style="flex:1 1 40%">統一商品圖片</button><button class="btn" id="gcost" style="flex:1 1 100%">統一設定成本</button></div></div>`;
   DV.classList.add('show');DV.scrollTop=0;fitGrid()}
 function openDetail(id,ix){
   if(!dvKeep)dvNav=-1;
