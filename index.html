@@ -417,7 +417,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v516・12/8b';
+const APPV='v516・12/9';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1018,7 +1018,7 @@ function openDetail(id,ix){
   const PA=paList(o,single?[it]:o.items),li=(attr,ic,lb,val,tag)=>`<${tag||'button type="button"'} class="dli" ${attr}><i>${ic}</i><span>${lb}</span>${val?`<b>${val}</b>`:''}</${tag?'a':'button'}>`;
   let shH='';
   {if(o.status!=='wish'&&!giftO(o)){const df=!shipP(o)&&shipDefOk(o);if(!o.fsc){shH+=li('data-dsh="ed"','🚚','運費',shipP(o)?money(o,shipP(o)):'未填');if(df)shH+=li('data-dsh="def"','➕','加運費 '+money(o,SHIPDEF),'')}shH+=li('data-dsh="dc"','🏷️','折扣',discP(o)?'−'+money(o,discP(o)):'未填')+li('id="dfc"','🎫','免運券',o.fsc?'已使用':'')}
-    shH+=li('data-drel="1"','📅','發售年份',relShow(o.rel)||'未填')+li('target="_blank" rel="noopener" href="'+relQ+'"','🔎','查發售日','','a')+li('id="dfi" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q='+encodeURIComponent((name||'')+' 官方')+'"','🖼️','找圖','','a')+li('id="dfs"','📷','拍照搜','')+li('id="dav"','🧮','均價',(single?it:o.items[0]).avg?'已開':'');
+    shH+=li('data-drel="1"','📅','發售年份',relShow(o.rel)||'未填')+li('target="_blank" rel="noopener" href="'+relQ+'"','🔎','查發售日','','a')+li('id="dfs"','📷','拍照搜','')+li('id="dav"','🧮','均價',(single?it:o.items[0]).avg?'已開':'');
     PA.slice(1).forEach(b=>{shH+=li('data-pa="'+b[0]+'"',b[1].includes('打算賣')?'💰':b[1].includes('預購')?'🕒':'🧾',b[1],'')});
     if(o.cut&&o.status==='wish')shH+=`<div class="cutn">✂️ ${fmt(o.cut.d)} 被砍單${o.cut.w?'・想買也看得到':''}</div>`+li('id="dcutw"','💗',o.cut.w?'從想買拿掉':'也放進想買','')+li('id="dcut"','↩','改回預購中','');
     else if(o.status==='pre')shH+=li('id="dcutw"','✂️','砍單・移去想買','')+li('id="dcut"','✂️','砍單・只留紀錄','')}
@@ -3647,7 +3647,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v516 9d0b82d';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v516 9af93a7';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
