@@ -1018,7 +1018,7 @@ function openDetail(id,ix){
   const PA=paList(o,single?[it]:o.items),li=(attr,ic,lb,val,tag)=>`<${tag||'button type="button"'} class="dli" ${attr}><i>${ic}</i><span>${lb}</span>${val?`<b>${val}</b>`:''}</${tag?'a':'button'}>`;
   let shH='';
   {if(o.status!=='wish'&&!giftO(o)){const df=!shipP(o)&&shipDefOk(o);if(!o.fsc){shH+=li('data-dsh="ed"','🚚','運費',shipP(o)?money(o,shipP(o)):'未填');if(df)shH+=li('data-dsh="def"','➕','加運費 '+money(o,SHIPDEF),'')}shH+=li('data-dsh="dc"','🏷️','折扣',discP(o)?'−'+money(o,discP(o)):'未填')+li('id="dfc"','🎫','免運券',o.fsc?'已使用':'')}
-    shH+=li('data-drel="1"','📅','發售年份',relShow(o.rel)||'未填')+li('target="_blank" rel="noopener" href="'+relQ+'"','🔎','查發售日','','a')+li('id="dfs"','📷','拍照搜','')+li('id="dav"','🧮','均價',(single?it:o.items[0]).avg?'已開':'');
+    shH+=li('data-drel="1"','📅','發售年份',relShow(o.rel)||'未填')+li('target="_blank" rel="noopener" href="'+relQ+'"','🔎','查發售日','','a')+li('id="dfs"','📷','拍照搜','');if((single?it:o.items[0]).avg)shH+=li('id="dav"','🧮','取消均價','');
     PA.slice(1).forEach(b=>{shH+=li('data-pa="'+b[0]+'"',b[1].includes('打算賣')?'💰':b[1].includes('預購')?'🕒':'🧾',b[1],'')});
     if(o.cut&&o.status==='wish')shH+=`<div class="cutn">✂️ ${fmt(o.cut.d)} 被砍單${o.cut.w?'・想買也看得到':''}</div>`+li('id="dcutw"','💗',o.cut.w?'從想買拿掉':'也放進想買','')+li('id="dcut"','↩','改回預購中','');
     else if(o.status==='pre')shH+=li('id="dcutw"','✂️','砍單・移去想買','')+li('id="dcut"','✂️','砍單・只留紀錄','')}
@@ -1036,7 +1036,7 @@ function paList(o,L){const un=L.filter(i=>sq(i)<(+i.qty||1)),anySold=L.some(i=>s
   if(o.cut&&o.status==='wish'&&!o.cut.w){}
   else if(o.status==='wish'){B.push(['buy-have','已買到了'],['buy-pre','改成預購'])}
   else if(o.status==='pre'){B.push(['pay','記錄付款'])}
-  else{if(un.length){if(un.some(i=>i.sell))B.push(['sold','記錄售出']);B.push(['sell',un.every(i=>i.sell)?'取消打算賣':'標記打算賣'])}if(anySold)B.push(['sold','交易紀錄／更正'])}
+  else{if(un.length){if(un.some(i=>i.sell))B.push(['sold','記錄售出']);B.push(['sell',un.every(i=>i.sell)?'取消打算賣':'標記打算賣'])}}
   const seen=new Set();return B.filter(b=>b[1]&&!seen.has(b[1])&&seen.add(b[1]))}
 function edScroll(t){setTimeout(()=>{const h=[...document.querySelectorAll('#mo .cd h3')].find(x=>x.textContent.includes(t));if(h)h.scrollIntoView({block:'start'})},60)}
 function fitGrid(){const g=DV.querySelector('.dgr');if(!g)return;g.classList.remove('lg');const f=g.querySelector('.gi');if(f&&f.scrollWidth>f.clientWidth+1)g.classList.add('lg')}
@@ -3647,7 +3647,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v516 9af93a7';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v516 bd38b41';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
