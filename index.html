@@ -405,7 +405,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v511・12/8';
+const APPV='v512・12/8';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1741,7 +1741,7 @@ function drawSet(){
   <div class="cd"><h3>隱藏總投入</h3><div class="fr"><span>首頁不顯示「總投入」金額</span><input id="hideamt" type="checkbox" ${S.hide?'checked':''} style="flex:none;width:auto"></div><div class="msg">開啟後，總投入、價格、總額、淨賺都顯示 ＊＊＊。輸入價格時還是看得到自己打的數字。首頁右上角的眼睛也可以隨時切換。</div></div>
   <div class="cd"><h3>刷卡</h3><div class="fr"><span>國外手續費 %（刷卡自動加上）</span><input id="cardfee" type="number" inputmode="decimal" step="any" value="${+S.cardFee||0}"></div></div>
   <div class="cd"><h3>匯率（換算成台幣，用於統計）</h3>${['JPY','CNY','KRW','USD','HKD'].map(c=>`<div class="fr"><span>1 ${CURN[c]} =</span><input data-rate="${c}" type="number" inputmode="decimal" step="any" value="${S.rates[c]||({HKD:4}[c])}"></div>`).join('')}</div>
-  <div class="cd"><h3>賣出對帳</h3><button class="btn" id="dupauto">🔎 一鍵合併重複的賣出</button><button class="btn" id="feeauto">💸 套用蝦皮實收金額</button>${items.some(o=>o.items.some(i=>i.gsp))?'<button class="btn" id="feeundo">↩ 還原實收金額</button>':''}${items.some(o=>o.items.some(i=>i.mg))?'<button class="btn" id="dupundo2">↩ 還原整理過的賣出</button>':''}<div class="msg">賣貨便的賣出如果跟買進的商品是同一批，會算兩次。按一下：重複的收起來；對得上你買進商品的，自動標成已售出、帶入賣出金額，「要賣的」裡就不會再出現。賣貨便那筆會收起來（不會刪除，可以還原）。</div></div>
+  <div class="cd"><h3>賣出對帳</h3><button class="btn" id="dupauto">🔎 一鍵合併重複的賣出</button><button class="btn" id="feeauto">💸 套用蝦皮實收金額</button><button class="btn" id="fixpaste">📋 貼上整理碼</button>${items.some(o=>o.items.some(i=>i.gsp))?'<button class="btn" id="feeundo">↩ 還原實收金額</button>':''}${items.some(o=>o.items.some(i=>i.mg))?'<button class="btn" id="dupundo2">↩ 還原整理過的賣出</button>':''}<div class="msg">賣貨便的賣出如果跟買進的商品是同一批，會算兩次。按一下：重複的收起來；對得上你買進商品的，自動標成已售出、帶入賣出金額，「要賣的」裡就不會再出現。賣貨便那筆會收起來（不會刪除，可以還原）。</div></div>
   <div class="cd"><h3>商品圖</h3><button class="btn" id="bgall">✂️ 全部商品去背</button><button class="btn" id="unall">↩ 全部還原原圖</button><button class="btn" id="cleanall">🧹 全部去背圖清殘影</button><button class="btn" id="cmpimg">🗜 縮小全部圖片</button><div class="msg">替還沒去背的商品圖一次去背，櫃子會更好看。需要網路，張數多時請保持畫面開著。</div></div>
   <div class="cd"><h3>☁️ 雲端同步（你自己的私人 GitHub）</h3><div class="msg" style="margin:0 0 8px">${syncMsg()}</div>
     <div class="fr"><span>金鑰</span><input id="ghtok" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(GH().t)}"></div>
@@ -1847,6 +1847,7 @@ SO.addEventListener('click',e=>{
   if(b.id==='cmpimg')cmpImgs();
   if(b.id==='cleanall')cleanAll();
   if(b.id==='dupauto'){dupReview();return}
+  if(b.id==='fixpaste'){(async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}if(!fixParse(t))t=prompt('把整理碼整段貼在這裡（HGFIX1. 開頭的那一長串）','')||'';if(t&&await fixRun(t)){$('so2').classList.remove('show')}})();return}
   if(b.id==='feeauto'){S.noFeeAuto=false;const A=feeScan();if(!A.length){toast('沒有找到需要扣手續費的賣出');return}
     const fee=A.reduce((a,x)=>a+(x.gross-x.net),0);
     if(!confirm('找到 '+A.length+' 筆備註有「實收進帳」的賣出，賣出金額會改成實收，共少算手續費 NT$'+Math.round(fee).toLocaleString()+'：\n\n'+A.slice(0,8).map(x=>(x.L[0].name||'').slice(0,12)+'　'+Math.round(x.gross)+' → '+Math.round(x.net)).join('\n')+(A.length>8?'\n…還有 '+(A.length-8)+' 筆':'')+'\n\n要套用嗎？（會先備份，之後可以還原）'))return;
@@ -2800,7 +2801,24 @@ function dupPlanB(skip){
   return out}
 function dupApplyB(L){L.forEach(x=>{const no=((x.R.o.note||'').match(/CM\w+/)||[''])[0],d=x.R.o.soldDate||x.R.o.buyDate||'';
   x.al.forEach(a=>{const it=a.B.i;if(!a.f)it.sq=sq(it)+a.u;it.sp=(+it.sp||0)+a.s;it.mgi=(it.mgi||[]).concat({d,a:x.R.i.sp,n:no,u:a.u,s:a.s,b:1,f:a.f?1:0});if(d&&!a.B.o.soldDate)a.B.o.soldDate=d;derive(a.B.o)});x.R.i.mg=1})}
-function dupUndoAll(){items.forEach(o=>{o.items.forEach(i=>{if(i.mgi){i.mgi.filter(m=>m.b).forEach(m=>{if(!m.f)i.sq=Math.max(0,sq(i)-m.u);i.sp=Math.max(0,(+i.sp||0)-m.s);if(!i.sp)i.sp=''});if(!sq(i))i.sp=''}});o.items.forEach(i=>{delete i.mg;delete i.mgi});derive(o)})}
+/* ---- 整理碼：請 Claude 幫忙整理資料時拿到的一段代碼（HGFIX1.<base64 JSON>）。貼上後先列出會改什麼，確認才套用，可復原。資料只在代碼裡，不寫進程式 ----
+   {t:標題, add:[訂單…（fx＝代號，同代號不會重複新增）], mg:{kw:[關鍵字], ex:[品名排除字], from:'YYYY-MM-DD', sp:[賣出金額…]}}　mg＝把符合的賣貨便賣出紀錄收起來（mg+mgk，不刪除） */
+function fixParse(txt){const m=String(txt||'').match(/HGFIX1\.([A-Za-z0-9_\-+\/=]+)/);if(!m)return null;try{const p=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));return p&&typeof p==='object'&&!Array.isArray(p)?p:null}catch(e){return null}}
+function fixPlan(p){const add=(Array.isArray(p.add)?p.add:[]).filter(o=>o&&Array.isArray(o.items)&&o.items.length&&!(o.fx&&items.some(x=>x.fx===o.fx))),mg=[];
+  if(p.mg&&Array.isArray(p.mg.kw)&&p.mg.kw.length){const K=p.mg.kw.map(String),EX=(p.mg.ex||[]).map(String),SP=Array.isArray(p.mg.sp)?p.mg.sp.map(Number):null,from=p.mg.from||'';
+    items.forEach(o=>{if(o.fx)return;o.items.forEach(i=>{if(i.mg||!sq(i)||!(+i.sp>0)||!dIsRec(o,i))return;const d=o.soldDate||o.buyDate||'';if(from&&d&&d<from)return;const t=(i.name||'')+' '+(i.note||'')+' '+(o.note||'');if(!K.some(k=>t.includes(k)))return;if(EX.some(k=>(i.name||'').includes(k)))return;if(SP&&!SP.includes(Math.round(+i.gsp||+i.sp)))return;mg.push({o,i})})})}
+  return {add,mg}}
+async function fixRun(txt){const p=fixParse(txt);if(!p){toast('這不是整理碼，請整段複製再貼一次',5000);return false}
+  const P=fixPlan(p),mny=n=>'NT$'+Math.round(n).toLocaleString(),L=[];
+  if(!P.add.length&&!P.mg.length){toast('這段整理碼已經套用過了，沒有要改的',5000);return false}
+  P.add.forEach(o=>L.push('＋新增「'+(o.seller||o.items[0].name||'')+'」：'+o.items.reduce((a,i)=>a+(+i.qty||1),0)+' 件'));
+  if(P.mg.length){L.push('','收起 '+P.mg.length+' 筆賣貨便賣出紀錄（不會刪除，賣出金額改記在買進那筆）：');P.mg.forEach(x=>L.push('・'+(x.i.name||'')+'　'+mny(x.i.sp)))}
+  if(!confirm((p.t||'整理資料')+'\n\n'+L.join('\n')+'\n\n要套用嗎？套用後可以按「復原」。'))return false;
+  const sid=await putPrev();if(!sid){snapFail();return false}
+  P.add.forEach(o=>{const n=mig(Object.assign(newOrder(),{status:'have',src:'其他',start:'',buyDate:''},JSON.parse(JSON.stringify(o)),{id:newOid()}));derive(n);items.unshift(n)});
+  P.mg.forEach(x=>{x.i.mg=1;x.i.mgk=1});
+  save({undo:sid,undoMsg:'已套用：'+(p.t||'整理資料')});render();return true}
+function dupUndoAll(){items.forEach(o=>{o.items.forEach(i=>{if(i.mgi){i.mgi.filter(m=>m.b).forEach(m=>{if(!m.f)i.sq=Math.max(0,sq(i)-m.u);i.sp=Math.max(0,(+i.sp||0)-m.s);if(!i.sp)i.sp=''});if(!sq(i))i.sp=''}});o.items.forEach(i=>{if(!i.mgk)delete i.mg;delete i.mgi});derive(o)})}
 
 
 function feeScan(){const out=[];items.forEach(o=>{const txt=(o.note||'')+' '+o.items.map(i=>i.note||'').join(' '),m=txt.match(/實收進帳\s*NT\$?\s*([\d,]+)/);if(!m)return;const net=+m[1].replace(/,/g,''),L=o.items.filter(i=>sq(i)>0&&+i.sp>0&&!i.gsp&&!i.mg),gross=L.reduce((a,i)=>a+(+i.sp),0);if(!L.length||!(net>0)||!(net<gross-0.5))return;out.push({o,L,net,gross})});return out}
@@ -2842,7 +2860,7 @@ $('dupm').addEventListener('click',e=>{const M=$('dupm'),b=e.target.closest('but
     putPrev().then(sid=>{if(!sid)return snapFail();ka.forEach(x=>{x.R.i.mg=1;const no=((x.R.o.note||'').match(/CM\w+/)||[''])[0];x.M.forEach(Bm=>{Bm.i.mgi=(Bm.i.mgi||[]).concat({d:x.R.o.soldDate||x.R.o.buyDate||'',a:x.r,n:no})})});dupApplyB(kb);save({undo:sid});render();M.classList.remove('show');drawSet();toast('已整理 '+(ka.length+kb.length)+' 筆',4500)});return}
   if(b.id==='dupok'){const ks=[...M.querySelectorAll('[data-dk]:checked')].map(x=>+x.dataset.dk);if(!ks.length){toast('沒有勾選');return}
     putPrev().then(sid=>{if(!sid)return snapFail();let n=0,t=0;ks.forEach(k=>{const x=M._L[k];if(x){x.R.i.mg=1;const no=((x.R.o.note||'').match(/CM\w+/)||[''])[0];x.M.forEach(B=>{B.i.mgi=(B.i.mgi||[]).concat({d:x.R.o.soldDate||x.R.o.buyDate||'',a:x.r,n:no})});n++;t+=x.r}});save({undo:sid});render();M.classList.remove('show');toast('已併入 '+n+' 筆，清單不再重複顯示，回血少算重複的 NT$'+Math.round(t).toLocaleString(),5000)});return}
-  if(b.id==='dupundo'){if(!confirm('把所有「已併入」標記還原？'))return;items.forEach(o=>o.items.forEach(i=>{delete i.mg;delete i.mgi}));save();render();dupOpen();toast('已還原')}});
+  if(b.id==='dupundo'){if(!confirm('把所有「已併入」標記還原？'))return;items.forEach(o=>o.items.forEach(i=>{if(!i.mgk)delete i.mg;delete i.mgi}));save();render();dupOpen();toast('已還原')}});
 /* ---- 長按選取、批次刪除 ---- */
 let selMode=false,lpFired=false;const selSet=new Set();
 const cellKeys=n=>n.dataset.grp!==undefined&&window.GRP&&GRP[+n.dataset.grp]?GRP[+n.dataset.grp].grp.map(c=>c.o.id+'|'+c.ix):[n.dataset.id+'|'+n.dataset.ix];
