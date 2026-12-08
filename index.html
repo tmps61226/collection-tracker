@@ -405,7 +405,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v512・12/8';
+const APPV='v513・12/8';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -719,7 +719,7 @@ function wishExplode(o){return o.items.map((it,k)=>{const n=JSON.parse(JSON.stri
   return n})}
 function wishSplitAll(){let n=0;const out=[];items.forEach(o=>{if(wishMulti(o)){out.push(...wishExplode(o));n++}else out.push(o)});if(n)items=out;return n}
 /* 發售時間 o.rel：只填年份「2025」，或年月「2025-03」（舊資料）。relNorm 看不懂回傳 null，空白回傳 '' */
-const relNorm=v=>{v=String(v==null?'':v).trim().replace(/[年月／.\-]/g,'/').replace(/\/+$/,'');if(!v)return'';const m=v.match(/^(\d{4})(?:\/(\d{1,2}))?(?:\/\d{1,2})?$/);if(!m||+m[1]<1970||+m[1]>2100)return null;if(!m[2])return m[1];if(+m[2]<1||+m[2]>12)return null;return m[1]+'-'+String(+m[2]).padStart(2,'0')};
+const relNorm=v=>{v=String(v==null?'':v).trim().replace(/[年月／.\-]/g,'/').replace(/\/+$/,'').replace(/^(\d{4})(\d{1,2})$/,'$1/$2');if(!v)return'';const m=v.match(/^(\d{4})(?:\/(\d{1,2}))?(?:\/\d{1,2})?$/);if(!m||+m[1]<1970||+m[1]>2100)return null;if(!m[2])return m[1];if(+m[2]<1||+m[2]>12)return null;return m[1]+'-'+String(+m[2]).padStart(2,'0')};
 const relShow=v=>{const m=String(v||'').match(/^(\d{4})(?:-(\d{1,2}))?/);return m?(m[2]?m[1]+'/'+(+m[2]):m[1]):''};
 /* 朋友送我／寶寶買的：價格只是參考價值，不算成本、不算總投入 */
 const GIFTS=['朋友送我','寶寶買的'],giftO=o=>!!o&&GIFTS.includes(o.src),giftL=o=>o&&o.src==='寶寶買的'?['💝','寶寶買的']:['🎁','朋友送的'];
@@ -791,7 +791,9 @@ function dedupChars(){const L=Array.isArray(S.chars)?S.chars:[],seen=new Map(),o
 let VISX=0;
 const HT=()=>view==='shelf'&&!fMode&&S.cats.includes('漢頓');
 const HSE=()=>$('hs').checked&&$('fs').value!=='sold';
-const vis=(o,it,fc)=>{if(fMode)return ip(o,it)==='1'&&FLF[flTab]({o,it});if((it.hide||it.mg)&&!$('hh').checked)return false;if(($('hsl').checked||$('fs').value==='sell')&&!(it.sell&&sq(it)<(+it.qty||1)))return false;if($('hsw').checked&&!HT()&&!$('hsl').checked&&$('fs').value!=='sell'&&it.sell&&sq(it)<(+it.qty||1))return false;if(kindF&&(it.kind||'')!==kindF)return false;if(charF&&(it.ch||'')!==charF)return false;const m=$('hp').value,p=ip(o,it)==='1';const owe=p&&fpdOf(o,it)==='0'&&got(o,it);if(p&&S.ahp!==false&&got(o,it)&&!owe&&!VISX&&!$('hh').checked)return false;if(m==='hide'&&p&&!owe)return false;if(m==='only')return p&&(fc==='all'||ic(o,it)===fc);if(fc==='all'&&(S.hid||[]).includes(ic(o,it)))return false;return fc==='all'||ic(o,it)===fc};
+/* visB＝不看「要賣的／只看打算賣／隱藏打算賣」的基本範圍（分類、隱藏、代買、標籤、角色）；上面那排頁籤的件數也用它算，才會跟畫面上看到的一致 */
+const vis=(o,it,fc)=>{if(fMode)return visB(o,it,fc);if(($('hsl').checked||$('fs').value==='sell')&&!(it.sell&&sq(it)<(+it.qty||1)))return false;if($('hsw').checked&&!HT()&&!$('hsl').checked&&$('fs').value!=='sell'&&it.sell&&sq(it)<(+it.qty||1))return false;return visB(o,it,fc)};
+const visB=(o,it,fc)=>{if(fMode)return ip(o,it)==='1'&&FLF[flTab]({o,it});if((it.hide||it.mg)&&!$('hh').checked)return false;if(kindF&&(it.kind||'')!==kindF)return false;if(charF&&(it.ch||'')!==charF)return false;const m=$('hp').value,p=ip(o,it)==='1';const owe=p&&fpdOf(o,it)==='0'&&got(o,it);if(p&&S.ahp!==false&&got(o,it)&&!owe&&!VISX&&!$('hh').checked)return false;if(m==='hide'&&p&&!owe)return false;if(m==='only')return p&&(fc==='all'||ic(o,it)===fc);if(fc==='all'&&(S.hid||[]).includes(ic(o,it)))return false;return fc==='all'||ic(o,it)===fc};
 function scoped(fc){
   const out=[];items.forEach(o=>{const f=o.items.filter(i=>vis(o,i,fc));if(!f.length)return;if(f.length===o.items.length){out.push(o);return}
     const r=sub(o)?f.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0)/sub(o):0;
@@ -821,7 +823,7 @@ function render(){
     $('fpt').innerHTML=!fMode&&T.length?T.map(t=>`<button data-ft="${t[0]}">${esc(t[1])} ✕</button>`).join('')+(T.length>1?'<button class="clr" data-ft="all">清除全部</button>':''):''}
   {const n=['hs','hsl','hsw','hh'].filter(i=>$(i).checked).length+($('hp').value!=='hide'?1:0);$('hpx').checked=$('hp').value==='all';$('fcnt').textContent=n?' · '+n:'';$('fmore').classList.toggle('on',n>0)}
   $('dt').textContent=new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
-  const CN={all:0,pre:0,have:0,sell:0,sold:0};items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(it=>{const q=+it.qty||1,n=Math.min(q,sq(it)),r=q-n;CN.all+=q;if(o.status==='pre'&&!it.got)CN.pre+=q;else if(o.status!=='pre'||it.got)CN.have+=r;if(it.sell&&r>0)CN.sell+=r;if(r<=0)CN.sold+=n})});
+  const CN={all:0,pre:0,have:0,sell:0,sold:0},fcN=HT()?'漢頓':$('fc').value;items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(it=>{if(!fMode&&!visB(o,it,fcN))return;const q=+it.qty||1,n=Math.min(q,sq(it)),r=q-n;CN.all+=q;if(o.status==='pre'&&!it.got)CN.pre+=q;else if(o.status!=='pre'||it.got)CN.have+=r;if(it.sell&&r>0)CN.sell+=r;if(r<=0)CN.sold+=n})});
   $('chips').innerHTML=[['all','全部'],['pre','預購中'],['have','已到貨'],['sell','要賣的'],['sold','已售出']].map(c=>`<button class="chip ${$('fs').value===c[0]?'on':''}" data-s="${c[0]}">${c[1]}<small style="opacity:.6;margin-left:4px;font-size:11px">${CN[c[0]]}</small></button>`).join('');
   $('isb').innerHTML=imgQ?`<div class="isb"><img loading="lazy" decoding="async" src="${imgQ.src}" alt=""><span>以圖搜尋：最像的排最前面</span><button type="button">取消</button></div>`:'';
   const W=view==='grid'&&!fMode;{const nc=items.filter(o=>o.cut&&o.status==='wish').length;if(W&&(nc||cutShow))$('isb').innerHTML+=`<div class="cutb"><button type="button" data-cutb="1">${cutShow?'‹ 回到想買':'✂️ 被砍單紀錄 '+nc+' 筆 ›'}</button></div>`;if(!nc&&cutShow&&W)cutShow=false}$('chips').style.display=W?'none':'';
@@ -1145,7 +1147,7 @@ function drawEd(){
   <div class="cd">${seg('status',[['wish','想買'],['pre','預購中'],['have','已到貨'],['sold','已售出']])}
     ${seg('proxy',[['0','整筆是我的'],['1','整筆是幫朋友買']])+sel('分類（預設）','cat',[['','未分類'],...cats.map(c=>[c,c])])}
 </div>
-  <div class="cd"><h3>來源</h3>${sel('類型','src',srcOpts())}${storeRow()}${fr('連結','link','url','https://')}${fr('購買日期','buyDate','date')}<div class="fr"><span>發售年份</span><input data-f="rel" type="text" inputmode="numeric" placeholder="例如 2025（或 2025/3）" value="${esc(relNorm(cur.rel)===null?cur.rel:relShow(cur.rel))}"></div></div>
+  <div class="cd"><h3>來源</h3>${sel('類型','src',srcOpts())}${storeRow()}${fr('連結','link','url','https://')}${fr('購買日期','buyDate','date')}<div class="fr"><span>發售年份</span><input data-f="rel" type="text" inputmode="numeric" placeholder="例如 2025（加月份接著打，如 202503）" value="${esc(relNorm(cur.rel)===null?cur.rel:relShow(cur.rel))}"></div></div>
   <div class="cd"><h3>品項</h3>
     ${cur.items.map((it,i)=>`<div class="it">
       <div class="ir"><div class="ith" data-ip="${i}">${it.img?`<img loading="lazy" decoding="async" ${IS(it.img.s,'f')}>`:'📷'}</div><input data-i="${i}" data-k="name" placeholder="品名" value="${esc(it.name)}"><span class="ixb"><button class="x cp" data-cp="${i}">複製</button><button class="x" data-del="${i}">刪除</button></span></div> 
@@ -1198,6 +1200,8 @@ function upd(){
     if(c){const a=t.selectionStart??t.value.length,b=t.selectionEnd??a;t.setRangeText(c,a,b,'end');t.dispatchEvent(new Event('input',{bubbles:true}))}toast('已略過圖片的亂碼文字（要貼圖片請按「📋貼上去背」）',4500)},true);
   document.addEventListener('input',e=>{const t=e.target;if(!txt(t)||!hasJunk(t.value))return;t.value=deJunk(t.value);toast('已略過圖片的亂碼文字',3500)},true)}
 const MO=$('mo');
+/* 發售年份：數字鍵盤打不出「/」，打超過 4 碼就自動變成 年/月（202503 → 2025/03） */
+MO.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.f==='rel'){const d=t.value.replace(/\D/g,'').slice(0,6),v=d.length>4?d.slice(0,4)+'/'+d.slice(4):d;if(v!==t.value)t.value=v}},true);
 /* 有輸入欄的畫面（編輯頁、設定、朋友的商品、合併／批次刪除）打開時切換成「整頁一起捲」：
    最上面那一層變成一般頁面（.flw），底下的層藏起來（.flh），並記住每一層原本捲到哪裡。所有開關都會經過這裡 */
 {const H=document.documentElement,FL=['mg','fl','mo','so2'].map(id=>$(id)),ALL=[...document.querySelectorAll('.mo')];let y0=0,top=null;
