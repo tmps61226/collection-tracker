@@ -411,7 +411,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v514・12/8b';
+const APPV='v514・12/8c';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -995,7 +995,7 @@ function openDetail(id,ix){
   const gotBtn=o.status==='pre'&&!(single&&it.got&&o.items.length>1)?'<button class="dgot" id="dgot">收到貨了</button>':'';
   let prog='';
   if(o.status==='pre'&&o.eta){const d0=new Date(today()+'T00:00'),e=new Date(o.eta+'T00:00'),st=new Date((o.buyDate||o.start||today())+'T00:00');const dl=Math.round((e-d0)/864e5),span=Math.max(1,Math.round((e-st)/864e5)),pct=Math.max(4,Math.min(100,Math.round((1-dl/span)*100)));
-    prog=`<div class="dcd"><div class="dpr${dl<0?' od':''}"><b>${dl<0?'已逾期 '+(-dl)+' 天':dl===0?'今天到貨':'還有 '+dl+' 天'}</b>${gotBtn}</div><div class="dbar${dl<0?' od':''}"><i style="width:${dl<0?100:pct}%"></i></div><div class="dpr s"><span>${o.buyDate?fmt(o.buyDate)+' 下單':''}</span><span>預計 ${fmt(o.eta)}</span></div><div class="dcalr"><button type="button" id="dcal">📅 加到行事曆提醒</button></div></div>`}
+    prog=`<div class="dcd"><div class="dpr${dl<0?' od':''}"><b>${dl<0?'已逾期 '+(-dl)+' 天':dl===0?'今天到貨':'還有 '+dl+' 天'}</b>${gotBtn}</div><div class="dbar${dl<0?' od':''}"><i style="width:${dl<0?100:pct}%"></i></div><div class="dpr s"><span>${o.buyDate?fmt(o.buyDate)+' 下單':''}</span><span>預計 ${fmt(o.eta)}</span></div></div>`}
   const gv=giftO(o)?Math.round(tw(o,single?(+it.price||0)*q:sub(o))):0;
   const tot=giftO(o)?`<div class="dcd dtot"><small>${giftL(o)[1]}</small><div class="dn">${giftL(o)[0]}</div><div class="r">${gv>0?'價值 NT$'+gv.toLocaleString()+' · ':''}不算成本</div></div>`:`<div class="dcd dtot"><small>總成本</small><div class="dn">NT$${ntTot.toLocaleString()}</div><div class="r">${o.cur!=='TWD'?money(o,single?(+it.price||0)*q:total(o))+' · ':''}${o.status==='wish'?'':(()=>{const pd=paidAmt(o),k=payUnk(o)?['付款未記錄','y']:bal(o)<=0?['已付清','g']:(pd>0?['已付訂金','y']:['未付清','r']);return `<i class="pt ${k[1]}">${k[0]}</i>`})()}</div></div>`;
   const gi=(l,v)=>v?`<div class="gi"><small>${l}</small><b>${v}</b></div>`:'';
