@@ -417,7 +417,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v516・12/9';
+const APPV='v517・12/9';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -925,9 +925,9 @@ function openGD(ids){
   const L=ids.map(([id,ix])=>{const o=items.find(x=>x.id===id);if(!o)return null;if(!(ix>=0&&ix<o.items.length))ix=0;return o.items[ix]?{o,ix,it:o.items[ix]}:null}).filter(Boolean);if(!L.length)return;
   dvState={id:L[0].o.id,ix:L[0].ix,g:L.map(x=>[x.o.id,x.ix])};
   const ST={pre:'預購中',have:'已到貨',sold:'已售出',wish:'想買'};
-  /* 同一筆訂單裡同名、幫朋友買的品項也列出來並算進總數量（只顯示，不參與「統一改名字／圖片／成本」） */
-  const gkey=nkey((L[0].it.name||'').replace(/\s*×\d+$/,'')),gseen=new Set(L.map(x=>x.o.id+'|'+x.ix)),FR=[];
-  [...new Set(L.map(x=>x.o))].forEach(o=>o.items.forEach((it,ix)=>{if(ip(o,it)==='1'&&nkey(it.name)===gkey&&!gseen.has(o.id+'|'+ix))FR.push({o,ix,it})}));
+  /* 同一筆訂單裡同名＋同角色、幫朋友買的品項也列出來並算進總數量（只顯示，不參與「統一改名字／圖片／成本」） */
+  const gch=L[0].it.ch||'',gkey=nkey((L[0].it.name||'').replace(/\s*×\d+$/,'')),gseen=new Set(L.map(x=>x.o.id+'|'+x.ix)),FR=[];
+  [...new Set(L.map(x=>x.o))].forEach(o=>o.items.forEach((it,ix)=>{if(ip(o,it)==='1'&&nkey(it.name)===gkey&&(it.ch||'')===gch&&!gseen.has(o.id+'|'+ix))FR.push({o,ix,it})}));
   /* 每一列標明是誰的：自己留／打算賣／已售出／幫朋友買 */
   const own=x=>{const it=x.it,qq=+it.qty||1,n=sq(it);if(ip(x.o,it)==='1')return['fr','幫朋友買'];if(n>=qq)return['so','已售出'];if(it.sell)return['se',n>0?'💰 要賣・已售 '+n+'/'+qq:'💰 打算賣'];return['me','自己留']};
   const GALL=[...L,...FR].map(x=>({...x,ow:own(x)})).sort((a,b)=>'me,se,so,fr'.indexOf(a.ow[0])-'me,se,so,fr'.indexOf(b.ow[0]));
@@ -981,7 +981,7 @@ function openDetail(id,ix){
   rows+=R('備註',esc(o.note||'').replace(/\n/g,'<br>'));
   /* 單一品項頁：賣掉一部分／打算賣／同訂單同名幫朋友買時，列出各幾件（跟同名商品頁同一種版型）；只有一種就不顯示 */
   let frq=0,frJ=-1;
-  if(single&&it&&ip(o,it)!=='1'&&o.status!=='wish'){const k1=nkey(it.name),FRS=o.items.map((x,j)=>({x,j})).filter(y=>y.x!==it&&ip(o,y.x)==='1'&&nkey(y.x.name)===k1);frq=FRS.reduce((a,y)=>a+(+y.x.qty||1),0);if(frq)frJ=FRS[0].j}
+  if(single&&it&&ip(o,it)!=='1'&&o.status!=='wish'){const k1=nkey(it.name),FRS=o.items.map((x,j)=>({x,j})).filter(y=>y.x!==it&&ip(o,y.x)==='1'&&nkey(y.x.name)===k1&&(y.x.ch||'')===(it.ch||''));frq=FRS.reduce((a,y)=>a+(+y.x.qty||1),0);if(frq)frJ=FRS[0].j}
   const cnt=single?q+frq:o.items.reduce((a,i)=>a+(+i.qty||1),0);
   const ntTot=Math.round(single?unitCost(o,it)*q:tw(o,total(o))),ntUnit=Math.round(single?unitCost(o,it):tw(o,total(o))/(units(o)||1));
   const pst=(()=>{const pd=paidAmt(o),k=payUnk(o)?['付款未記錄','y']:bal(o)<=0?['已付清','g']:(pd>0?['已付訂金','y']:['未付清','r']);return `<i class="pt ${k[1]}">${k[0]}</i>`})();
@@ -3647,7 +3647,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v516 bc2e0df';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v517 9e11add';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
