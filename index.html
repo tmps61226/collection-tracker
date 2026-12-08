@@ -225,7 +225,8 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .ddt .dr:last-child{border-bottom:0}
 /* 底部固定列要貼到螢幕最下面：#dv 自己不留安全區（不然固定列下面會露出後面的內容），改由 .dvb 和固定列自己留 */
 #dv{padding-bottom:0}#dv .dvb{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
-.dbr{position:sticky;bottom:0;z-index:3;display:flex;gap:10px;align-items:center;margin:14px -24px calc(-40px - env(safe-area-inset-bottom,0px));padding:10px 20px calc(12px + env(safe-area-inset-bottom));background:#fffdf8f2;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid #e8e1d3}
+.dbs{height:56px}
+.dbr{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;gap:10px;align-items:center;margin:0;padding:10px 20px calc(12px + env(safe-area-inset-bottom,0px));background:#fffdf8f2;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid #e8e1d3}
 .dbr button{border:0;border-radius:999px;font-family:inherit;font-weight:700;font-size:16px;height:48px}.dbr #dmb{width:48px;flex:none;background:#efe9dc;color:#2a2622;font-size:22px;line-height:1}.dbr .b1{flex:1;background:#d9efe7;color:#2f7a66}.dbr .b2{flex:1;background:var(--tx);color:#fff}
 .dfn{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;padding:4px 14px}.dfn .dli{padding:12px 2px;font-size:14px;gap:8px;min-width:0}.dfn .dli span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dfn .dli i{width:22px}.dfn .dli b{font-size:12px;flex:none}.dfn .cutn{grid-column:1/-1}.dfn .dli:nth-last-child(-n+2):nth-child(odd),.dfn .dli:last-child{border-bottom:0}
 .ddl2{display:block;margin:12px auto 0;border:0;background:none;color:#c0504a;font:inherit;font-size:15px;font-weight:700;padding:8px 16px}
@@ -418,7 +419,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v518・12/9';
+const APPV='v519・12/9';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -873,10 +874,10 @@ function render(){
     else cells.push({o,ix:-1,q:o.items.length===1?(+o.items[0].qty||1):0,base:o.items.length===1?(o.items[0].name||''):'',hid:o.items.every(i=>i.hide||i.mg),cat:ic(o,o.items[0]),name:(o.items.some(i=>i.sell&&sq(i)<(+i.qty||1))?'💰 ':'')+title(o),img:(o.items.length===1&&o.items[0].img)?o.items[0].img.s:cover(o),price:giftO(o)?sub(o):total(o),gift:giftO(o)?giftL(o):null,np:o.items.every(isNP),ch:o.items.length===1?(o.items[0].ch||''):'',avgNT:(o.items.length===1&&o.items[0].avg)?unitCost(o,o.items[0])*(+o.items[0].qty||1):null});
   };
   l.forEach(mk);
-  {const gk=c=>[c.cat,c.base.trim().toLowerCase(),c.tag||'',c.ch||''].join('|'),keys=new Set(cells.filter(c=>c.q&&c.base).map(gk)),n0=cells.length,inL=new Set(l),byName=new Map();cells.forEach(c=>{if(c.q&&c.base){const n=c.base.trim().toLowerCase();if(!byName.has(n))byName.set(n,c)}});VISX=1;try{items.filter(o=>!inL.has(o)&&okO(o)).forEach(mk)}finally{VISX=0}
+  {const gk=c=>[c.cat,c.base.trim().toLowerCase(),c.tag==='已售出'?'已售出':'',c.ch||''].join('|'),keys=new Set(cells.filter(c=>c.q&&c.base).map(gk)),n0=cells.length,inL=new Set(l),byName=new Map();cells.forEach(c=>{if(c.q&&c.base){const n=c.base.trim().toLowerCase();if(!byName.has(n))byName.set(n,c)}});VISX=1;try{items.filter(o=>!inL.has(o)&&okO(o)).forEach(mk)}finally{VISX=0}
    cells.splice(n0).forEach(c=>{if(!(c.q&&c.base))return;if(keys.has(gk(c))){cells.push(c);return}const m=byName.get(c.base.trim().toLowerCase());if(m){c.cat=m.cat;c.ch=m.ch;c.tag=m.tag;cells.push(c)}})}
-  {const G={},out=[];cells.forEach(c=>{if(!c.q||!c.base){out.push(c);return}const k=[c.cat,c.base.trim().toLowerCase(),c.tag||'',c.ch||''].join('|');if(G[k]){G[k].push(c)}else{G[k]=[c];out.push(G[k])}});
-   cells.length=0;out.forEach(x=>{if(!Array.isArray(x)){cells.push(x);return}if(x.length===1){cells.push(x[0]);return}const f=x[0],sq_=x.reduce((a,c)=>a+c.q,0);cells.push({...f,grp:x,name:f.base+' ×'+sq_,price:x.reduce((a,c)=>a+c.price,0),avgNT:x.every(c=>c.avgNT!=null)?x.reduce((a,c)=>a+c.avgNT,0):null,hid:x.every(c=>c.hid),bdh:(()=>{const seen=new Set();return x.map(c=>c.tag?`<span class="bd sold">${c.tag}</span>`:bd(c.o,c.st)).join('').match(/<span[^>]*>.*?<\/span>/g)?.filter(h=>{const t=h.replace(/<[^>]*>/g,'');if(seen.has(t))return false;seen.add(t);return true}).join('')||''})()})});
+  {const G={},out=[];cells.forEach(c=>{if(!c.q||!c.base){out.push(c);return}const k=[c.cat,c.base.trim().toLowerCase(),c.tag==='已售出'?'已售出':'',c.ch||''].join('|');if(G[k]){G[k].push(c)}else{G[k]=[c];out.push(G[k])}});
+   cells.length=0;out.forEach(x=>{if(!Array.isArray(x)){cells.push(x);return}if(x.length===1){cells.push(x[0]);return}const f=x[0],sq_=x.reduce((a,c)=>a+c.q,0);cells.push({...f,grp:x,name:f.base+' ×'+sq_,price:x.reduce((a,c)=>a+c.price,0),avgNT:x.every(c=>c.avgNT!=null)?x.reduce((a,c)=>a+c.avgNT,0):null,hid:x.every(c=>c.hid),bdh:(()=>{const seen=new Set();return x.map(c=>c.tag==='已售出'?`<span class="bd sold">${c.tag}</span>`:bd(c.o,c.st)).join('').match(/<span[^>]*>.*?<\/span>/g)?.filter(h=>{const t=h.replace(/<[^>]*>/g,'');if(seen.has(t))return false;seen.add(t);return true}).join('')||''})()})});
    cells.forEach(c=>{if(c.ch&&c.ch!==c.cat&&!String(c.name).includes(c.ch))c.name=c.name+'・'+c.ch});
    window.GRP=cells.filter(c=>c.grp)}
   if(fMode){const RK={pre:0,unpaid:1,tohand:1,given:2},st=c=>{const it=fitOf(c);return it?RK[flSt(c.o,it)]:1},dt=c=>c.o.eta||c.o.recvDate||c.o.buyDate||'';cells.sort((a,b)=>st(a)-st(b)||(st(a)===0?dt(a).localeCompare(dt(b)):dt(b).localeCompare(dt(a))))}
@@ -931,9 +932,9 @@ function openGD(ids){
   [...new Set(L.map(x=>x.o))].forEach(o=>o.items.forEach((it,ix)=>{if(ip(o,it)==='1'&&nkey(it.name)===gkey&&(it.ch||'')===gch&&!gseen.has(o.id+'|'+ix))FR.push({o,ix,it})}));
   /* 每一列標明是誰的：自己留／打算賣／已售出／幫朋友買 */
   const own=x=>{const it=x.it,qq=+it.qty||1,n=sq(it);if(ip(x.o,it)==='1')return['fr','幫朋友買'];if(n>=qq)return['so','已售出'];if(it.sell)return['se',n>0?'💰 要賣・已售 '+n+'/'+qq:'💰 打算賣'];return['me','自己留']};
-  const GALL=[...L,...FR].map(x=>({...x,ow:own(x)})).sort((a,b)=>'me,se,so,fr'.indexOf(a.ow[0])-'me,se,so,fr'.indexOf(b.ow[0]));
-  const gsumH=(()=>{const m={me:0,se:0,so:0,fr:0};GALL.forEach(x=>{m[x.ow[0]]+=(+x.it.qty||1)});const P=[['me','自己留'],['se','要賣'],['so','已售出'],['fr','幫朋友買']].filter(([k])=>m[k]>0);return P.length>1?`<div class="gsum">${P.map(([k,l])=>`<span class="ow ${k}">${l} ${m[k]} 件</span>`).join('')}</div>`:''})();
-  const f=L[0],q=GALL.reduce((a,x)=>a+(+x.it.qty||1),0),nt=Math.round(L.reduce((a,x)=>a+unitCost(x.o,x.it)*(+x.it.qty||1),0)/(L.reduce((a,x)=>a+(+x.it.qty||1),0)||1));
+  const GALL=[...L,...FR].flatMap(x=>{const qq=+x.it.qty||1,n=sq(x.it),ow=own(x);if(ow[0]==='fr'||!(n>0&&n<qq))return[{...x,ow,gq:qq}];return[{...x,ow:ow[0]==='se'?['se','💰 打算賣']:ow,gq:qq-n},{...x,ow:['so','已售出'],gq:n,part:1}]}).sort((a,b)=>'me,se,so,fr'.indexOf(a.ow[0])-'me,se,so,fr'.indexOf(b.ow[0]));
+  const gsumH=(()=>{const m={me:0,se:0,so:0,fr:0};GALL.forEach(x=>{m[x.ow[0]]+=x.gq});const P=[['me','自己留'],['se','要賣'],['so','已售出'],['fr','幫朋友買']].filter(([k])=>m[k]>0);return P.length>1?`<div class="gsum">${P.map(([k,l])=>`<span class="ow ${k}">${l} ${m[k]} 件</span>`).join('')}</div>`:''})();
+  const f=L[0],q=GALL.reduce((a,x)=>a+(x.part?0:x.gq),0),nt=Math.round(L.reduce((a,x)=>a+unitCost(x.o,x.it)*(+x.it.qty||1),0)/(L.reduce((a,x)=>a+(+x.it.qty||1),0)||1));
   const img=(L.find(x=>x.it.img)||{it:{}}).it.img;const im=img?img.s:cover(f.o);
   const base=(f.it.name||'未命名').replace(/\s*×\d+$/,'');
   const hv=lv(f.o,f.it);
@@ -948,7 +949,7 @@ function openGD(ids){
     const pay=bal(o)>0?'<span class="np">'+(PAY[o.pay]||'未付款')+'</span>':'<span class="okp">已付清</span>';
     const hd=`<div class="glh"><b>${esc(o.seller||o.src||'未填來源')}</b><span class="g2">${fmt(o.buyDate)?'<span>'+esc(fmt(o.buyDate))+'</span>':''}${o.status!=='pre'?'<span>'+(ST[o.status]||'')+'</span>':(o.eta?'<span>預計 '+fmt(o.eta)+'</span>':'')}${late?'<span class="lp">已逾期</span>':''}${pay}</span></div>`;
     /* 幫朋友買的合成一行：件數、金額加總，不顯示朋友名字 */
-    const fr=g.rows.filter(x=>x.ow[0]==='fr'),R2=g.rows.filter(x=>x.ow[0]!=='fr').map(x=>{const qq=+x.it.qty||1;return {ix:x.ix,ow:x.ow,qq,p:(+x.it.price||0)*qq,ntp:Math.round(unitCost(o,x.it)*qq),sub2:x.it.note||''}});
+    const fr=g.rows.filter(x=>x.ow[0]==='fr'),R2=g.rows.filter(x=>x.ow[0]!=='fr').map(x=>{const qq=x.gq;return {ix:x.ix,ow:x.ow,qq,p:(+x.it.price||0)*qq,ntp:Math.round(unitCost(o,x.it)*qq),sub2:x.part?'':(x.it.note||'')}});
     if(fr.length)R2.push({ix:fr[0].ix,ow:['fr','幫朋友買'],qq:fr.reduce((a,x)=>a+(+x.it.qty||1),0),p:fr.reduce((a,x)=>a+(+x.it.price||0)*(+x.it.qty||1),0),ntp:Math.round(fr.reduce((a,x)=>a+unitCost(o,x.it)*(+x.it.qty||1),0)),sub2:''});
     return `<div class="dcd gl2">${hd}${R2.map(x=>{const qq=x.qq,p=x.p,ntp=x.ntp,sub2=x.sub2;
       return `<div class="glr go" data-oid="${o.id}" data-oix="${x.ix}"><span class="ow ${x.ow[0]}">${x.ow[1]}</span><span class="glq">${qq} 件</span>${sub2?`<em class="gln">${esc(sub2)}</em>`:'<em class="gln"></em>'}<span class="glp"><b>NT$${ntp.toLocaleString()}</b>${o.cur!=='TWD'?'<small>'+money(o,p)+'</small>':''}</span></div>`}).join('')}</div>`}).join('');
@@ -1029,7 +1030,7 @@ function openDetail(id,ix){
   ${tags}${sum3}${prog||(gotBtn?`<div class="dcd"><div class="dpr"><b>還沒填到貨日</b>${gotBtn}</div></div>`:'')}${tlH}${list}${chkWarn(o)}${rows?`<div class="dcd ddt">${rows}</div>`:''}
   <div class="dcd dfn">${shH}</div><button type="button" class="ddl2" id="ddl">刪除這筆訂單</button>
   <div style="text-align:center;font-size:11px;color:#b8b2a2;margin-top:6px">${APPV}</div>
-  <div class="dbr">${PA[0]?`<button type="button" class="b1" data-pa="${PA[0][0]}">${PA[0][1]}</button>`:''}<button type="button" class="b2" id="ded">編輯</button></div></div>`;
+  <div class="dbs"></div><div class="dbr">${PA[0]?`<button type="button" class="b1" data-pa="${PA[0][0]}">${PA[0][1]}</button>`:''}<button type="button" class="b2" id="ded">編輯</button></div></div>`;
   DV.classList.add('show');DV.scrollTop=0;fitGrid()}
 const DV=$('dv');
 function paRow(o,L){const U=paList(o,L);return U.length?`<div class="pa">${U.map(b=>`<button data-pa="${b[0]}">${b[1]}</button>`).join('')}</div>`:''}
