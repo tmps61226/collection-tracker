@@ -3032,15 +3032,17 @@ const pkDue=p=>{const d=pkDays(p.due);return d===null?'':d<0?'已過期 '+(-d)+'
 const pkOf=oid=>PKS().find(p=>(p.links||[]).includes(oid));
 /* 包裹對到收藏櫃裡哪一筆「預購中」的訂單：看品名（兩個字一組的重疊程度）、賣家、金額。回傳最像的那一筆和分數；沒有夠像的回傳 null。
    已經連到別的包裹的訂單不算。用途：截圖／Gmail 進來的包裹自動建議連動；按「收到貨了」時問要不要一起改成已到貨 */
-function pkGuess(name,shop,amt,selfId){const pt=dNmC((name||'')+' '+(shop||'')),pn=dNmC(name||''),pb=svBi(pt),nb=svBi(pn),ps=dNmC(String(shop||'').replace(/[（(].*?[）)]/g,''));if(pt.length<2)return null;
-  const used=new Set();PKS().forEach(p=>{if(p.id!==selfId)(p.links||[]).forEach(id=>used.add(id))});const C=[];
-  items.forEach(o=>{if(o.status!=='pre'||used.has(o.id))return;let best=0;
+function pkGuess(name,shop,amt,selfId,any){const pt=dNmC((name||'')+' '+(shop||'')),pn=dNmC(name||''),pb=svBi(pt),nb=svBi(pn),ps=dNmC(String(shop||'').replace(/[（(].*?[）)]/g,''));if(pt.length<2)return null;
+  const used=new Set();PKS().forEach(p=>{if(p.id!==selfId)(p.links||[]).forEach(id=>used.add(id))});
+  const run=(have)=>{const C=[],lim=Date.now()-120*864e5;items.forEach(o=>{if(have?(o.status!=='have'||(o.buyDate&&+new Date(o.buyDate)<lim)):o.status!=='pre')return;if(used.has(o.id))return;let best=0;
     o.items.forEach(it=>{const on=dNmC(it.name||'');if(on.length<2)return;const ob=svBi(on);let a=0,b=0;ob.forEach(x=>{if(pb.has(x))a++});nb.forEach(x=>{if(ob.has(x))b++});const sc=Math.max(ob.size?a/ob.size:0,nb.size>=2?b/nb.size:0);if(sc>best)best=sc});
     const os=dNmC(o.seller||''),sm=os.length>=2&&ps.length>=2&&(ps.includes(os)||os.includes(ps));let sc=best,am=false;if(sm)sc+=.25;
     if(+amt>0){const t=Math.round(tw(o,total(o))),d=Math.round(+amt)-t;if(t>0&&(Math.abs(d)<=1||[38,45,60,65].includes(d))){sc+=.2;am=true}}
     if(sm&&am)sc=Math.max(sc,.7);/* 賣家一樣、金額也對得上：品名不像也算（賣場的品名常常亂寫） */
-    if(sc>=.6)C.push({o,sc})});
-  C.sort((x,y)=>y.sc-x.sc);if(!C.length)return null;if(C[1]&&C[1].sc>C[0].sc-.1)return null;return C[0]}
+    if(sc>=.6)C.push({o,sc,have:!!have})});
+    C.sort((x,y)=>y.sc-x.sc);return C};
+  let C=run(0);if(!C.length&&any)C=run(1);/* 沒有像的預購：看最近 120 天買、已經到貨的（只用來說明「收藏櫃裡已經有了」） */
+  if(!C.length)return null;if(C[1]&&C[1].sc>C[0].sc-.1)return null;return C[0]}
 let PKV={tab:'open',q:'',ed:null,lq:''};
 function renderPk(){const el=$('pkb');if(!el)return;const O=PKS().filter(p=>(+p.st||0)<3);if(!O.length){el.innerHTML='';return}
   const pick=O.filter(p=>+p.st===2),dd=pick.map(p=>pkDays(p.due)).filter(d=>d!==null).sort((a,b)=>a-b)[0];
@@ -3163,14 +3165,14 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
    辨識結果轉成跟 Gmail 通知一樣的事件，交給 pkApply（進度只往前；用訂單編號／取貨代碼／託運單號對到已有的包裹就更新，對不到才新增） ---- */
 const PS_SCHEMA=()=>({type:'OBJECT',properties:{packages:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},shop:{type:'STRING'},carrier:{type:'STRING',enum:Object.keys(PK_CAR)},orderNo:{type:'STRING'},pickupCode:{type:'STRING'},trackNo:{type:'STRING'},place:{type:'STRING'},due:{type:'STRING'},status:{type:'STRING',enum:['wait','ship','arrive','picked']},mine:{type:'BOOLEAN'},amount:{type:'NUMBER'},note:{type:'STRING'}},required:['status']}}},required:['packages']});
 const psPrompt=n=>`你是繁體中文「包裹／物流」辨識器。以下 ${n} 份內容是包裹相關的截圖或照片，可能是：賣貨便／蝦皮／露天等平台的訂單列表或訂單明細、超商到店簡訊、LINE 的到貨通知、物流查詢結果、出貨通知信、託運單照片。請把看到的每一個包裹整理出來，依指定格式回傳 JSON。
-1. packages：每個包裹（或每筆訂單）一筆。同一個包裹出現在好幾張圖要合併成一筆，不要重複；一張圖裡有好幾個包裹（例如好幾則簡訊、訂單列表）就列好幾筆，一個都不要漏。
-2. name：商品名稱（有好幾樣用「、」隔開）。圖上看不到商品名稱就填空字串，不要自己編。shop：賣場／賣家／寄件人的名稱，看不到填空字串。
+1. packages：每個包裹（或每筆訂單）一筆。同一個包裹出現在好幾張圖要合併成一筆，不要重複；同一頁訂單明細被截成上下兩張（一張是訂單編號、狀態、賣場名稱，另一張只有商品明細和金額、沒有訂單編號）也是同一筆，要合成一筆，不要拆成兩筆；一張圖裡有好幾個包裹（例如好幾則簡訊、訂單列表）就列好幾筆，一個都不要漏。
+2. name：商品名稱（有好幾樣用「、」隔開），只填這一筆訂單自己的商品，不要把別筆訂單的商品寫進來。圖上看不到商品名稱就填空字串，不要自己編。shop：賣場／賣家／寄件人的名稱，看不到填空字串。
 3. carrier：物流，只能從這些挑一個：${Object.keys(PK_CAR).join('、')}。賣貨便、交貨便都算「7-11」；看不出來填「其他」。
 4. orderNo：平台的訂單編號（賣貨便是 CM 開頭，蝦皮是 14 碼左右的英數字）。pickupCode：超商取貨代碼／交貨便代碼／配送編號（例如 J14532680459、TW263268423107J）。trackNo：宅配的託運單號／查貨號碼。沒有的填空字串；英文和數字照圖上一碼一碼抄，不要漏、不要猜。
 5. place：取貨門市（例如「民有門市」）或「宅配到府」，看不到填空字串。due：取貨期限，格式 YYYY-MM-DD（「請於 2026-12-11 23:59 前」→ 2026-12-11）；看不到填空字串。
 6. status：wait＝訂單成立、待出貨；ship＝已出貨、運送中、配送中；arrive＝已到店、已送達門市、待取貨、可取件；picked＝已取貨、已完成、已簽收、已配達。
 7. mine：這個包裹是「我買的、我要去收」填 true；是「我賣的、寄給買家」填 false；看不出來填 true。
-8. amount：取貨要付的金額或訂單金額（台幣），看不到填 0。note：其他有用的一句話（例如「取貨付款」），沒有就填空字串。
+8. amount：取貨要付的金額或訂單金額（台幣；有「應付總金額」就用它），看不到填 0。賣貨便訂單明細的「配送單號」填在 pickupCode、「賣場名稱」填在 shop、「訂單狀態」以最後一個有時間的階段為準（已取件＝picked、已送達＝arrive、已寄件＝ship）。note：其他有用的一句話（例如「取貨付款」），沒有就填空字串。
 圖裡完全沒有包裹資訊時 packages 留空陣列。`;
 function psParse(j){let t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('').replace(/```json|```/g,'').trim();
   if(!t)throw new Error('Gemini 沒有回傳內容'+(j.promptFeedback&&j.promptFeedback.blockReason?'（被擋：'+j.promptFeedback.blockReason+'）':''));
@@ -3183,11 +3185,12 @@ function psOpen(pk){const cl=(v,n)=>String(v==null?'':v).replace(/\s+/g,' ').tri
     return {on:true,e:{id:'shot'+T+'_'+i,src:'shot',at:new Date(T+i).toISOString(),no,ono,code,trk,ev:EV[x.status]||'new',side:x.mine===false?'sell':'buy',shop:cl(x.shop,50),carrier:car,place:cl(x.place,60),due,amt:Math.max(0,Math.round(+x.amount||0)),pay:cl(x.note,20),items:cl(x.name,80)?[{n:cl(x.name,80),q:1}]:[]}}}).filter(r=>r.e.no||r.e.items.length||r.e.shop);
   L.forEach((r,i)=>{if(!r.e.no)r.e.no='N'+T.toString(36).toUpperCase()+i});
   {const RK={new:0,ship:1,arrive:2,picked:3},U=[];L.forEach(r=>{const e=r.e,p=U.find(x=>(e.ono&&x.e.ono===e.ono)||(e.code&&x.e.code===e.code)||(e.trk&&x.e.trk===e.trk));if(!p){U.push(r);return}const q=p.e;if(RK[e.ev]>RK[q.ev])q.ev=e.ev;['ono','code','trk','shop','place','due','pay'].forEach(f=>{if(!q[f]&&e[f])q[f]=e[f]});if(!q.amt&&e.amt)q.amt=e.amt;if(!q.items.length&&e.items.length)q.items=e.items;if(q.carrier==='其他'&&e.carrier!=='其他')q.carrier=e.carrier;q.no=q.ono||q.code||q.trk||q.no});L.length=0;U.forEach(r=>L.push(r))}
-  L.forEach(r=>{const e=r.e;if(e.side==='sell')return;const p=pkFind(PKS(),e);if(p&&(p.links||[]).length)return;const g=pkGuess(e.items.length?e.items[0].n:'',e.shop,e.amt,p?p.id:'');if(g){r.g=g.o.id;r.gon=true}});
+  {const hid=e=>e.ono||e.code||e.trk,A0=L.filter(r=>hid(r.e)&&!r.e.items.length),B0=L.filter(r=>!hid(r.e)&&r.e.items.length);if(A0.length===1&&B0.length===1){const a=A0[0].e,b=B0[0].e;a.items=b.items;if(!a.amt)a.amt=b.amt;if(!a.shop)a.shop=b.shop;L.splice(L.indexOf(B0[0]),1)}}
+  L.forEach(r=>{const e=r.e;if(e.side==='sell')return;const p=pkFind(PKS(),e);if(p&&(p.links||[]).length)return;const g=pkGuess(e.items.length?e.items[0].n:'',e.shop,e.amt,p?p.id:'',!p&&e.ev==='picked');if(g){r.g=g.o.id;r.gon=!g.have;r.gh=g.have}});
   PS={L};psDraw();$('dupm').classList.add('show');$('dupm').scrollTop=0}
 function psDraw(){if(!PS)return;const M=$('dupm'),y=M.scrollTop,A=PKS(),RK={new:0,ship:1,arrive:2,picked:3};let nN=0,nU=0;
-  const cards=PS.L.map((r,i)=>{const e=r.e,p=pkFind(A,e),st=RK[e.ev],cur=p?(+p.st||0):-1,go=r.g&&e.side!=='sell'?items.find(o=>o.id===r.g&&o.status==='pre'):null,lk=go&&r.gon;let act,col='#2f7a66',skip=false;
-    if(!p){if(st===3){if(lk)act='已取件 → 記一筆已取件的包裹';else{act='已取件，包裹清單裡沒有這一筆'+(go?'':'，收藏櫃裡也找不到名字像的預購')+' → 不用處理';col='#8a8372';skip=true}}else act='＋ 新增這個包裹'}
+  const cards=PS.L.map((r,i)=>{const e=r.e,p=pkFind(A,e),st=RK[e.ev],cur=p?(+p.st||0):-1,go=r.g&&e.side!=='sell'?items.find(o=>o.id===r.g&&o.status===(r.gh?'have':'pre')):null,lk=go&&r.gon&&!r.gh;let act,col='#2f7a66',skip=false;
+    if(!p){if(st===3){if(lk)act='已取件 → 記一筆已取件的包裹';else{act=go&&r.gh?'已取件，收藏櫃裡這一筆也已經是「已到貨」 → 不用處理':'已取件，包裹清單裡沒有這一筆'+(go?'':'，收藏櫃裡也找不到名字像的預購')+' → 不用處理';col='#8a8372';skip=true}}else act='＋ 新增這個包裹'}
     else if(st>cur)act='更新「'+esc(p.name||'')+'」：'+PK_ST[cur]+' → '+PK_ST[st];
     else{const chg=(e.due&&e.due!==p.due)||(e.place&&!p.place)||(e.code&&!p.code);act=chg?'更新「'+esc(p.name||'')+'」的取貨資料':'「'+esc(p.name||'')+'」已經是'+PK_ST[cur]+'，不用改';if(!chg){col='#8a8372';skip=true}}
     r.skip=skip;if(r.on&&!skip){p?nU++:nN++}
@@ -3195,13 +3198,13 @@ function psDraw(){if(!PS)return;const M=$('dupm'),y=M.scrollTop,A=PKS(),RK={new:
     return `<div class="cd" style="padding:14px;margin:10px 0;${r.on&&!skip?'':'opacity:.6'}"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-pson="${i}"${r.on&&!skip?' checked':''}${skip?' disabled':''} style="width:22px;height:22px;flex:none;margin-top:2px;accent-color:#5fb59a"><div style="min-width:0;flex:1"><b style="font-size:15.5px;line-height:1.35;word-break:break-word">${esc(nm)}</b><div style="color:var(--mu);font-size:13px;margin-top:2px">${esc([e.items.length?e.shop:'',e.carrier,PK_ST[st]].filter(Boolean).join(' · '))}</div>
       <div style="font-size:13px;line-height:1.6;margin-top:6px">${[e.ono?'訂單 '+esc(e.ono):'',e.code?'取貨代碼 '+esc(e.code):'',e.trk?'單號 '+esc(e.trk):'',e.place?'取貨：'+esc(e.place):'',e.due?'期限 '+esc(fmt(e.due)):'',e.amt?'NT$'+e.amt.toLocaleString():''].filter(Boolean).join('<br>')}</div>
       <div style="margin-top:8px;font-size:13px;font-weight:700;color:${col}">${act}</div>
-      ${go?`<div style="margin-top:8px;padding:9px 10px;border-radius:12px;background:${lk?'#e9f5f0':'#eee9df'};font-size:13px;line-height:1.5"><b>🔗 收藏櫃：${esc(title(go))}</b><small style="display:block;color:var(--mu)">${esc([go.seller||go.src,'預購中'].filter(Boolean).join(' · '))}</small>${lk?`<span style="color:#2f7a66;font-weight:700">${st===3?'會一起改成「已到貨」':'會連動；取件時一起改成已到貨'}</span>`:'<span style="color:#8a8372">不連動</span>'}<button type="button" data-psg="${i}" style="float:right;border:0;border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;font-weight:600;background:#fff;color:#2a2622">${lk?'不是這個':'是這個'}</button></div>`:''}
+      ${go?`<div style="margin-top:8px;padding:9px 10px;border-radius:12px;background:${lk?'#e9f5f0':'#eee9df'};font-size:13px;line-height:1.5"><b>🔗 收藏櫃：${esc(title(go))}</b><small style="display:block;color:var(--mu)">${esc([go.seller||go.src,r.gh?'已到貨':'預購中'].filter(Boolean).join(' · '))}</small>${r.gh?'<span style="color:#8a8372">收藏櫃裡已經是已到貨，不用再改</span>':lk?`<span style="color:#2f7a66;font-weight:700">${st===3?'會一起改成「已到貨」':'會連動；取件時一起改成已到貨'}</span>`:'<span style="color:#8a8372">不連動</span>'}${r.gh?'':`<button type="button" data-psg="${i}" style="float:right;border:0;border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;font-weight:600;background:#fff;color:#2a2622">${lk?'不是這個':'是這個'}</button>`}</div>`:''}
       ${!p&&!skip?`<div style="margin-top:8px"><button type="button" data-psk="${i}" style="${sb}">${e.side==='sell'?'幫客人寄的 ✎':'自己的 ✎'}</button></div>`:''}</div></div></div>`}).join('');
   M.innerHTML=`<div class="mh"><button class="btn" id="dupx">關閉</button><span></span></div><div style="padding:6px 14px 130px"><h3 style="margin:6px 0">核對包裹截圖</h3><div class="msg">讀到 ${PS.L.length} 個包裹。有勾的才會處理，讀錯的取消勾選就好。<b>按最下面的「確認」才會存。</b>其他欄位存進去以後可以再按「編輯」改。</div>${cards||'<div class="empty">沒有讀到包裹</div>'}
    <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg,#f3f0e8);box-shadow:0 -6px 18px #0001"><button class="btn" id="psgo" style="width:100%;font-weight:700;${nN+nU?'background:var(--tx);color:#fff':'opacity:.5'}">${nN+nU?'確認：'+[nN?'新增 '+nN+' 個':'',nU?'更新 '+nU+' 個':''].filter(Boolean).join('、'):'沒有要處理的包裹'}</button></div></div>`;
   PS.n=nN+nU;M.scrollTop=y}
 $('dupm').addEventListener('click',e=>{if(!PS)return;const gg=e.target.closest('[data-psg]');if(gg){const r=PS.L[+gg.dataset.psg];if(r){r.gon=!r.gon;psDraw()}return}const k=e.target.closest('[data-psk]');if(k){const r=PS.L[+k.dataset.psk];if(r){r.e.side=r.e.side==='sell'?'buy':'sell';psDraw()}return}
-  if(e.target.closest('#psgo')){if(!PS.n){toast('沒有要處理的包裹');return}const L=PS.L.filter(r=>r.on&&!r.skip).map(r=>{if(r.g&&r.gon&&r.e.side!=='sell')r.e.link=r.g;return r.e});PS=null;$('dupm').classList.remove('show');pkApply(L,{shot:1}).then(()=>{if(!$('pk').classList.contains('show'))pkOpen();else pkDraw()});return}});
+  if(e.target.closest('#psgo')){if(!PS.n){toast('沒有要處理的包裹');return}const L=PS.L.filter(r=>r.on&&!r.skip).map(r=>{if(r.g&&r.gon&&!r.gh&&r.e.side!=='sell')r.e.link=r.g;return r.e});PS=null;$('dupm').classList.remove('show');pkApply(L,{shot:1}).then(()=>{if(!$('pk').classList.contains('show'))pkOpen();else pkDraw()});return}});
 $('dupm').addEventListener('change',e=>{const c=e.target;if(PS&&c.dataset&&c.dataset.pson!==undefined){PS.L[+c.dataset.pson].on=c.checked;psDraw()}});
 async function psStart(files){if(roBlock())return;if(!guardOK())return;const M=$('dupm'),msg=t=>{M.innerHTML=`<div class="mh"><button class="btn" id="dupx">關閉</button><span></span></div><div style="padding:40px 20px;text-align:center;line-height:1.7"><h3>讀取包裹截圖</h3><div class="msg">${t}</div></div>`};
   PS=null;SV=null;msg('辨識中，請稍等…');M.classList.add('show');
