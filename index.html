@@ -228,7 +228,7 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .pktab{border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;background:var(--card);color:var(--tx)}.pktab.on{background:var(--tx);color:#fff}
 .pkc{position:relative;background:var(--card);border-radius:22px;padding:16px;margin:0 0 12px;box-shadow:0 2px 12px #3a2e1a0f;border:2px solid transparent}.pkc.pick{border-color:#ff7a45}
 .pkstamp{position:absolute;top:14px;right:14px;border:2px solid #e2571c;color:#e2571c;font-weight:800;font-size:12.5px;padding:1px 8px;border-radius:6px;transform:rotate(4deg)}
-.pkn{display:block;font-size:17px;line-height:1.35;margin-right:76px;word-break:break-word}.pkn em{font-style:normal;font-size:12px;font-weight:700;border:1.5px solid var(--tx);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:2px}
+.pkn{display:block;font-size:17px;line-height:1.35;margin-right:76px;word-break:break-word}.pkn em{display:inline-block;font-style:normal;font-size:12px;line-height:1.5;font-weight:700;border:1.5px solid var(--tx);border-radius:7px;padding:1px 7px;margin-left:6px;vertical-align:2px;white-space:nowrap}
 .pkm{color:var(--mu);font-size:13.5px;margin:2px 0 10px}
 .pkt{display:flex;align-items:center;gap:8px;background:var(--tile,#f1ede4);border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:12px}.pkt code{flex:1;min-width:0;font:600 15px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.03em;overflow-wrap:anywhere}
 .pkt button,.pkt a,.pkbt{border:0;border-radius:10px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:700;background:var(--bg);color:var(--tx);text-decoration:none;white-space:nowrap}
@@ -437,7 +437,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v529・12/9';
+const APPV='v530・12/9';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3064,7 +3064,7 @@ function pkList(){const el=$('pkl');if(!el)return;const q=PKV.q.trim().toLowerCa
   if(!L.length){el.innerHTML=`<div class="empty" style="padding:36px 16px;text-align:center;color:var(--mu)"><b style="display:block;color:var(--tx);font-size:16px;margin-bottom:4px">${q?'找不到符合的包裹':PKV.tab==='open'?'目前沒有在路上的包裹':'還沒有已取件的包裹'}</b>${PKV.tab==='open'&&!q?'按下面的「＋ 新增包裹」加一筆':''}</div>`;return}
   el.innerHTML=L.map(p=>{const st=Math.max(0,Math.min(3,+p.st||0)),d=pkDays(p.due),url=PK_CAR[p.carrier]||'',du=pkDue(p),ln=(p.links||[]).map(id=>items.find(o=>o.id===id)).filter(Boolean);
     return `<div class="pkc${st===2?' pick':st===3?' done':''}" data-pk="${esc(p.id)}">${st===2?'<span class="pkstamp">可取件</span>':''}
-     <b class="pkn">${esc(p.name||'未命名')}${p.kind==='cus'?'<em>幫客人寄</em>':''}</b><div class="pkm">${p.auto?'<span style="font-size:11px;background:#e6f0fb;color:#3d6fa8;border-radius:6px;padding:0 6px;margin-right:6px">Gmail</span>':''}${esc([p.shop,p.carrier].filter(Boolean).join(' · '))}</div>
+     <b class="pkn">${esc(p.name||'未命名')}${p.kind==='cus'?'<em>幫客人寄</em>':''}</b><div class="pkm">${p.auto?'<span style="display:inline-block;font-size:11px;line-height:1.5;background:#e6f0fb;color:#3d6fa8;border-radius:6px;padding:0 6px;margin-right:6px">Gmail</span>':''}${esc([p.shop,p.carrier].filter(Boolean).join(' · '))}</div>
      ${p.trk?`<div class="pkt"><code>${esc(p.trk)}</code><button type="button" data-pkcp="1">複製</button>${url?`<a href="${esc(url)}" target="_blank" rel="noopener" data-pkgo="1">查詢</a>`:''}</div>`:''}
      <div class="pks">${PK_ST.map((s,i)=>`<button type="button" class="${i<=st?'on':''}" data-pkst="${i}">${s}</button>`).join('')}</div>
      ${p.place||p.code||(du&&st<3)?`<div class="pki">${p.place?`<span>取貨：${esc(p.place)}</span>`:''}${p.code&&st<3?`<span>${st===2?'取貨代碼':'交貨便單號'}：${esc(p.code)}</span>`:''}${du&&st<3?`<span${d<=2?' class="due"':''}>取貨期限：${du}</span>`:''}</div>`:''}
