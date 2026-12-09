@@ -2869,19 +2869,21 @@ async function fixRun(txt){const p=fixParse(txt);if(!p){toast('這不是整理�
 /* ---- 併入買進商品：在賣出紀錄的頁面直接指定「這是哪一筆買進的商品賣掉的」。
    賣出紀錄收起來（mg，不刪除），件數／成本／賣出金額只算買進那一筆；可用「復原」或設定裡的「還原整理過的賣出」還原 ---- */
 let MB=null;
-function mbOpen(recs){
+function mbOpen(recs,kw){
   recs=recs.filter(R=>dIsRec(R.o,R.i)&&!R.i.mg&&sq(R.i)>0&&+R.i.sp>0);if(!recs.length){toast('這筆沒有可以併入的賣出金額');return}
   const U=recs.reduce((a,R)=>a+sq(R.i),0),T=Math.round(recs.reduce((a,R)=>a+(+R.i.sp||0),0)),mny=n=>'NT$'+Math.round(n).toLocaleString();
   const rt=dNmC(recs.map(R=>(R.i.name||'')+' '+(R.i.note||'')).join(' ')),rn=dNmC(recs[0].i.name||''),C=[];
   items.forEach(o=>{if(o.status==='wish')return;o.items.forEach((it,ix)=>{if(it.mg||dIsRec(o,it)||ip(o,it)==='1')return;const bn=dNmC(it.name||'');if(bn.length<2)return;const a=dLcs(rn,bn),b=dLcs(rt,bn);if(Math.max(a,b)<Math.min(3,bn.length))return;C.push({o,it,ix,sc:a*3+b+(sq(it)>0?1:0)+(it.sell?1:0)})})});
   C.sort((x,y)=>y.sc-x.sc||(y.o.buyDate||'').localeCompare(x.o.buyDate||''));C.splice(15);
-  MB={recs,C,U,T};
-  $('mbbx').innerHTML=`<div style="font-weight:700;font-size:16px;margin:0 4px 6px">這 ${recs.length} 筆賣出（共 ${U} 件・${mny(T)}）是哪一筆買進的？</div><div style="color:var(--mu);font-size:12.5px;line-height:1.5;margin:0 4px 12px">選了以後，賣出紀錄會收起來（不會刪除），件數、成本、賣出金額只算買進那一筆。按下去還會再跟你確認一次。</div>`
-   +(C.length?C.map((c,k)=>{const q=+c.it.qty||1,n=sq(c.it);return `<button data-mb="${k}" style="display:flex;gap:12px;align-items:center"><span style="width:46px;height:46px;flex:none;border-radius:12px;background:var(--tile);display:flex;align-items:center;justify-content:center;overflow:hidden">${c.it.img&&c.it.img.s?`<img ${IS(c.it.img.s,'t')} alt="" style="max-width:100%;max-height:100%">`:''}</span><span style="min-width:0;flex:1"><b style="font-size:15px">${esc(c.it.name||'未命名')}${c.it.ch?'・'+esc(c.it.ch):''}</b><small style="display:block;line-height:1.5">${esc(c.o.seller||c.o.src||'')}${c.o.buyDate?'・'+esc(fmt(c.o.buyDate)):''}<br>共 ${q} 件・已售出 ${n}${n&&+c.it.sp>0?'（'+mny(c.it.sp)+'）':''}・還有 ${q-n}・單件成本 ${mny(unitCost(c.o,c.it))}</small></span></button>`}).join(''):'<div style="padding:14px 6px;color:var(--mu)">找不到名字像的買進商品。可以先把賣出紀錄的名字改成跟買進的一樣，再按一次。</div>')
+  if(kw){C.length=0;invFind(kw,false).forEach(x=>C.push(x))}
+  MB={recs,C,U,T,kw:kw||''};
+  $('mbbx').innerHTML=`<div style="font-weight:700;font-size:16px;margin:0 4px 6px">這 ${recs.length} 筆賣出（共 ${U} 件・${mny(T)}）是哪一筆買進的？</div><div style="color:var(--mu);font-size:12.5px;line-height:1.5;margin:0 4px 12px">選了以後，賣出紀錄會收起來（不會刪除），件數、成本、賣出金額只算買進那一筆。按下去還會再跟你確認一次。</div>`+SBTN(kw)
+   +(C.length?C.map((c,k)=>{const q=+c.it.qty||1,n=sq(c.it);return `<button data-mb="${k}" style="display:flex;gap:12px;align-items:center"><span style="width:46px;height:46px;flex:none;border-radius:12px;background:var(--tile);display:flex;align-items:center;justify-content:center;overflow:hidden">${c.it.img&&c.it.img.s?`<img ${IS(c.it.img.s,'t')} alt="" style="max-width:100%;max-height:100%">`:''}</span><span style="min-width:0;flex:1"><b style="font-size:15px">${esc(c.it.name||'未命名')}${c.it.ch?'・'+esc(c.it.ch):''}</b><small style="display:block;line-height:1.5">${esc(c.o.seller||c.o.src||'')}${c.o.buyDate?'・'+esc(fmt(c.o.buyDate)):''}<br>共 ${q} 件・已售出 ${n}${n&&+c.it.sp>0?'（'+mny(c.it.sp)+'）':''}・還有 ${q-n}・單件成本 ${mny(unitCost(c.o,c.it))}</small></span></button>`}).join(''):`<div style="padding:14px 6px;color:var(--mu);line-height:1.6">${kw?'找不到有「'+esc(kw)+'」的商品。換短一點的關鍵字試試。':'找不到名字像的買進商品。可以按上面的「搜尋庫存」自己找。'}</div>`)
    +'<button data-mbx="1" style="text-align:center"><b>取消</b></button>';
   $('mbsh').classList.add('show');$('mbbx').scrollTop=0}
 $('mbsh').addEventListener('click',e=>{const sh=$('mbsh');if(e.target===sh||e.target.closest('[data-mbx]')){sh.classList.remove('show');return}
-  {const v=e.target.closest('[data-svc]');if(v){if(MB&&MB.sv&&SV){const l=SV.orders[MB.sv[0]].its[MB.sv[1]];l.pick=+v.dataset.svc;l.mode='pick';sh.classList.remove('show');MB=null;svDraw()}return}}
+  {const q=e.target.closest('[data-fq]');if(q){if(!MB)return;const v=prompt('搜尋庫存：輸入商品名字的一部分（例如：皇冠）\n留空白＝回到自動推薦',MB.kw||'');if(v===null)return;if(MB.sv&&SV)svPick(MB.sv[0],MB.sv[1],v.trim());else if(MB.recs)mbOpen(MB.recs,v.trim());return}
+   const v=e.target.closest('[data-svc]');if(v){if(MB&&MB.sv&&SV){const l=SV.orders[MB.sv[0]].its[MB.sv[1]],c=MB.L[+v.dataset.svc];if(!c)return;if(c.r<=0){toast('這個商品的庫存已經是 0，不能再扣');return}let k=l.c.findIndex(x=>x.it===c.it);if(k<0){l.c.push(c);k=l.c.length-1}l.pick=k;l.mode='pick';sh.classList.remove('show');MB=null;svDraw()}return}}
   const b=e.target.closest('[data-mb]');if(!b||!MB)return;const c=MB.C[+b.dataset.mb],{recs,U,T}=MB,it=c.it,q=+it.qty||1,s0=sq(it),sp0=+it.sp||0,mny=n=>'NT$'+Math.round(n).toLocaleString();if(!c)return;
   let mode,add=0,msg='「'+(it.name||'')+'」'+(c.o.buyDate?'（'+fmt(c.o.buyDate)+'）':'')+'\n\n';
   let fixSp=0;if(s0>=U&&sp0>0){mode='dup';fixSp=s0===U&&Math.abs(sp0-T)>1?T-sp0:0;msg+='買進那筆已經記了：已售出 '+s0+' 件・'+mny(sp0)+'\n'+(fixSp?'→ 賣出金額：'+mny(sp0)+' → '+mny(T)+'（改用賣出紀錄的實際金額）':'→ 買進那筆不會變。')+'\n→ 這 '+recs.length+' 筆賣出紀錄（'+mny(T)+'）收起來，不再重複算。'}
@@ -2960,9 +2962,15 @@ function svDraw(){const M=$('dupm'),mny=n=>'NT$'+Math.round(n).toLocaleString(),
    <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg,#f3f0e8);box-shadow:0 -6px 18px #0001"><div style="display:flex;justify-content:space-around;text-align:center;font-size:12px;color:var(--mu);margin-bottom:10px"><span>收到<b style="display:block;font-size:16px;color:var(--tx)">${mny(tS)}</b></span><span>成本<b style="display:block;font-size:16px;color:var(--tx)">${mny(tC)}</b></span><span>${nR?'賺（不含成本不明）':'賺'}<b style="display:block;font-size:16px;color:#2f7a66">${mny(tS-tC-SV.orders.reduce((a,O)=>a+O.its.reduce((b,l)=>b+(l.mode==='rec'?l.s:0),0),0))}</b></span></div><button class="btn" id="svgo" style="width:100%;font-weight:700;${bad||!(nP+nR)?'opacity:.5':'background:var(--tx);color:#fff'}">${bad?'有 '+bad+' 項庫存不夠，請先修正':nP+nR?'確認：扣庫存 '+nP+' 項'+(nR?'、另外記 '+nR+' 項':''):'沒有要處理的項目'}</button></div></div>`;
   SV.bad=bad;SV.n=nP+nR;M.scrollTop=y}
 const cu1=c=>!!c.it.cu||isNP(c.it);
-function svPick(oi,li){const l=SV.orders[oi].its[li];MB={sv:[oi,li]};
-  $('mbbx').innerHTML=`<div style="font-weight:700;font-size:16px;margin:0 4px 6px;word-break:break-all">「${esc(l.name.slice(0,40))}」是哪一個庫存？</div><div style="color:var(--mu);font-size:12.5px;margin:0 4px 12px">只列出還有庫存、名字像的商品，越上面越像。</div>`
-   +(l.c.length?l.c.map((c,k)=>`<button data-svc="${k}" style="display:flex;gap:12px;align-items:center${k===l.pick&&l.mode==='pick'?';outline:2px solid #8fd3c0':''}"><span style="width:46px;height:46px;flex:none;border-radius:12px;background:var(--tile);display:flex;align-items:center;justify-content:center;overflow:hidden">${c.it.img&&c.it.img.s?`<img ${IS(c.it.img.s,'t')} alt="" style="max-width:100%;max-height:100%">`:''}</span><span style="min-width:0;flex:1"><b style="font-size:15px">${esc(c.it.name||'未命名')}${c.it.ch?'・'+esc(c.it.ch):''}${c.it.sell?' 💰':''}</b><small style="display:block;line-height:1.5">${esc(c.o.seller||c.o.src||'')}${c.o.buyDate?'・'+esc(fmt(c.o.buyDate)):''}<br>還有 ${c.r} 件・單件成本 ${cu1(c)?'不明':'NT$'+Math.round(unitCost(c.o,c.it)).toLocaleString()}</small></span></button>`).join(''):'<div style="padding:14px 6px;color:var(--mu);line-height:1.6">庫存裡找不到名字像、而且還有剩的商品。<br>可能是：這個商品還沒記進收藏櫃、名字差很多、或庫存已經是 0。</div>')
+/* 用關鍵字找庫存（不看像不像，名字、角色、備註有包含就列出來；庫存 0 的也列，但不能選） */
+function invFind(kw,needStock){const K=dNmC(kw),out=[];if(!K)return out;
+  items.forEach(o=>{if(o.status==='wish')return;o.items.forEach((it,ix)=>{if(it.mg||dIsRec(o,it)||ip(o,it)==='1')return;if(!dNmC((it.name||'')+' '+(it.ch||'')+' '+(it.note||'')).includes(K))return;out.push({o,it,ix,r:(+it.qty||1)-sq(it),sc:0})})});
+  out.sort((a,b)=>(needStock?(+(b.r>0))-(+(a.r>0)):0)||(+!!b.it.sell)-(+!!a.it.sell)||(b.o.buyDate||'').localeCompare(a.o.buyDate||''));return out.slice(0,40)}
+const SBTN=kw=>`<button data-fq="1" style="display:flex;align-items:center;gap:10px;background:#fff"><span style="font-size:18px">🔍</span><span style="flex:1;min-width:0"><b style="font-size:15px">${kw?'搜尋：'+esc(kw):'搜尋庫存'}</b><small style="display:block">${kw?'點這裡換關鍵字（留空白＝回到自動推薦）':'清單裡沒有的話，打商品名字的一部分來找'}</small></span></button>`;
+function svPick(oi,li,kw){const l=SV.orders[oi].its[li],L=kw?invFind(kw,true):l.c;MB={sv:[oi,li],kw:kw||'',L};
+  const row=(c,k)=>`<button data-svc="${k}" style="display:flex;gap:12px;align-items:center${c.r<=0?';opacity:.45':''}${!kw&&k===l.pick&&l.mode==='pick'?';outline:2px solid #8fd3c0':''}"><span style="width:46px;height:46px;flex:none;border-radius:12px;background:var(--tile);display:flex;align-items:center;justify-content:center;overflow:hidden">${c.it.img&&c.it.img.s?`<img ${IS(c.it.img.s,'t')} alt="" style="max-width:100%;max-height:100%">`:''}</span><span style="min-width:0;flex:1"><b style="font-size:15px">${esc(c.it.name||'未命名')}${c.it.ch?'・'+esc(c.it.ch):''}${c.it.sell?' 💰':''}</b><small style="display:block;line-height:1.5">${esc(c.o.seller||c.o.src||'')}${c.o.buyDate?'・'+esc(fmt(c.o.buyDate)):''}<br>${c.r>0?'還有 '+c.r+' 件':'庫存 0（已經賣完）'}・單件成本 ${cu1(c)?'不明':'NT$'+Math.round(unitCost(c.o,c.it)).toLocaleString()}</small></span></button>`;
+  $('mbbx').innerHTML=`<div style="font-weight:700;font-size:16px;margin:0 4px 6px;word-break:break-all">「${esc(l.name.slice(0,40))}」是哪一個庫存？</div><div style="color:var(--mu);font-size:12.5px;margin:0 4px 12px">${kw?'名字、角色或備註裡有「'+esc(kw)+'」的商品：':'只列出還有庫存、名字像的商品，越上面越像。'}</div>`+SBTN(kw)
+   +(L.length?L.map(row).join(''):`<div style="padding:14px 6px;color:var(--mu);line-height:1.6">${kw?'找不到有「'+esc(kw)+'」的商品。換短一點的關鍵字試試。':'庫存裡找不到名字像、而且還有剩的商品。<br>可以按上面的「搜尋庫存」自己找。'}</div>`)
    +'<button data-mbx="1" style="text-align:center"><b>取消</b></button>';
   $('mbsh').classList.add('show');$('mbbx').scrollTop=0}
 $('dupm').addEventListener('click',e=>{const b=e.target.closest('[data-sv],#svgo');if(!b||!SV)return;
@@ -3774,7 +3782,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v522 08feea9';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v522 4b0870d';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
