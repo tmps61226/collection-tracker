@@ -983,7 +983,7 @@ function openDetail(id,ix){
   const R=(l,v)=>(v||v===0)&&v!==''?`<div class="dr${/^\s*(NT\$|HK\$|US\$|CN¥|¥|₩|-|＋|\+)/.test(String(v))?' amt':''}"><span>${l}</span><b>${v}</b></div>`:'';
   const q=+it.qty||1,n=sq(it),late=o.status==='pre'&&o.eta&&o.eta<today();
   let list='',rows='';
-  {const pp=pkOf(o.id);if(pp&&(+pp.st||0)<3)rows+=R('📦 包裹',esc([pp.carrier,PK_ST[+pp.st||0],pp.place,(+pp.st===2&&pkDue(pp))?'期限 '+pkDue(pp):''].filter(Boolean).join('・')))}
+  {const pp=pkOf(o.id);if(pp)rows+=R('📦 包裹',esc([pp.carrier,PK_ST[+pp.st||0],pp.place,(+pp.st===2&&pkDue(pp))?'期限 '+pkDue(pp):''].filter(Boolean).join('・')))}
   if(single){if(it.note)rows+=R('備註',esc(it.note));(it.sl||[]).forEach(x=>{rows+=R('賣出・'+esc([fmt(x.d),x.pf].filter(Boolean).join('・')),(+x.u||1)+' 件・NT$'+Math.round(+x.s||0).toLocaleString())})}
   else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${isNP(i)?'<span style="color:var(--mu)">忘記價格</span>':pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
   /* E 版型：明細只放資料（有值才出現），可以改的功能都收在最下面「⋯」的清單裡 */
