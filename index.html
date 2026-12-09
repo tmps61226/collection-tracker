@@ -419,7 +419,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v519・12/9';
+const APPV='v520・12/9';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -934,7 +934,7 @@ function openGD(ids){
   const own=x=>{const it=x.it,qq=+it.qty||1,n=sq(it);if(ip(x.o,it)==='1')return['fr','幫朋友買'];if(n>=qq)return['so','已售出'];if(it.sell)return['se',n>0?'💰 要賣・已售 '+n+'/'+qq:'💰 打算賣'];return['me','自己留']};
   const GALL=[...L,...FR].flatMap(x=>{const qq=+x.it.qty||1,n=sq(x.it),ow=own(x);if(ow[0]==='fr'||!(n>0&&n<qq))return[{...x,ow,gq:qq}];return[{...x,ow:ow[0]==='se'?['se','💰 打算賣']:ow,gq:qq-n},{...x,ow:['so','已售出'],gq:n,part:1}]}).sort((a,b)=>'me,se,so,fr'.indexOf(a.ow[0])-'me,se,so,fr'.indexOf(b.ow[0]));
   const gsumH=(()=>{const m={me:0,se:0,so:0,fr:0};GALL.forEach(x=>{m[x.ow[0]]+=x.gq});const P=[['me','自己留'],['se','要賣'],['so','已售出'],['fr','幫朋友買']].filter(([k])=>m[k]>0);return P.length>1?`<div class="gsum">${P.map(([k,l])=>`<span class="ow ${k}">${l} ${m[k]} 件</span>`).join('')}</div>`:''})();
-  const f=L[0],q=GALL.reduce((a,x)=>a+(x.part?0:x.gq),0),nt=Math.round(L.reduce((a,x)=>a+unitCost(x.o,x.it)*(+x.it.qty||1),0)/(L.reduce((a,x)=>a+(+x.it.qty||1),0)||1));
+  const f=L[0],q=GALL.reduce((a,x)=>a+x.gq,0),nt=Math.round(L.reduce((a,x)=>a+unitCost(x.o,x.it)*(+x.it.qty||1),0)/(L.reduce((a,x)=>a+(+x.it.qty||1),0)||1));
   const img=(L.find(x=>x.it.img)||{it:{}}).it.img;const im=img?img.s:cover(f.o);
   const base=(f.it.name||'未命名').replace(/\s*×\d+$/,'');
   const hv=lv(f.o,f.it);
