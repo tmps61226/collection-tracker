@@ -720,7 +720,7 @@ function calcEta(start,dur,unit){
 }
 const chkWarn=o=>{if(!(+o.tot>0)||(o.cur&&o.cur!=='TWD')||(+o.ship<0))return'';const sm=sub(o),sh=(+o.ship||0)-(+o.disc||0),df=sm+sh-o.tot;return Math.abs(df)<1?'':`<div class="warn">⚠ 品項加總 ${sm.toLocaleString()} ＋ 運費 ${sh.toLocaleString()} ＝ ${(sm+sh).toLocaleString()}，和圖上總額 ${Math.round(o.tot).toLocaleString()} ${df>0?'多':'少'}了 ${Math.abs(Math.round(df)).toLocaleString()}。可能有折扣，或有品項價格抓錯，請核對。<br><button class="wok" data-wok="1">我確認過了，不用提醒</button></div>`};
 const lv=(o,it)=>it&&it.love!=null&&it.love!==''?+it.love:(+o.love||0);
-const sub=o=>o.items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);
+const sub=o=>o.items.reduce((a,i)=>a+(i.mg?0:(+i.qty||0)*(+i.price||0)),0);
 /* 二補（supAmt）是整筆訂單後來補的錢：算進總額，和運費一樣分攤到每件成本 */
 /* 折扣 o.disc（正數，折多少填多少）和運費分開記；舊資料的負運費視為折扣 */
 const shipX=o=>(+o.ship||0)+(+o.supAmt||0)-(+o.disc||0);
@@ -782,7 +782,7 @@ let AVC=null;const nkey=x=>String(x||'').trim().toLowerCase();
 const avgMap=()=>{if(AVC)return AVC;const T=new Map();items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(i=>{if(!i.avg||!i.name)return;const q=+i.qty||1,k=nkey(i.name),t=T.get(k)||[0,0];t[0]+=rawUnit(o,i)*q;t[1]+=q;T.set(k,t)})});AVC=new Map([...T].map(([k,t])=>[k,t[0]/(t[1]||1)]));return AVC};
 const unitCost=(o,i)=>{if(i.avg&&i.name){const a=avgMap().get(nkey(i.name));if(a!=null)return a}return rawUnit(o,i)};
 const rawUnit=(o,i)=>giftO(o)?0:Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipX(o))/(units(o)||1));
-const soldCost=o=>o.items.reduce((a,i)=>a+sq(i)*unitCost(o,i),0);
+const soldCost=o=>o.items.reduce((a,i)=>a+(i.mg?0:sq(i)*unitCost(o,i)),0);
 const profitTW=o=>soldRev(o)-soldCost(o);
 function derive(o){if(o.status!=='have'&&o.status!=='sold')return;o.status=soldUnits(o)>=units(o)?'sold':'have';if(soldUnits(o)>0&&!o.soldDate)o.soldDate=today()}
 const title=o=>{const f=o.items.find(i=>i.name)||o.items[0]||{};return (f.name||'未命名')+(o.items.length>1?` 等${o.items.length}項`:'')};
@@ -1782,7 +1782,7 @@ function drawSet(){
   <div class="cd"><h3>隱藏總投入</h3><div class="fr"><span>首頁不顯示「總投入」金額</span><input id="hideamt" type="checkbox" ${S.hide?'checked':''} style="flex:none;width:auto"></div><div class="msg">開啟後，總投入、價格、總額、淨賺都顯示 ＊＊＊。輸入價格時還是看得到自己打的數字。首頁右上角的眼睛也可以隨時切換。</div></div>
   <div class="cd"><h3>刷卡</h3><div class="fr"><span>國外手續費 %（刷卡自動加上）</span><input id="cardfee" type="number" inputmode="decimal" step="any" value="${+S.cardFee||0}"></div></div>
   <div class="cd"><h3>匯率（換算成台幣，用於統計）</h3>${['JPY','CNY','KRW','USD','HKD'].map(c=>`<div class="fr"><span>1 ${CURN[c]} =</span><input data-rate="${c}" type="number" inputmode="decimal" step="any" value="${S.rates[c]||({HKD:4}[c])}"></div>`).join('')}</div>
-  <div class="cd"><h3>賣出對帳</h3><button class="btn" id="dupauto">🔎 一鍵合併重複的賣出</button><button class="btn" id="feeauto">💸 套用蝦皮實收金額</button><button class="btn" id="fixpaste">📋 貼上整理碼</button>${items.some(o=>o.items.some(i=>i.gsp))?'<button class="btn" id="feeundo">↩ 還原實收金額</button>':''}${items.some(o=>o.items.some(i=>i.mg))?'<button class="btn" id="dupundo2">↩ 還原整理過的賣出</button>':''}<div class="msg">賣貨便的賣出如果跟買進的商品是同一批，會算兩次。按一下：重複的收起來；對得上你買進商品的，自動標成已售出、帶入賣出金額，「要賣的」裡就不會再出現。賣貨便那筆會收起來（不會刪除，可以還原）。</div></div>
+  <div class="cd"><h3>賣出對帳</h3><button class="btn" id="dupauto">🔎 一鍵合併重複的賣出</button><button class="btn" id="feeauto">💸 套用蝦皮實收金額</button><button class="btn" id="fixpaste">📋 貼上整理碼</button>${items.some(o=>o.items.some(i=>i.gsp))?'<button class="btn" id="feeundo">↩ 還原實收金額</button>':''}${items.some(o=>o.items.some(i=>i.mg))?'<button class="btn" id="dupundo2">↩ 還原整理過的賣出</button>':''}<div class="msg">賣貨便、蝦皮的賣出紀錄如果跟買進的商品是同一批，會算兩次。按一下：重複的收起來；對得上你買進商品的，自動標成已售出、帶入賣出金額，「要賣的」裡就不會再出現。賣出紀錄那筆會收起來（不會刪除，可以還原），成本也不會再算一次。</div></div>
   <div class="cd"><h3>商品圖</h3><button class="btn" id="bgall">✂️ 全部商品去背</button><button class="btn" id="unall">↩ 全部還原原圖</button><button class="btn" id="cleanall">🧹 全部去背圖清殘影</button><button class="btn" id="cmpimg">🗜 縮小全部圖片</button><div class="msg">替還沒去背的商品圖一次去背，櫃子會更好看。需要網路，張數多時請保持畫面開著。</div></div>
   <div class="cd"><h3>☁️ 雲端同步（你自己的私人 GitHub）</h3><div class="msg" style="margin:0 0 8px">${syncMsg()}</div>
     <div class="fr"><span>金鑰</span><input id="ghtok" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(GH().t)}"></div>
@@ -2813,14 +2813,17 @@ $('main').addEventListener('click',e=>{const hb=e.target.closest('[data-hide]');
 /* ---- 賣出對帳：找賣貨便紀錄與買進商品重複計算的賣出 ---- */
 const dLcs=(a,b)=>{let best=0;const dp=new Array(b.length+1).fill(0);for(let i=1;i<=a.length;i++){let pv=0;for(let j=1;j<=b.length;j++){const t=dp[j];dp[j]=a[i-1]===b[j-1]?pv+1:0;if(dp[j]>best)best=dp[j];pv=t}}return best};
 const dNm=t=>String(t||'').normalize('NFKC').replace(/賣貨便賣出.*$/,'').replace(/[\s\d個件顆組套隻x×|｜:：（）()\-_,，、]/g,'').toLowerCase();
-const dIsRec=(o,i)=>!!i.cu||/賣貨便[（(]賣出[）)]/.test((o.seller||'')+(o.src||''));
+const dNear=(S,r)=>Math.abs(S-r)<=Math.max(5,r*.05);
+const dIsRec=(o,i)=>!!i.cu||/[（(]賣出[）)]/.test((o.seller||'')+(o.src||''));
 function dupScan(){
   const recs=[],buys=[];
   items.forEach(o=>o.items.forEach((i,ix)=>{if(!sq(i)||!(+i.sp>0))return;if(dIsRec(o,i)){if(!i.mg)recs.push({o,i,ix})}else buys.push({o,i,ix})}));
   const chs=CH().map(dNmC).filter(Boolean),out=[];
   recs.forEach(R=>{const rt=dNmC((R.i.name||'')+' '+(R.i.note||'')+' '+(R.o.note||'')+' '+(R.i.ch||'')),rc=[...new Set(chs.filter(c=>rt.includes(c)))];
     const M=buys.filter(B=>{const bn=dNm(B.i.name),bt=dNmC((B.i.name||'')+' '+(B.i.note||'')+' '+(B.i.ch||''));if(bn.length<3)return false;if(rc.length&&!rc.some(c=>bt.includes(c)))return false;return dLcs(rt,bn)>=Math.min(4,bn.length)});
-    if(!M.length)return;const S=M.reduce((a,B)=>a+(+B.i.sp||0),0),r=+R.i.sp,same=Math.abs(S-r)<=Math.max(5,r*.05);out.push({R,M,S,r,same})});
+    if(!M.length)return;const S=M.reduce((a,B)=>a+(+B.i.sp||0),0),r=+R.i.sp,g=+R.i.gsp||0,same=dNear(S,r)||(g>0&&dNear(S,g));out.push({R,M,S,r,g,same})});
+  {const G=new Map();out.forEach(x=>{const k=x.M.map(B=>B.o.id+'|'+B.ix).sort().join(',');if(!G.has(k))G.set(k,[]);G.get(k).push(x)});
+   G.forEach(L=>{if(L.length<2||L.every(x=>x.same))return;const S=L[0].S,a=L.reduce((t,x)=>t+x.r,0),b=L.reduce((t,x)=>t+(x.g||x.r),0),un=L.reduce((t,x)=>t+sq(x.R.i),0),bu=L[0].M.reduce((t,B)=>t+sq(B.i),0);if(un===bu&&(dNear(S,a)||dNear(S,b)))L.forEach(x=>{x.same=true;x.gn=L.length})})}
   out.sort((a,b)=>(b.same-a.same)||(b.r-a.r));return out
 }
 const dNmC=t=>dNm(t).replace(/hellokitty|kitty|凱蒂貓/g,'凱蒂');
@@ -2869,14 +2872,14 @@ function feeUndo(){items.forEach(o=>o.items.forEach(i=>{if(i.gsp){i.sp=i.gsp;del
 const feeSv=save;save=function(){const r=feeSv.apply(this,arguments);clearTimeout(feeT);feeT=setTimeout(feeAuto,700);return r};
 function dupReview(){
   const A=dupScan().filter(x=>x.same),B=dupPlanB(A),mny=n=>'NT$'+Math.round(n).toLocaleString(),M=$('dupm');
-  if(!A.length&&!B.length){toast('沒有找到可以整理的賣貨便賣出');return}
+  if(!A.length&&!B.length){toast('沒有找到可以整理的賣出紀錄');return}
   const sure=x=>x.rch&&x.al.every(a=>a.B.i.ch?dNmC(a.B.i.ch)===dNmC(x.R.i.ch||'')||dNmC(x.R.i.name+x.R.i.note+x.R.o.note).includes(dNmC(a.B.i.ch)):true);
   const stp=t=>CH().map(dNmC).filter(Boolean).reduce((a,c)=>a.split(c).join(''),dNmC(t)),strong=x=>sure(x)&&x.al.every(a=>dLcs(stp((x.R.i.name||'')+(x.R.i.note||'')),stp(a.B.i.name||''))>=4);
-  const bl=x=>x.al.map(a=>{const it=a.B.i,o=a.B.o;return `<div class="hint" style="margin-top:3px">→ 買進：${esc(it.name||'')}${it.ch?'（'+esc(it.ch)+'）':''}・${esc(o.buyDate||'')}・${esc(o.seller||'')} ・${a.f?'原本已標售出，補上賣出金額':'標售出 '+a.u+' 件'}、${mny(a.s)}</div>`}).join('');
+  const bl=x=>x.al.map(a=>{const it=a.B.i,o=a.B.o;return `<div class="hint" style="margin-top:3px">→ 買進：${esc(it.name||'')}${it.ch?'（'+esc(it.ch)+'）':''}・${esc(o.buyDate||'')}・${esc(o.seller||'')} ・${a.f?'原本已標售出，補上賣出金額':'標售出 '+a.u+' 件'}、${mny(a.s)}${!a.f&&sq(it)>0?'<br><b style="color:#b05545">⚠️ 買進那筆已經記了「已售出 '+sq(it)+' 件」。如果就是同一批，勾了會多算，請不要勾</b>':''}</div>`}).join('');
   M.innerHTML=`<div class="mh"><button class="btn" id="dupx">關閉</button><span></span></div><div style="padding:6px 14px 140px">
-   <h3 style="margin:6px 0">整理賣貨便賣出</h3>
+   <h3 style="margin:6px 0">整理賣出紀錄</h3>
    <div class="msg">每一筆都列出來了。有勾的才會整理，不對的取消勾選就好。只有名稱和角色都很像的我先勾起來，其他沒勾。</div><div style="display:flex;gap:8px;margin:10px 0"><button class="btn" id="dupnone">全部取消勾選</button><button class="btn" id="dupall">全部勾選</button></div>
-   ${A.length?`<h4 style="margin:14px 0 4px">重複的（${A.length} 筆，金額相同，收起來不重複算）</h4>`+A.map((x,k)=>`<label class="cd" style="display:block;padding:10px 12px;margin:6px 0"><input type="checkbox" data-ka="${k}" checked style="margin-right:8px"><b>${esc(x.R.i.name||'')}</b>${x.R.i.ch?'（'+esc(x.R.i.ch)+'）':''}　賣出 ${mny(x.r)}<div class="hint">對應買進 ${x.M.length} 件，賣出合計 ${mny(x.S)}</div></label>`).join(''):''}
+   ${A.length?`<h4 style="margin:14px 0 4px">重複的（${A.length} 筆，金額相同，收起來不重複算）</h4>`+A.map((x,k)=>`<label class="cd" style="display:block;padding:10px 12px;margin:6px 0"><input type="checkbox" data-ka="${k}" checked style="margin-right:8px"><b>${esc(x.R.i.name||'')}</b>${x.R.i.ch?'（'+esc(x.R.i.ch)+'）':''}　賣出 ${mny(x.r)}<div class="hint">對應買進 ${x.M.length} 件，賣出合計 ${mny(x.S)}${x.gn?'（這 '+x.gn+' 筆加起來相同）':''}</div></label>`).join(''):''}
    ${B.length?`<h4 style="margin:14px 0 4px">對得上買進的（${B.length} 筆，標成已售出）</h4>`+(()=>{const G={};B.forEach((x,k)=>{const y=((x.R.o.soldDate||x.R.o.buyDate||'').slice(0,4))||'未知';(G[y]=G[y]||[]).push(k)});return Object.keys(G).sort().reverse().map(y=>`<div class="ys" data-y="${y}"><div style="display:flex;gap:8px;margin:8px 0"><button class="btn yh" data-yt="${y}" style="flex:1;text-align:left"><b>${y}${/^\d+$/.test(y)?' 年':''}</b>　<span class="yc"></span></button><button class="btn" data-ya="${y}">全選／取消</button></div><div class="yb" hidden>`+G[y].map(k=>{const x=B[k];return `<label class="cd" style="display:block;padding:10px 12px;margin:6px 0"><input type="checkbox" data-kb="${k}" ${strong(x)?'checked':''} style="margin-right:8px"><b>${esc(x.R.i.name||'')}</b>${x.R.i.ch?'（'+esc(x.R.i.ch)+'）':'（沒寫角色）'}　賣出 ${x.q} 件 ${mny(x.R.i.sp)}・${esc(x.R.o.soldDate||x.R.o.buyDate||'')}${bl(x)}</label>`}).join('')+`</div></div>`).join('')})():''}
    <div id="dupbar" style="position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--bg,#f3f0e8)"><button class="btn" id="dupgo2" style="width:100%">整理勾選的</button></div></div>`;
   M.classList.add('show');M._A=A;M._B=B;dupCnt()}
