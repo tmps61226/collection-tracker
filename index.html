@@ -232,6 +232,7 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .pkm{color:var(--mu);font-size:13.5px;margin:2px 0 10px}
 .pkt{display:flex;align-items:center;gap:8px;background:var(--tile,#f1ede4);border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:12px}.pkt code{flex:1;min-width:0;font:600 15px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.03em;overflow-wrap:anywhere}
 .pkt button,.pkt a,.pkbt{border:0;border-radius:10px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:700;background:var(--bg);color:var(--tx);text-decoration:none;white-space:nowrap}
+.pkbt.pkok{background:#2a2622;color:#fff}.pkc.pick .pkbt.pkok{background:#e2571c}
 .pks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.pks button{border:0;background:none;padding:0 0 6px;text-align:left;font:inherit;font-size:12.5px;color:var(--mu);display:flex;flex-direction:column;gap:6px;min-height:40px}
 .pks button::before{content:"";display:block;height:6px;border-radius:3px;background:var(--tile,#ece7dc)}.pks button.on{color:var(--tx);font-weight:700}.pks button.on::before{background:var(--tx)}.pkc.pick .pks button.on::before{background:#ff7a45}.pkc.done .pks button.on::before{background:#5fb59a}
 .pki{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13.5px;margin-top:4px}.pki .due{color:#e2571c;font-weight:700}
@@ -436,7 +437,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v526・12/9';
+const APPV='v527・12/9';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3054,7 +3055,7 @@ function pkList(){const el=$('pkl');if(!el)return;const q=PKV.q.trim().toLowerCa
      ${p.place||p.code||(du&&st<3)?`<div class="pki">${p.place?`<span>取貨：${esc(p.place)}</span>`:''}${p.code&&st<3?`<span>${st===2?'取貨代碼':'交貨便單號'}：${esc(p.code)}</span>`:''}${du&&st<3?`<span${d<=2?' class="due"':''}>取貨期限：${du}</span>`:''}</div>`:''}
      ${ln.length?`<div class="pkch">${ln.map(o=>`<span class="${o.status!=='pre'?'in':''}">${o.status!=='pre'?'已到貨 · ':''}${esc(title(o))}</span>`).join('')}</div>`:''}
      ${p.note?`<div class="pkno">${esc(p.note)}</div>`:''}
-     <div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="pkbt" data-pked="1">編輯</button></div></div>`}).join('')}
+     <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">${st<3?'<small style="margin-right:auto;color:var(--mu);font-size:11.5px">上面的進度也可以直接點</small>':''}<button type="button" class="pkbt" data-pked="1">編輯</button>${st<2&&p.kind==='cus'&&st<1?'<button type="button" class="pkbt" data-pkst="1">已寄出</button>':''}${st<3?`<button type="button" class="pkbt pkok" data-pkst="3">✓ ${p.kind==='cus'?'買家已取件':'收到貨了'}</button>`:'<button type="button" class="pkbt" data-pkst="2">改回未取件</button>'}</div></div>`}).join('')}
 /* 改狀態：改成「已取件」時，連動的預購訂單一起變成已到貨（可復原） */
 function pkSet(p,n,after){n=Math.max(0,Math.min(3,+n||0));if(n===(+p.st||0)){after&&after();return false}
   const L=n===3?(p.links||[]).map(id=>items.find(o=>o.id===id)).filter(o=>o&&o.status==='pre'):[];
