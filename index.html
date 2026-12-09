@@ -437,7 +437,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v525・12/9';
+const APPV='v526・12/9';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2934,17 +2934,25 @@ function svParse(j){
   if(Array.isArray(d))d=d.length&&d.every(x=>x&&Array.isArray(x.items))?{orders:d}:{orders:[{items:d}]};
   if(!Array.isArray(d.orders))d.orders=Array.isArray(d.items)?[d]:[];
   return d.orders.filter(o=>o&&Array.isArray(o.items))}
+/* 給辨識用的圖：一律轉成 JPEG（iPhone 的 Safari 不會輸出 WebP，會變成很大的 PNG，行動網路上傳很慢、容易逾時） */
+function aiImg(file,max){return new Promise(res=>{const r=new FileReader();r.onerror=()=>res(null);r.onload=()=>{const im=new Image();im.onerror=()=>res(null);im.onload=()=>{try{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.82),m=u.match(/^data:(image\/[a-z]+);base64,(.+)$/);res(m?{mime_type:m[1],data:m[2]}:null)}catch(e){res(null)}};im.src=r.result};r.readAsDataURL(file)})}
+/* 截圖辨識（賣出明細、包裹共用）：一次最多送 3 張，多的分批送再合併；每批最多等 60 秒 */
 async function svRead(files,M,P){P=P||{};
   const k=(localStorage.getItem('gk')||'').replace(/[^\x21-\x7e]/g,'');if(!k)throw new Error('NOKEY');
-  const parts=[{text:(P.prompt||svPrompt)(files.length)}];
+  const IP=[];
   for(const f of files){
     const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||''),isImg=/^image\//.test(f.type||'');
-    if(isPdf){if(f.size>15e6)throw new Error('這個 PDF 太大（超過 15MB）');const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});parts.push({inline_data:{mime_type:'application/pdf',data:b64}})}
-    else if(isImg){const u=await shrink(f,1600);if(u)parts.push({inline_data:{mime_type:'image/webp',data:u.split(',')[1]}})}
-    else{const t=await fileText(f);if(t.trim())parts.push({text:'--- 檔案「'+(f.name||'')+'」內容 ---\n'+t.slice(0,60000)})}}
-  if(parts.length<2)throw new Error('讀不到圖片內容');
-  const on=m=>M('辨識中（'+m+'），最久約 15～40 秒…'),call=async sc=>{const body={contents:[{parts}],generationConfig:{responseMimeType:'application/json'}};if(sc)body.generationConfig.responseSchema=(P.schema||SV_SCHEMA)();return (P.parse||svParse)(await gem(k,body,on,40000))};
-  try{return await call(true)}catch(e){if(/schema|INVALID_ARGUMENT|Invalid JSON payload|response_schema/i.test(e.message)&&!isQuota(e.message))return await call(false);throw e}}
+    if(isPdf){if(f.size>15e6)throw new Error('這個 PDF 太大（超過 15MB）');const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});IP.push({inline_data:{mime_type:'application/pdf',data:b64}})}
+    else if(isImg){const u=await aiImg(f,1600);if(u)IP.push({inline_data:u})}
+    else{const t=await fileText(f);if(t.trim())IP.push({text:'--- 檔案「'+(f.name||'')+'」內容 ---\n'+t.slice(0,60000)})}}
+  if(!IP.length)throw new Error('讀不到圖片內容');
+  const B=[];for(let i=0;i<IP.length;i+=3)B.push(IP.slice(i,i+3));let out=[];
+  for(let b=0;b<B.length;b++){const parts=[{text:(P.prompt||svPrompt)(B[b].length)}].concat(B[b]),tag=B.length>1?'第 '+(b+1)+'／'+B.length+' 批・':'';
+    const on=m=>M('辨識中（'+tag+m+'），每批最久約 20～60 秒…<br><small>請停在這個畫面，不要切到別的 App 或鎖定螢幕</small>'),call=async sc=>{const body={contents:[{parts}],generationConfig:{responseMimeType:'application/json'}};if(sc)body.generationConfig.responseSchema=(P.schema||SV_SCHEMA)();return (P.parse||svParse)(await gem(k,body,on,60000))};
+    let r;try{r=await call(true)}catch(e){if(/schema|INVALID_ARGUMENT|Invalid JSON payload|response_schema/i.test(e.message)&&!isQuota(e.message))r=await call(false);else throw e}
+    out=out.concat(r||[])}
+  return out}
+const aiErr=e=>{const m=String(e&&e.message||e);return m==='NOKEY'?'還沒填 Gemini 金鑰。<br>請到「設定」→「截圖自動填表」貼上金鑰後再試。':/離開畫面/.test(m)?'辨識到一半離開了這個畫面，連線被手機中斷了。<br>請再試一次，辨識時停在這個畫面，不要切到別的 App 或鎖定螢幕。':/Load failed|Failed to fetch/.test(m)?'連線中斷了（網路不穩，或一次傳太多張）。<br>請再試一次；還是不行的話，一次少選幾張圖。':/等太久/.test(m)?'Gemini 太久沒回應。<br>請再試一次；還是不行的話，一次少選幾張圖。':'辨識失敗：'+esc(nice(e))};
 const svBi=t=>{const s=new Set();for(let i=0;i<t.length-1;i++)s.add(t.slice(i,i+2));return s};
 /* 庫存裡名字像的商品（還有剩的才算）。分數＝庫存品名有多少出現在截圖品名裡；角色不同會扣分 */
 function svCands(name){const rt=dNmC(name),rb=svBi(rt),chs=CH().map(dNmC).filter(Boolean),rc=chs.filter(c=>rt.includes(c)),out=[];
@@ -2957,6 +2965,7 @@ const svSeen=no=>{no=String(no||'').trim();if(no.length<6)return false;return it
 let SV=null;
 function svOpen(orders){
   const nd=v=>{const m=String(v||'').match(/(\d{4})\s*[-\/.年]\s*(\d{1,2})\s*[-\/.月]\s*(\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):''};
+  {const by=new Map(),keep=[];(orders||[]).forEach(o=>{const n=String(o&&o.orderNo||'').trim();if(!n){keep.push(o);return}const p=by.get(n);if(!p){by.set(n,o);keep.push(o)}else if((o.items||[]).length>(p.items||[]).length){keep[keep.indexOf(p)]=o;by.set(n,o)}});orders=keep}
   const L=[];(orders||[]).forEach(o=>{const its=(o.items||[]).filter(i=>i&&String(i.name||'').trim()).map(i=>{const q=Math.max(1,Math.round(+i.qty||1));return {name:String(i.name).trim().slice(0,120),q,g:Math.max(0,Math.round(+i.amount>0?+i.amount:(+i.price||0)*q))}});if(!its.length)return;
     const G=its.reduce((a,i)=>a+i.g,0);let net=+o.net>0&&+o.net<=G+.5?Math.round(+o.net):0;if(!net&&+o.fee>0&&+o.fee<G)net=Math.round(G-o.fee);
     const O={pf:String(o.platform||'').trim().slice(0,20),no:String(o.orderNo||'').trim().slice(0,40),buyer:String(o.buyer||'').trim().slice(0,40),d:nd(o.soldDate),G,net,its};O.dupe=svSeen(O.no);
@@ -3012,7 +3021,7 @@ function svGo(){if(!SV)return;if(SV.bad){toast('有庫存不夠的項目，請�
 async function svStart(files){if(roBlock())return;if(!guardOK())return;const M=$('dupm'),msg=t=>{M.innerHTML=`<div class="mh"><button class="btn" id="dupx">關閉</button><span></span></div><div style="padding:40px 20px;text-align:center;line-height:1.7"><h3>讀取賣出明細</h3><div class="msg">${t}</div></div>`};
   SV=null;PS=null;msg('辨識中，請稍等…');M.classList.add('show');
   try{const od=await svRead(files,msg);if(!M.classList.contains('show'))return;if(!od.some(o=>(o.items||[]).some(i=>i&&i.name))){msg('這些圖裡沒有讀到賣出的品項。<br>請確認是訂單明細的截圖（看得到品名、數量、金額）。');return}svOpen(od)}
-  catch(e){msg(e&&e.message==='NOKEY'?'還沒填 Gemini 金鑰。<br>請到「設定」→「截圖自動填表」貼上金鑰後再試。':'辨識失敗：'+esc(nice(e)))}}
+  catch(e){msg(aiErr(e))}}
 /* ===== 包裹追蹤：記物流、單號、取貨門市與期限；四段進度。可連動預購訂單，按「已取件」時那些訂單自動變成已到貨。
    資料放在設定 S.pkgs＝[{id,name,shop,carrier,trk,place,due,st(0~3),kind('mine'|'cus'),note,links:[訂單 id],ts,doneAt}]，跟著備份與同步走 ===== */
 const PK_ST=['等待出貨','運送中','已到店','已取件'];
@@ -3158,6 +3167,7 @@ function psOpen(pk){const cl=(v,n)=>String(v==null?'':v).replace(/\s+/g,' ').tri
   const L=(pk||[]).map((x,i)=>{const ono=id(x.orderNo),code=id(x.pickupCode),trk=id(x.trackNo),no=ono||code||trk,due=(String(x.due||'').match(/\d{4}-\d{2}-\d{2}/)||[''])[0],car=PK_CAR[x.carrier]!==undefined?x.carrier:'其他';
     return {on:true,e:{id:'shot'+T+'_'+i,src:'shot',at:new Date(T+i).toISOString(),no,ono,code,trk,ev:EV[x.status]||'new',side:x.mine===false?'sell':'buy',shop:cl(x.shop,50),carrier:car,place:cl(x.place,60),due,amt:Math.max(0,Math.round(+x.amount||0)),pay:cl(x.note,20),items:cl(x.name,80)?[{n:cl(x.name,80),q:1}]:[]}}}).filter(r=>r.e.no||r.e.items.length||r.e.shop);
   L.forEach((r,i)=>{if(!r.e.no)r.e.no='N'+T.toString(36).toUpperCase()+i});
+  {const RK={new:0,ship:1,arrive:2,picked:3},U=[];L.forEach(r=>{const e=r.e,p=U.find(x=>(e.ono&&x.e.ono===e.ono)||(e.code&&x.e.code===e.code)||(e.trk&&x.e.trk===e.trk));if(!p){U.push(r);return}const q=p.e;if(RK[e.ev]>RK[q.ev])q.ev=e.ev;['ono','code','trk','shop','place','due','pay'].forEach(f=>{if(!q[f]&&e[f])q[f]=e[f]});if(!q.amt&&e.amt)q.amt=e.amt;if(!q.items.length&&e.items.length)q.items=e.items;if(q.carrier==='其他'&&e.carrier!=='其他')q.carrier=e.carrier;q.no=q.ono||q.code||q.trk||q.no});L.length=0;U.forEach(r=>L.push(r))}
   PS={L};psDraw();$('dupm').classList.add('show');$('dupm').scrollTop=0}
 function psDraw(){if(!PS)return;const M=$('dupm'),y=M.scrollTop,A=PKS(),RK={new:0,ship:1,arrive:2,picked:3};let nN=0,nU=0;
   const cards=PS.L.map((r,i)=>{const e=r.e,p=pkFind(A,e),st=RK[e.ev],cur=p?(+p.st||0):-1;let act,col='#2f7a66',skip=false;
@@ -3179,7 +3189,7 @@ $('dupm').addEventListener('change',e=>{const c=e.target;if(PS&&c.dataset&&c.dat
 async function psStart(files){if(roBlock())return;if(!guardOK())return;const M=$('dupm'),msg=t=>{M.innerHTML=`<div class="mh"><button class="btn" id="dupx">關閉</button><span></span></div><div style="padding:40px 20px;text-align:center;line-height:1.7"><h3>讀取包裹截圖</h3><div class="msg">${t}</div></div>`};
   PS=null;SV=null;msg('辨識中，請稍等…');M.classList.add('show');
   try{const L=await svRead(files,msg,{prompt:psPrompt,schema:PS_SCHEMA,parse:psParse});if(!M.classList.contains('show'))return;if(!L.length){msg('這些圖裡沒有讀到包裹資訊。<br>請確認截圖裡看得到單號、取貨代碼或訂單狀態。');return}psOpen(L)}
-  catch(e){msg(e&&e.message==='NOKEY'?'還沒填 Gemini 金鑰。<br>請到「設定」→「截圖自動填表」貼上金鑰後再試。':'辨識失敗：'+esc(nice(e)))}}
+  catch(e){msg(aiErr(e))}}
 function dupUndoAll(){items.forEach(o=>{o.items.forEach(i=>{if(i.mgi){i.mgi.filter(m=>m.b).forEach(m=>{if(!m.f)i.sq=Math.max(0,sq(i)-m.u);i.sp=Math.max(0,(+i.sp||0)-m.s);if(!i.sp)i.sp=''});if(!sq(i))i.sp=''}});o.items.forEach(i=>{if(!i.mgk)delete i.mg;delete i.mgi});derive(o)})}
 
 
@@ -3974,7 +3984,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v525 c2ab6ba';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v526 5cab9ca';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
