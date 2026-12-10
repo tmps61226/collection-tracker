@@ -240,6 +240,7 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .pkno{font-size:13.5px;color:var(--mu);margin-top:6px;white-space:pre-wrap}
 .pkh{display:flex;align-items:center;gap:8px;min-height:30px;margin:-2px 0 8px}.pkk{display:inline-block;font-size:12.5px;font-weight:800;line-height:1.5;padding:2px 11px;border-radius:999px;white-space:nowrap;background:#dff3ec;color:#2f7a66}.pkc.cus .pkk{background:#6d54c9;color:#fff}
 .pkc.me{border-left:6px solid #9fd9c8}.pkc.cus{border-left:6px solid #8b74e0;background:#f8f5ff}.pkh .pkstamp{position:static;transform:rotate(-3deg);white-space:nowrap}.pkc .pkn{margin-right:0}
+.pkwt{font-size:12px;font-weight:700;color:#6d54c9;white-space:nowrap}
 .pka{margin-left:auto;text-align:right;font-size:21px;font-weight:800;line-height:1.1;white-space:nowrap;color:var(--tx)}.pka small{display:block;font-size:11px;font-weight:600;color:var(--mu);margin-bottom:1px}
 .pklt{font-size:13.5px;line-height:1.5;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:#eef4fb;color:#2a2622}.pklt small{display:block;color:var(--mu);font-size:11.5px}
 .pkg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pkf{display:block;font-size:13.5px;font-weight:700;min-width:0}.pkf.full{grid-column:1/-1}
@@ -472,7 +473,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v537・12/10';
+const APPV='v538・12/10';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3092,27 +3093,33 @@ function pkGuess(name,shop,amt,selfId,any,all,od){const pt=dNmC((name||'')+' '+(
    Gmail 自動建的包裹 trk 放的是訂單編號、物流單號在 code；手動建的 trk 就是物流單號。fromCode＝a 是從 code 來的 */
 const pkNo=p=>{const ord=x=>/^CM\d{9,}$/i.test(x||''),t=String(p.trk||''),o=String(p.ono||''),c=String(p.code||''),tO=!!t&&(t===o||ord(t)),fc=(tO||!t)&&!!c;return {a:!tO&&t?t:c,b:o||(tO?t:''),fromCode:fc}};
 /* 付款方式：cod＝取貨付款、paid＝已付款、''＝沒標。沒選過的舊包裹看備註前面的字（「取貨付款 NT$885」） */
-const pkPay=p=>p.pay==='cod'||p.pay==='paid'?p.pay:p.pay==='none'?'':/取貨付款|貨到付款|取貨時付/.test(String(p.note||'').slice(0,12))?'cod':/^\s*已付/.test(String(p.note||''))?'paid':'';
+const pkPay=p=>{if(p.pay==='cod'||p.pay==='paid')return p.pay;if(p.pay==='none')return '';const n=String(p.note||'');
+  if(/取貨付款|貨到付款|取貨時付/.test(n.slice(0,12)))return 'cod';if(/^\s*已付/.test(n))return 'paid';
+  /* 沒選過：先看連動的收藏櫃訂單怎麼付；再來，賣貨便買的（訂單編號 CM…、或商店寫賣貨便）一律當貨到付款 */
+  const L=(p.links||[]).map(id=>items.find(o=>o.id===id)).filter(Boolean);if(L.some(o=>o.pay==='cod'))return 'cod';if(L.length&&L.every(o=>o.pay==='paid'))return 'paid';
+  if(p.kind!=='cus'&&(/^CM\d{9,}$/i.test(p.ono||'')||/^CM\d{9,}$/i.test(p.trk||'')||/賣貨便/.test(p.shop||'')))return 'cod';return ''};
 const pkAm=p=>{const s=String(p.note||''),m=s.match(/^\s*(\S{0,6}?)\s*NT\$\s*([\d,]+)\s*$/),a=s.match(/NT\$\s*([\d,]+)/);return {n:+p.amt>0?Math.round(+p.amt):m?+m[2].replace(/,/g,''):a?+a[1].replace(/,/g,''):0,lab:(m&&m[1])||'',only:!!m}};
 let PKV={tab:'open',q:'',ed:null,lq:''};
+/* 「我要去取件」的包裹：到店了、而且是自己的。幫客人寄的到店是買家去取，不算我的待取件 */
+const pkMy2=p=>+p.st===2&&p.kind!=='cus';
 function renderPk(){const el=$('pkb');if(!el)return;const O=PKS().filter(p=>(+p.st||0)<3);if(!O.length){el.innerHTML='';return}
-  const pick=O.filter(p=>+p.st===2),dd=pick.map(p=>pkDays(p.due)).filter(d=>d!==null).sort((a,b)=>a-b)[0];
+  const pick=O.filter(pkMy2),dd=pick.map(p=>pkDays(p.due)).filter(d=>d!==null).sort((a,b)=>a-b)[0];
   el.innerHTML=`<button class="arl" data-pko="1" style="${pick.length?'background:#ffe4d6;color:#b8400f':'background:var(--chip);color:var(--tx)'}"><span>📦 ${pick.length?pick.length+' 個包裹可以取件'+(dd!==undefined&&dd<=2?(dd<0?'（已過期）':dd===0?'（今天截止）':'（剩 '+dd+' 天）'):''):O.length+' 個包裹在路上'}</span><span>›</span></button>`}
 function pkOpen(){PKV.ed=null;PKV.q='';pkDraw();$('pk').classList.add('show');window.scrollTo(0,0);pkInbox(false).catch(()=>{})}
 function pkDraw(){const P=$('pk'),A=PKS(),open=A.filter(p=>(+p.st||0)<3);
   P.innerHTML=`<div class="mh"><button id="pkx">關閉</button><span></span><button id="pkgm">✉️ 讀取 Gmail 通知</button></div><div style="padding:0 14px 120px">
-   <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 2px 12px"><h2 style="margin:0;font-size:26px">我的包裹</h2><div style="display:flex;gap:16px;text-align:right"><span style="font-size:12px;color:var(--mu)"><b style="display:block;font-size:24px;line-height:1.1;color:#e2571c">${A.filter(p=>+p.st===2).length}</b>待取件</span><span style="font-size:12px;color:var(--mu)"><b style="display:block;font-size:24px;line-height:1.1;color:var(--tx)">${open.length}</b>進行中</span></div></div>
+   <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 2px 12px"><h2 style="margin:0;font-size:26px">我的包裹</h2><div style="display:flex;gap:16px;text-align:right"><span style="font-size:12px;color:var(--mu)"><b style="display:block;font-size:24px;line-height:1.1;color:#e2571c">${A.filter(pkMy2).length}</b>待取件</span><span style="font-size:12px;color:var(--mu)"><b style="display:block;font-size:24px;line-height:1.1;color:var(--tx)">${open.length}</b>進行中</span></div></div>
    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><button type="button" class="pktab${PKV.tab==='open'?' on':''}" data-pktab="open">進行中</button><button type="button" class="pktab${PKV.tab==='done'?' on':''}" data-pktab="done">已取件</button><input id="pkq" type="search" placeholder="搜尋商品、商店、單號" value="${esc(PKV.q)}" style="flex:1 1 150px;min-width:0;border:0;border-radius:999px;padding:10px 14px;font:inherit;font-size:16px;background:var(--card)"></div>
    <div id="pkl"></div></div>
    <div class="mgb" style="display:flex;gap:10px"><button type="button" class="btn" id="pkshot" style="flex:1;font-weight:700">📷 截圖新增／更新</button><button type="button" class="btn" id="pkadd" style="flex:1;background:var(--tx);color:#fff;font-weight:700">＋ 新增包裹</button></div>`;
   pkList()}
-function pkList(){const el=$('pkl');if(!el)return;const q=PKV.q.trim().toLowerCase(),rank=p=>+p.st===2?0:+p.st===1?1:2;
+function pkList(){const el=$('pkl');if(!el)return;const q=PKV.q.trim().toLowerCase(),rank=p=>pkMy2(p)?0:+p.st===2||+p.st===1?1:2;
   let L=PKS().filter(p=>PKV.tab==='open'?(+p.st||0)<3:+p.st===3);
   if(q)L=L.filter(p=>[p.name,p.shop,p.trk,p.ono,p.code,p.place,p.note,p.carrier,...(p.links||[]).map(id=>{const o=items.find(x=>x.id===id);return o?title(o):''})].join(' ').toLowerCase().includes(q));
   L=L.slice().sort(PKV.tab==='open'?(a,b)=>rank(a)-rank(b)||(a.due||'9').localeCompare(b.due||'9')||(b.ts||0)-(a.ts||0):(a,b)=>(b.doneAt||'').localeCompare(a.doneAt||'')||(b.ts||0)-(a.ts||0));
   if(!L.length){el.innerHTML=`<div class="empty" style="padding:36px 16px;text-align:center;color:var(--mu)"><b style="display:block;color:var(--tx);font-size:16px;margin-bottom:4px">${q?'找不到符合的包裹':PKV.tab==='open'?'目前沒有在路上的包裹':'還沒有已取件的包裹'}</b>${PKV.tab==='open'&&!q?'按下面的「＋ 新增包裹」加一筆':''}</div>`;return}
   el.innerHTML=L.map(p=>{const st=Math.max(0,Math.min(3,+p.st||0)),d=pkDays(p.due),url=PK_CAR[p.carrier]||'',du=pkDue(p),ln=(p.links||[]).map(id=>items.find(o=>o.id===id)).filter(Boolean),cus=p.kind==='cus',no=pkNo(p),am=pkAm(p),py=pkPay(p),al=py==='cod'?'貨到付款':py==='paid'?'已付款':am.lab==='訂單'?'訂單金額':am.lab||(cus?'訂單金額':'金額');
-    return `<div class="pkc ${cus?'cus':'me'}${st===2?' pick':st===3?' done':''}" data-pk="${esc(p.id)}"><div class="pkh"><span class="pkk">${cus?'📤 幫客人寄':'📥 自己的'}</span>${st===2?'<span class="pkstamp">可取件</span>':''}${am.n?`<span class="pka"><small>${esc(al)}</small>NT$${am.n.toLocaleString()}</span>`:''}</div>
+    return `<div class="pkc ${cus?'cus':'me'}${st===2&&!cus?' pick':st===3?' done':''}" data-pk="${esc(p.id)}"><div class="pkh"><span class="pkk">${cus?'📤 幫客人寄':'📥 自己的'}</span>${st===2?(cus?'<span class="pkwt">已到店・等買家取件</span>':'<span class="pkstamp">可取件</span>'):''}${am.n?`<span class="pka"><small>${esc(al)}</small>NT$${am.n.toLocaleString()}</span>`:''}</div>
      <b class="pkn">${esc(p.name||'未命名')}</b><div class="pkm">${p.auto?'<span style="display:inline-block;font-size:11px;line-height:1.5;background:#e6f0fb;color:#3d6fa8;border-radius:6px;padding:0 6px;margin-right:6px">Gmail</span>':''}${esc([p.shop,p.carrier].filter(Boolean).join(' · '))}</div>
      ${no.a||no.b?`<div class="pkt"><code><i>${no.a?(no.fromCode?(st===2?'取貨代碼':'交貨便單號'):'物流單號'):'訂單編號'}</i>${esc(no.a||no.b)}</code><button type="button" data-pkcp="1">複製</button>${url?`<a href="${esc(url)}" target="_blank" rel="noopener" data-pkgo="1">查詢</a>`:''}</div>`:''}
      <div class="pks">${PK_ST.map((s,i)=>`<button type="button" class="${i<=st?'on':''}" data-pkst="${i}">${s}</button>`).join('')}</div>
@@ -3157,7 +3164,7 @@ function pkSave(){const g=id=>($(id)&&$(id).value||'').trim(),name=g('pk_name');
   const isNew=PKV.ed==='new',A=PKS().slice(),p=isNew?{id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),st:0}:A.find(x=>x.id===PKV.ed);if(!p)return;
   const st=+g('pk_st')||0,kind=g('pk_kind')==='cus'?'cus':'mine',links=kind==='cus'?[]:[...PKV.sel];
   const fin=()=>{{const A=g('pk_trk'),B=g('pk_ono'),pre=pkNo(p);if(isNew){p.trk=A||B;p.ono=B}else if(A!==pre.a||B!==pre.b){if(pre.fromCode){p.code=A;if(!p.trk||p.trk===p.ono||/^CM\d{9,}$/i.test(p.trk))p.trk=B||A}else p.trk=A||B;p.ono=B}}
-    Object.assign(p,{name,shop:g('pk_shop'),carrier:g('pk_carrier'),place:g('pk_place'),due:g('pk_due'),kind,note:g('pk_note'),pay:g('pk_pay')||'none',amt:Math.max(0,Math.round(+g('pk_amt').replace(/[^\d.]/g,'')||0)),links,ts:Date.now()});
+    Object.assign(p,{name,shop:g('pk_shop'),carrier:g('pk_carrier'),place:g('pk_place'),due:g('pk_due'),kind,note:g('pk_note'),pay:(v=>v==='none'&&!pkPay(Object.assign({},p,{pay:'',kind,links,note:g('pk_note'),shop:g('pk_shop')}))?'':v)(g('pk_pay')||'none'),amt:Math.max(0,Math.round(+g('pk_amt').replace(/[^\d.]/g,'')||0)),links,ts:Date.now()});
     if(isNew)A.unshift(p);A.forEach(x=>{if(x!==p&&x.links)x.links=x.links.filter(id=>!links.includes(id))});S.pkgs=A};
   const done=()=>{PKV.ed=null;PKV.tab=(+p.st||0)===3?'done':'open';pkDraw();window.scrollTo(0,0)};
   if(st===3&&(+p.st||0)!==3){fin();if(!pkSet(p,3,done)){save();render();done();toast('已儲存，狀態沒有改成已取件')}return}
@@ -4076,7 +4083,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v537 b4aa60c';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v538 6246f2e';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
