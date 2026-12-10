@@ -1,7 +1,7 @@
 /**
  * 收藏櫃・包裹通知信自動讀取（Google Apps Script）
  *
- * 做什麼：每 15 分鐘看一次 Gmail，只讀「賣貨便」和「蝦皮」寄來的通知信，
+ * 做什麼：每 15 分鐘看一次 Gmail，只讀「賣貨便」、「蝦皮」和「Track.TW」寄來的通知信，
  *         把包裹的進度（新訂單／已出貨／已到店／已取件）寫到你私人倉庫裡的 pkg-inbox.json。
  *         收藏櫃打開時會自己讀這個檔，更新「我的包裹」。
  * 不會做：不刪信、不寄信、不改信、不讀其他寄件人的信。
@@ -14,7 +14,7 @@
  *   想看它讀到什麼、但不寫入：函式選「test」按執行，看下面的「執行記錄」。
  */
 var CFG = {
-  query: 'in:anywhere newer_than:4d {from:no-reply@sp88.com from:info@mail.shopee.tw from:stats.spx@shopee.com}',
+  query: 'in:anywhere newer_than:4d {from:no-reply@sp88.com from:info@mail.shopee.tw from:stats.spx@shopee.com from:no-reply@track.tw}',
   file: 'pkg-inbox.json',
   keep: 400
 };
@@ -49,7 +49,7 @@ function test() {
   var evs = collect_();
   Logger.log('最近 4 天讀到 ' + evs.length + ' 則包裹通知：');
   evs.forEach(function (e) {
-    Logger.log([e.at.slice(0, 16), e.src, e.side, e.ev, e.no, e.shop || '', (e.items || []).map(function (i) { return i.n + '×' + i.q; }).join('、'), e.place || '', e.due || '', e.code || '', e.amt || ''].join(' | '));
+    Logger.log([e.at.slice(0, 16), e.src, e.side || '', e.ev, e.no, e.last || '', e.shop || '', (e.items || []).map(function (i) { return i.n + '×' + i.q; }).join('、'), e.place || '', e.due || '', e.code || '', e.amt || ''].join(' | '));
   });
 }
 
@@ -59,7 +59,7 @@ function collect_() {
   threads.forEach(function (th) {
     th.getMessages().forEach(function (m) {
       var from = m.getFrom() || '';
-      if (!/sp88\.com|shopee/i.test(from)) return;
+      if (!/sp88\.com|shopee|track\.tw/i.test(from)) return;
       var body = '';
       try { body = m.getBody(); } catch (e) { }
       if (!body) { try { body = m.getPlainBody(); } catch (e) { } }
@@ -119,6 +119,7 @@ function parseMail(from, subject, text, dateISO, id) {
   var t = unlink_(text), sub = String(subject || ''), ev = null;
   if (/sp88\.com/i.test(from) || /^賣貨便/.test(sub)) ev = parseMyship_(sub, t);
   else if (/shopee/i.test(from)) ev = parseShopee_(sub, t);
+  else if (/track\.tw/i.test(from)) ev = parseTrackTw_(sub, t);
   if (!ev || !ev.no || !ev.ev) return null;
   ev.id = String(id); ev.at = dateISO;
   return ev;
@@ -201,3 +202,22 @@ function parseShopee_(sub, t) {
 }
 
 if (typeof module !== 'undefined') module.exports = { norm: norm, parseMail: parseMail };
+
+/** Track.TW 的「包裹狀態更新」信：用託運單號對到「我的包裹」裡已有的包裹，更新進度和最新貨態（資料來源：Track.TW） */
+function parseTrackTw_(sub, t) {
+  if (!/包裹狀態更新/.test(sub + t)) return null;
+  var h = t.match(/(?:^|\n)([^\n·]{2,30}?)\s*·\s*([A-Za-z0-9-]{6,30})\s*(?:\n|$)/);
+  var l = t.match(/最新[\s\]\*]*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})\s*\n?\s*([^\n]+)/);
+  if (!h || !l) return null;
+  var carrier = h[1].trim(), txt = l[2].trim().slice(0, 80);
+  return { src: 'tracktw', no: h[2].toUpperCase(), carrier: carrier.slice(0, 30), ev: trackSt_(txt, carrier), last: txt, lastAt: l[1] };
+}
+/** 貨態文字 → 進度。拿不準的一律算「運送中」（進度只會往前，寧可慢一步也不要誤判成已到店／已取件） */
+function trackSt_(s, carrier) {
+  s = String(s || '');
+  if (/退回|未取|逾期|異常|失敗/.test(s)) return 'ship';
+  if (/成功取件|完成取件|取件完成|已取件|已取貨|完成取貨|取貨完成|已領取|已簽收|簽收完成|順利送達|配送完成|投遞成功/.test(s) && !/尚未|未完成/.test(s)) return 'picked';
+  if (/配達|已到店|到店待取|可取件|待取件/.test(s) && !/即將|前往|物流中心|預計/.test(s)) return /店到店|超商|7-?eleven|7-11|全家|萊爾富|OK/i.test(carrier || '') ? 'arrive' : 'picked';
+  if (/尚未|訂單已成立|待寄件|待出貨/.test(s)) return 'new';
+  return 'ship';
+}
