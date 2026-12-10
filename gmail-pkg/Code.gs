@@ -4,13 +4,18 @@
  * 做什麼：每 15 分鐘看一次 Gmail，只讀「賣貨便」、「蝦皮」和「Track.TW」寄來的通知信，
  *         把包裹的進度（新訂單／已出貨／已到店／已取件）寫到你私人倉庫裡的 pkg-inbox.json。
  *         收藏櫃打開時會自己讀這個檔，更新「我的包裹」。
- * 不會做：不刪信、不寄信、不改信、不讀其他寄件人的信。
+ *         另外（有填 TRACK_TOKEN 才會做）：每 2 小時把「我的包裹」裡還沒取件、有物流單號的包裹，
+ *         拿去問 Track.TW 現在到哪了，把最新貨態一起寫進 pkg-inbox.json。資料來源：Track.TW（https://track.tw）。
+ * 不會做：不刪信、不寄信、不改信、不讀其他寄件人的信；只「讀」收藏櫃的雲端資料，不會改它。
+ *         送給 Track.TW 的只有物流單號和物流公司，沒有商品、金額、姓名。
  *
  * 設定（只要做一次）：
  *   1. 左邊「專案設定」→ 最下面「指令碼屬性」，新增兩個：
  *        GH_TOKEN ＝ 你新產生的 GitHub 金鑰（只開 collection-data、Contents: Read and write）
  *        GH_REPO  ＝ tmps61226/collection-data
+ *        TRACK_TOKEN ＝ Track.TW 的 API Token（要自動查貨態才需要；沒填就只讀信）
  *   2. 回到編輯器，上面的函式選「setup」，按「執行」，照畫面同意授權。
+ *   想看 Track.TW 會追蹤哪些包裹、但什麼都不寫入：函式選「testTrack」按執行。
  *   想看它讀到什麼、但不寫入：函式選「test」按執行，看下面的「執行記錄」。
  */
 var CFG = {
@@ -26,22 +31,28 @@ function setup() {
   ScriptApp.newTrigger('run').timeBased().everyMinutes(15).create();
   var n = run();
   Logger.log('設定完成 ✓ 之後每 15 分鐘自動檢查一次。這次寫入 ' + n + ' 則新的包裹通知。');
+  Logger.log(p.getProperty('TRACK_TOKEN') ? 'Track.TW 自動查貨態：已開啟（每 2 小時查一次還沒取件的包裹）' : 'Track.TW 自動查貨態：沒有開（指令碼屬性裡沒有 TRACK_TOKEN）');
 }
 
 /** 排程每 15 分鐘跑這個 */
 function run() {
-  var evs = collect_();
-  if (!evs.length) return 0;
-  var cur = ghRead_();
-  var have = {};
-  cur.list.forEach(function (e) { have[e.id] = 1; });
-  var add = evs.filter(function (e) { return !have[e.id]; });
-  if (!add.length) return 0;
-  var list = cur.list.concat(add);
-  list.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-  if (list.length > CFG.keep) list = list.slice(list.length - CFG.keep);
-  ghWrite_(list, cur.sha, add.length);
-  return add.length;
+  var tt = trackSafe_();
+  var evs = collect_().concat(tt.evs), n = 0;
+  if (evs.length) {
+    var cur = ghRead_();
+    var have = {};
+    cur.list.forEach(function (e) { have[e.id] = 1; });
+    var add = evs.filter(function (e) { return !have[e.id]; });
+    if (add.length) {
+      var list = cur.list.concat(add);
+      list.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+      if (list.length > CFG.keep) list = list.slice(list.length - CFG.keep);
+      ghWrite_(list, cur.sha, add.length);
+      n = add.length;
+    }
+  }
+  tt.commit();   /* 通知寫成功了才記下「這個貨態已經送過」，寫失敗下次會重送 */
+  return n;
 }
 
 /** 只看判讀結果，不寫入任何地方 */
@@ -220,4 +231,164 @@ function trackSt_(s, carrier) {
   if (/配達|已到店|到店待取|可取件|待取件/.test(s) && !/即將|前往|物流中心|預計/.test(s)) return /店到店|超商|7-?eleven|7-11|全家|萊爾富|OK/i.test(carrier || '') ? 'arrive' : 'picked';
   if (/尚未|訂單已成立|待寄件|待出貨/.test(s)) return 'new';
   return 'ship';
+}
+
+/* ===================== Track.TW 自動查貨態（要有 TRACK_TOKEN 才會跑） =====================
+   流程：讀雲端 data.json 裡「我的包裹」→ 還沒取件、有物流單號的 → 第一次先請 Track.TW 判斷物流公司並登記 →
+        之後每 2 小時查一次 → 貨態有變才寫一則通知（收藏櫃用包裹 id 對回去）。
+   節制：一次最多查 10 個、登記 5 個；半夜 1–6 點不查；被限速（429）就休息 1 小時；取件後不再查並在 Track.TW 那邊封存。 */
+var TT = { base: 'https://track.tw/api/v1', every: 2 * 3600e3, retry: 12 * 3600e3, maxPoll: 10, maxNew: 5, maxOpen: 60 };
+var TT_KW = { '7-11': /7-?11|7-?eleven|統一超商|交貨便/i, '全家': /全家|family/i, '萊爾富': /萊爾富|hi-?life/i, 'OK': /OK/i, '蝦皮店到店': /蝦皮|shopee|spx/i, '黑貓': /黑貓|t-?cat|統一速達/i, '新竹物流': /新竹|hct/i, '中華郵政': /郵政|郵局|post/i, '順豐': /順豐|sf/i, 'DHL': /dhl/i };
+var TT_EV = { pending: 'new', scheduled: 'new', in_transit: 'ship', out_for_delivery: 'ship', customs: 'ship', arrived: 'arrive', picked_up: 'picked', delivered: 'picked' };
+var TT_END = { picked_up: 1, delivered: 1, returned: 1, cancel: 1, lost: 1 };
+
+function trackSafe_() {
+  try { return trackRun_(false); }
+  catch (e) {
+    Logger.log('Track.TW 這次沒查成：' + (e && e.message || e));
+    if (e && e.code === 429) PropertiesService.getScriptProperties().setProperty('TT_HOLD', String(Date.now() + 3600e3));
+    return { evs: [], commit: function () { } };
+  }
+}
+
+/** 只看 Track.TW 會追蹤哪些包裹、判斷成哪家物流；不登記、不寫入 */
+function testTrack() {
+  var P = PropertiesService.getScriptProperties();
+  if (!P.getProperty('TRACK_TOKEN')) { Logger.log('指令碼屬性裡沒有 TRACK_TOKEN'); return; }
+  var car = ttCarriers_(), open = ttOpen_(true);
+  Logger.log('Track.TW 連線正常 ✓ 支援 ' + Object.keys(car).length + ' 家物流。「我的包裹」裡還沒取件、有物流單號的有 ' + open.length + ' 個：');
+  open.forEach(function (x) {
+    var msg = x.n.map(function (num) { var c = ttPick_(x, num, car); return num + ' → ' + (c ? car[c].name : '判斷不出物流公司（不追蹤）'); }).join('；');
+    Logger.log('・' + (x.c || '') + '｜' + msg);
+  });
+}
+
+function tt_(method, path, body) {
+  var tok = PropertiesService.getScriptProperties().getProperty('TRACK_TOKEN');
+  var o = { method: method, headers: { Authorization: 'Bearer ' + tok, Accept: 'application/json' }, muteHttpExceptions: true };
+  if (body) { o.contentType = 'application/json'; o.payload = JSON.stringify(body); }
+  var r = UrlFetchApp.fetch(TT.base + path, o), c = r.getResponseCode(), e;
+  if (c === 429) { e = new Error('Track.TW 限速中（429），休息 1 小時'); e.code = 429; throw e; }
+  if (c === 401) { e = new Error('Track.TW 的 Token 無效或過期（401），請到指令碼屬性檢查 TRACK_TOKEN'); e.code = 401; throw e; }
+  var j = null; try { j = JSON.parse(r.getContentText()); } catch (x) { }
+  return { code: c, json: j };
+}
+
+/** 物流公司清單（快取 6 小時）：{ id: { name, req } }，req=1 表示還要額外資料（例如手機末四碼），這種不追蹤 */
+function ttCarriers_() {
+  var cache = CacheService.getScriptCache(), c = cache.get('ttcar');
+  if (c) { try { return JSON.parse(c); } catch (e) { } }
+  var r = tt_('get', '/carrier/available'), m = {};
+  if (r.code !== 200 || !Array.isArray(r.json)) throw new Error('讀不到 Track.TW 的物流清單（' + r.code + '）');
+  r.json.forEach(function (x) { if (x && x.id) m[x.id] = { name: String(x.name || ''), req: x.requirements && x.requirements.length ? 1 : 0 }; });
+  try { cache.put('ttcar', JSON.stringify(m), 21600); } catch (e) { }
+  return m;
+}
+
+/** 這個包裹可以拿去查的單號：取貨代碼／交貨便單號、物流單號。訂單編號（賣貨便 CM…、跟訂單編號一樣的）不是物流單號，不送 */
+function ttNums_(p) {
+  var out = [];
+  [p.code, p.trk].forEach(function (v) {
+    v = String(v || '').trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{5,50}$/.test(v) || /^CM\d{9,}$/.test(v) || v === String(p.ono || '').toUpperCase()) return;
+    if (out.indexOf(v) < 0) out.push(v);
+  });
+  return out;
+}
+
+/** 「我的包裹」裡還沒取件、有物流單號的包裹。data.json 沒變就用上次記下來的清單，不重新下載 */
+function ttOpen_(fresh) {
+  var P = PropertiesService.getScriptProperties(), repo = P.getProperty('GH_REPO'), tok = P.getProperty('GH_TOKEN');
+  var r = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/contents/', { headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('讀不到倉庫的檔案清單（' + r.getResponseCode() + '）');
+  var f = JSON.parse(r.getContentText()).filter(function (x) { return x.path === 'data.json'; })[0];
+  if (!f) return [];
+  var cached = P.getProperty('TT_PK');
+  if (!fresh && cached && P.getProperty('TT_SHA') === f.sha) { try { return JSON.parse(cached); } catch (e) { } }
+  var d = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/contents/data.json', { headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github.raw+json' }, muteHttpExceptions: true });
+  if (d.getResponseCode() !== 200) throw new Error('讀不到收藏櫃的雲端資料（' + d.getResponseCode() + '）');
+  var data = JSON.parse(d.getContentText('UTF-8')), pk = (data && data.settings && data.settings.pkgs) || [], L = [];
+  pk.forEach(function (p) {
+    if (!p || !p.id || (+p.st || 0) >= 3) return;
+    var n = ttNums_(p);
+    if (n.length && L.length < TT.maxOpen) L.push({ id: String(p.id), c: String(p.carrier || ''), n: n });
+  });
+  if (!fresh) { P.setProperty('TT_PK', JSON.stringify(L)); P.setProperty('TT_SHA', f.sha); }
+  return L;
+}
+
+/** 這個單號是哪家物流：先請 Track.TW 判斷，再跟包裹上選的物流比對；對不上、又不只一家可能時就不追蹤（寧可不查，也不要查到別人的包裹） */
+function ttPick_(x, num, car) {
+  var r = tt_('post', '/carrier/detect', { tracking_numbers: [num] });
+  var ids = ((r.code === 200 && r.json && r.json.carriers) || []).filter(function (id) { return car[id] && !car[id].req; });
+  var kw = TT_KW[x.c], hit = kw ? ids.filter(function (id) { return kw.test(car[id].name); })[0] : null;
+  return hit || (ids.length === 1 ? ids[0] : null);
+}
+
+function ttImport_(x, car) {
+  for (var i = 0; i < x.n.length; i++) {
+    var num = x.n[i], cid = ttPick_(x, num, car);
+    if (!cid) continue;
+    var r = tt_('post', '/package/import', { carrier_id: cid, tracking_number: [num], notify_state: 'inactive' });
+    var u = r.code === 200 && r.json && (r.json[num] || r.json[Object.keys(r.json)[0]]);
+    if (u && typeof u === 'string') return { u: u, n: num, c: car[cid].name };
+  }
+  return null;
+}
+
+/** 最新一筆貨態 */
+function ttLatest_(pkg) {
+  var H = (pkg && pkg.package_history) || [], best = null, bt = -1;
+  H.forEach(function (h) {
+    if (!h || !h.status) return;
+    var t = +h.time > 0 ? +h.time : Math.floor((Date.parse(h.created_at) || 0) / 1000);
+    if (t >= bt) { bt = t; best = h; }
+  });
+  if (!best) return null;
+  return { txt: String(best.status).replace(/\s+/g, ' ').trim().slice(0, 80), stage: String(best.delivery_stage || ''), ts: bt, at: bt > 0 ? Utilities.formatDate(new Date(bt * 1000), 'Asia/Taipei', 'yyyy-MM-dd HH:mm') : '' };
+}
+
+function trackRun_() {
+  var P = PropertiesService.getScriptProperties(), none = { evs: [], commit: function () { } };
+  if (!P.getProperty('TRACK_TOKEN')) return none;
+  var now = Date.now();
+  if (now < (+P.getProperty('TT_HOLD') || 0)) return none;
+  var hr = +Utilities.formatDate(new Date(), 'Asia/Taipei', 'H'), night = hr >= 1 && hr < 6;
+  var open = ttOpen_(false), all = P.getProperties(), st = {}, ids = {}, evs = [], set = {}, del = [], nPoll = 0, nNew = 0, car = null;
+  Object.keys(all).forEach(function (k) { if (k.indexOf('tt:') === 0) { try { st[k.slice(3)] = JSON.parse(all[k]); } catch (e) { } } });
+  open.forEach(function (x) { ids[x.id] = 1; });
+  var arch = function (u) { try { tt_('patch', '/package/state/' + u + '/archive'); } catch (e) { if (e.code) throw e; } };
+  /* 已經取件／刪掉的包裹：Track.TW 那邊封存，清掉記錄 */
+  Object.keys(st).forEach(function (pid) { if (!ids[pid]) { var s = st[pid]; if (s.u && !s.done) arch(s.u); del.push('tt:' + pid); } });
+  open.forEach(function (x) {
+    var s = st[x.id], key = x.n.join(',');
+    if (s && s.x && s.k === key && now - s.t < TT.retry) return;   /* 上次判斷不出物流：單號沒變就 12 小時後再試 */
+    if (!s || s.x) {
+      if (nNew >= TT.maxNew) return;
+      nNew++; car = car || ttCarriers_();
+      s = ttImport_(x, car) || { x: 1 }; s.k = key; s.t = s.x ? now : 0;
+      set['tt:' + x.id] = s;
+      if (s.x) return;
+    }
+    if (s.done) return;
+    if (s.t && (night || now - s.t < TT.every)) return;
+    if (nPoll >= TT.maxPoll) return;
+    nPoll++;
+    var r = tt_('get', '/package/tracking/' + s.u);
+    s.t = now; set['tt:' + x.id] = s;
+    if (r.code === 403 || r.code === 404 || r.code === 410) { delete set['tt:' + x.id]; del.push('tt:' + x.id); return; }   /* Track.TW 那邊被刪了：下次重新登記 */
+    if (r.code !== 200 || !r.json) return;
+    var h = ttLatest_(r.json);
+    if (!h) return;
+    var stage = h.stage, ev = TT_EV[stage] || 'info';
+    /* 超商店到店的「delivered」保守處理：字面上看得出已經取走才算已取件，否則只算到店 */
+    if (stage === 'delivered' && /店到店|超商|7-?eleven|7-11|全家|萊爾富|OK|蝦皮/i.test(s.c || '') && !/(取件|取貨|領取).*(完成|成功)|(完成|成功).*(取件|取貨)|已取件|已取貨/.test(h.txt)) { ev = 'arrive'; stage = 'arrived'; }
+    var sig = h.ts + '|' + stage + '|' + h.txt;
+    if (sig !== s.s) {
+      s.s = sig;
+      evs.push({ id: 'tt:' + x.id + ':' + h.ts + ':' + stage, at: new Date(now).toISOString(), src: 'tracktw', pid: x.id, no: s.n, carrier: s.c, ev: ev, last: h.txt, lastAt: h.at });
+    }
+    if (TT_END[stage]) { s.done = 1; arch(s.u); }
+  });
+  return { evs: evs, commit: function () { del.forEach(function (k) { P.deleteProperty(k); }); Object.keys(set).forEach(function (k) { P.setProperty(k, JSON.stringify(set[k])); }); } };
 }

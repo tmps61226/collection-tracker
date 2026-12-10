@@ -438,7 +438,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v531・12/10';
+const APPV='v532・12/10';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3144,8 +3144,9 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
   const ev=L.filter(e=>e&&typeof e.id==='string'&&typeof e.no==='string'&&e.no&&!seen.has(e.id)).sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
   if(!ev.length)return 0;
   const A=PKS().map(p=>Object.assign({},p)),str=(v,n)=>String(v==null?'':v).slice(0,n),ymd=v=>/^\d{4}-\d{2}-\d{2}/.test(String(v||''))?String(v).slice(0,10):'';let nNew=0,nArr=0,nGot=0,nUp=0;const got=[];
-  ev.forEach(e=>{seen.add(e.id);if(!opt.shot&&del.has(e.no))return;let p=pkFind(A,e);
-    if(e.src==='tracktw'&&!p)return;/* Track.TW 的貨態信只用託運單號更新已有的包裹，對不到就不管 */
+  const lastUp=(p,e)=>{if(!e.last)return;const lt=str(e.last,80),la=str(e.lastAt,16);if(la>=(p.lastAt||'')&&(p.last!==lt||p.lastAt!==la)){p.last=lt;p.lastAt=la;p.lsrc=e.src==='tracktw'?'Track.TW':'';nUp++}};
+;ev.forEach(e=>{seen.add(e.id);if(!opt.shot&&del.has(e.no))return;let p=(e.src==='tracktw'&&e.pid&&A.find(x=>x.id===e.pid))||pkFind(A,e);
+    if(e.src==='tracktw'){if(!p)return;if(RK[e.ev]===undefined){lastUp(p,e);return}}/* Track.TW 的貨態只更新已有的包裹（用包裹 id 或單號對），對不到就不管；異常／退回之類只更新文字、不動進度 */
     if(e.ev==='unclaimed'){if(p&&!/還沒取貨/.test(p.note||'')){p.note=((p.note||'')+' ⚠ 買家還沒取貨').trim();nUp++}return}
     const st=RK[e.ev];if(st===undefined)return;
     if(!p){if(st===3&&!e.link&&!e.force)return;/* 清單裡沒有這個包裹、信又是「已取件」：不用補建（除非對得到收藏櫃的預購） */
@@ -3160,7 +3161,7 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
     if(!e.link&&!opt.shot&&e.side!=='sell'&&!(p.links||[]).length&&!p.lk0){p.lk0=1;const g=pkGuess(nm||p.name,e.shop||p.shop,e.amt,p.id);if(g&&g.sc>=.8)e.link=g.o.id}
     if(e.link&&items.some(o=>o.id===e.link)&&!(p.links||[]).includes(e.link)){A.forEach(x=>{if(x!==p&&x.links)x.links=x.links.filter(id=>id!==e.link)});p.links=(p.links||[]).concat(e.link)}
     if(e.code)p.code=str(e.code,40);
-    if(e.last){const lt=str(e.last,80),la=str(e.lastAt,16);if(la>=(p.lastAt||'')&&(p.last!==lt||p.lastAt!==la)){p.last=lt;p.lastAt=la;p.lsrc=e.src==='tracktw'?'Track.TW':'';nUp++}}
+    lastUp(p,e);
     if(st>(+p.st||0)){p.st=st;p.ts=Date.now();if(st===2)nArr++;if(st===3){p.doneAt=ymd(e.d)||ymd(e.at)||today();nGot++;got.push(p)}else if(nNew===0||st>0)nUp++}});
   const LO=[];got.forEach(p=>(p.links||[]).forEach(id=>{const o=items.find(x=>x.id===id);if(o&&o.status==='pre')LO.push([o,p])}));
   const keep=new Set(L.map(e=>e&&e.id)),sid=LO.length?await putPrev():null;if(LO.length&&!sid)return snapFail()?0:0;
