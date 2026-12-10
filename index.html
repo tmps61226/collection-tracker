@@ -238,6 +238,7 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .pki{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13.5px;margin-top:4px}.pki .due{color:#e2571c;font-weight:700}
 .pkch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pkch span{font-size:12.5px;background:var(--tile,#f1ede4);border-radius:999px;padding:2px 10px}.pkch span.in{background:#dff0ea;color:#2f7a66;font-weight:700}
 .pkno{font-size:13.5px;color:var(--mu);margin-top:6px;white-space:pre-wrap}
+.pklt{font-size:13.5px;line-height:1.5;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:#eef4fb;color:#2a2622}.pklt small{display:block;color:var(--mu);font-size:11.5px}
 .pkg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pkf{display:block;font-size:13.5px;font-weight:700;min-width:0}.pkf.full{grid-column:1/-1}
 .pkf input:not([type=checkbox]),.pkf select,.pkf textarea{display:block;width:100%;margin-top:4px;min-height:44px;border:0;border-radius:14px;padding:10px 12px;background:var(--card);font:inherit;font-size:16px;font-weight:400;color:var(--tx);box-sizing:border-box}
 .pkls{max-height:260px;overflow:auto;background:var(--card);border-radius:14px;padding:4px 8px}.pkls label{display:flex;align-items:center;gap:10px;padding:8px 2px;font-weight:400;border-top:1px solid var(--ln)}.pkls label:first-child{border-top:0}
@@ -438,7 +439,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v530・12/9';
+const APPV='v531・12/10';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3068,6 +3069,7 @@ function pkList(){const el=$('pkl');if(!el)return;const q=PKV.q.trim().toLowerCa
      <b class="pkn">${esc(p.name||'未命名')}${p.kind==='cus'?'<em>幫客人寄</em>':''}</b><div class="pkm">${p.auto?'<span style="display:inline-block;font-size:11px;line-height:1.5;background:#e6f0fb;color:#3d6fa8;border-radius:6px;padding:0 6px;margin-right:6px">Gmail</span>':''}${esc([p.shop,p.carrier].filter(Boolean).join(' · '))}</div>
      ${p.trk?`<div class="pkt"><code>${esc(p.trk)}</code><button type="button" data-pkcp="1">複製</button>${url?`<a href="${esc(url)}" target="_blank" rel="noopener" data-pkgo="1">查詢</a>`:''}</div>`:''}
      <div class="pks">${PK_ST.map((s,i)=>`<button type="button" class="${i<=st?'on':''}" data-pkst="${i}">${s}</button>`).join('')}</div>
+     ${p.last&&st<3?`<div class="pklt">最新：${esc(p.last)}<small>${esc(/^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)/.test(p.lastAt||'')?(+RegExp.$1)+'/'+(+RegExp.$2)+' '+RegExp.$3:p.lastAt||'')}${p.lsrc?' · 資料來源 '+esc(p.lsrc):''}</small></div>`:''}
      ${p.place||p.code||(du&&st<3)?`<div class="pki">${p.place?`<span>取貨：${esc(p.place)}</span>`:''}${p.code&&st<3?`<span>${st===2?'取貨代碼':'交貨便單號'}：${esc(p.code)}</span>`:''}${du&&st<3?`<span${d<=2?' class="due"':''}>取貨期限：${du}</span>`:''}</div>`:''}
      ${ln.length?`<div class="pkch">${ln.map(o=>`<span class="${o.status!=='pre'?'in':''}">${o.status!=='pre'?'已到貨 · ':''}${esc(title(o))}</span>`).join('')}</div>`:''}
      ${p.note?`<div class="pkno">${esc(p.note)}</div>`:''}
@@ -3144,11 +3146,12 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
   if(!ev.length)return 0;
   const A=PKS().map(p=>Object.assign({},p)),str=(v,n)=>String(v==null?'':v).slice(0,n),ymd=v=>/^\d{4}-\d{2}-\d{2}/.test(String(v||''))?String(v).slice(0,10):'';let nNew=0,nArr=0,nGot=0,nUp=0;const got=[];
   ev.forEach(e=>{seen.add(e.id);if(!opt.shot&&del.has(e.no))return;let p=pkFind(A,e);
+    if(e.src==='tracktw'&&!p)return;/* Track.TW 的貨態信只用託運單號更新已有的包裹，對不到就不管 */
     if(e.ev==='unclaimed'){if(p&&!/還沒取貨/.test(p.note||'')){p.note=((p.note||'')+' ⚠ 買家還沒取貨').trim();nUp++}return}
     const st=RK[e.ev];if(st===undefined)return;
     if(!p){if(st===3&&!e.link&&!e.force)return;/* 清單裡沒有這個包裹、信又是「已取件」：不用補建（除非對得到收藏櫃的預購） */
       p=opt.shot?{id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ono:e.ono||'',st:0,kind:e.side==='sell'?'cus':'mine',links:[],carrier:e.carrier||'其他',trk:e.trk||e.ono||e.code||'',name:'',shop:'',place:'',due:'',note:'',ts:Date.now()}:{id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ono:e.no,auto:1,st:0,kind:e.side==='sell'?'cus':'mine',links:[],carrier:e.src==='shopee'?'蝦皮店到店':'7-11',trk:e.no,name:'',shop:'',place:'',due:'',note:'',ts:Date.now()};A.unshift(p);nNew++}
-    if(!p.ono&&!opt.shot)p.ono=e.no;if(opt.shot&&e.ono&&!p.ono)p.ono=e.ono;
+    if(!p.ono&&!opt.shot&&e.src!=='tracktw')p.ono=e.no;if(opt.shot&&e.ono&&!p.ono)p.ono=e.ono;
     const nm=(Array.isArray(e.items)?e.items:[]).filter(i=>i&&i.n).map(i=>str(i.n,60)+(+i.q>1?' ×'+(+i.q):'')).join('、');
     if(!p.name)p.name=str(nm||e.shop||(opt.shot?(e.carrier||'')+'包裹 '+(e.code||e.trk||''):e.no),80);
     if(!p.shop)p.shop=e.side==='sell'?(e.rc?'買家 '+str(e.rc,20):''):(e.shop?str(e.shop,50)+(e.src==='myship'?'（賣貨便）':e.src==='shopee'?'（蝦皮）':''):'');
@@ -3158,6 +3161,7 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
     if(!e.link&&!opt.shot&&e.side!=='sell'&&!(p.links||[]).length&&!p.lk0){p.lk0=1;const g=pkGuess(nm||p.name,e.shop||p.shop,e.amt,p.id);if(g&&g.sc>=.8)e.link=g.o.id}
     if(e.link&&items.some(o=>o.id===e.link)&&!(p.links||[]).includes(e.link)){A.forEach(x=>{if(x!==p&&x.links)x.links=x.links.filter(id=>id!==e.link)});p.links=(p.links||[]).concat(e.link)}
     if(e.code)p.code=str(e.code,40);
+    if(e.last){const lt=str(e.last,80),la=str(e.lastAt,16);if(la>=(p.lastAt||'')&&(p.last!==lt||p.lastAt!==la)){p.last=lt;p.lastAt=la;p.lsrc=e.src==='tracktw'?'Track.TW':'';nUp++}}
     if(st>(+p.st||0)){p.st=st;p.ts=Date.now();if(st===2)nArr++;if(st===3){p.doneAt=ymd(e.d)||ymd(e.at)||today();nGot++;got.push(p)}else if(nNew===0||st>0)nUp++}});
   const LO=[];got.forEach(p=>(p.links||[]).forEach(id=>{const o=items.find(x=>x.id===id);if(o&&o.status==='pre')LO.push([o,p])}));
   const keep=new Set(L.map(e=>e&&e.id)),sid=LO.length?await putPrev():null;if(LO.length&&!sid)return snapFail()?0:0;
@@ -4018,7 +4022,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v530 42ed8e2';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v531 c8ac105';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
@@ -4104,7 +4108,8 @@ function open_(){let e=document.getElementById('tpan');if(e){e.remove();return}e
     if(a==='pkg'){const T=Date.now(),E=(k,h,o)=>Object.assign({id:'tm'+T+k,at:new Date(T-h*36e5).toISOString()},o),d=n=>{const x=new Date();x.setDate(x.getDate()+n);return iso(x)};e.remove();
       const n=await pkApply([E(1,30,{src:'myship',no:'CMTEST0000002',ev:'arrive',side:'buy',code:'JTEST12345678',due:d(6),place:'假門市'}),
        E(2,20,{src:'myship',no:'CMTEST'+String(T).slice(-7),ev:'new',side:'buy',shop:'假賣場・生活用品',amt:520,pay:'取貨付款',place:'假門市',items:[{n:'假・洗衣精補充包',p:260,q:2}]}),
-       E(3,10,{src:'myship',no:'CMTESTS'+String(T).slice(-6),ev:'new',side:'sell',shop:'假・我的賣場',amt:308,pay:'取貨付款',place:'假・益民門市',rc:'林*易',items:[{n:'假・食玩外星人',p:135,q:1},{n:'假・食玩寶寶',p:135,q:1}]})]);
+       E(3,10,{src:'myship',no:'CMTESTS'+String(T).slice(-6),ev:'new',side:'sell',shop:'假・我的賣場',amt:308,pay:'取貨付款',place:'假・益民門市',rc:'林*易',items:[{n:'假・食玩外星人',p:135,q:1},{n:'假・食玩寶寶',p:135,q:1}]}),
+       E(4,2,{src:'tracktw',no:'FTEST000003',carrier:'全家店到店',ev:'ship',last:'包裹已於物流中心理貨完成，即將前往取件門市',lastAt:iso(new Date())+' 08:17'}),E(5,1,{src:'tracktw',no:'NOSUCH000',carrier:'黑貓宅急便',ev:'ship',last:'配送中',lastAt:iso(new Date())+' 09:00'})]);
       tadd('模擬 Gmail 包裹通知：套用 '+n+' 項');if(!document.getElementById('pk').classList.contains('show'))pkOpen();return}
     if(a==='pks'){const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return iso(x)};e.remove();if(!document.getElementById('pk').classList.contains('show'))pkOpen();
       psOpen([{name:'假・12月下單區 吊飾',shop:'假賣家3',carrier:'7-11',orderNo:'CMTESTDONE01',pickupCode:'JTEST40184924',trackNo:'',place:'假門市',due:'',status:'picked',mine:true,amount:295,note:''},{name:'',shop:'',carrier:'7-11',orderNo:'CMTEST0000002',pickupCode:'JTEST20808175',trackNo:'',place:'假門市',due:d(2),status:'arrive',mine:true,amount:0,note:'取貨付款'},
