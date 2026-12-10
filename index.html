@@ -98,7 +98,7 @@ input,select,textarea,button{font:inherit;color:var(--tx)}
 .gsw{display:inline-block;width:calc(33% - 6px);margin:0 3px 10px;text-align:center;font-size:13px;color:var(--mu);cursor:pointer;vertical-align:top}.gsw .cab{height:62px;display:flex;align-items:center;padding:5px;border-radius:14px;margin-bottom:5px;overflow:hidden;pointer-events:none}.gsw .cab.g2,.gsw .cab.g4,.gsw .cab.g5{background:#ece8de;padding:5px}.gsw .shf{margin:0;padding:0;width:100%}.gsw .shr{grid-template-columns:repeat(3,1fr);gap:4px}.gsw .sc{min-width:0}.gsw .sc .si{padding:0}.gsw .cab.g2 .sc .si{padding:8%;margin:0}.gsw .cab.g4 .sc:not(.em){padding:4px 2px 2px}.gsw .cab.g4 .sc:not(.em)::after{top:-3px;width:14px;height:6px;margin-left:-7px}.gsw .cab.g5 .sc:not(.em){padding:4px 2px 2px;border-radius:10px}.gsw .cab.g3 .sc{padding:3px 2px 1px}.gsw .cab.g1 .shf::after{bottom:-3px}.gsw .dot{display:block;width:62%;height:62%;border-radius:45%;margin:auto}.gsw .cab.g1 .dot,.gsw .cab.g3 .dot,.gsw .cab.g4 .dot,.gsw .cab.g5 .dot{width:70%;height:90%}.gsw.on{color:var(--tx);font-weight:700}.gsw.on .cab{outline:2px solid #26221d;outline-offset:1px}
 .shf{padding:14px 0 0;position:relative;margin-bottom:14px}
 .shf::after{content:"";position:absolute;left:-10px;right:-10px;bottom:-10px;height:11px;background:linear-gradient(#ffffffed 0%,#f3f1ec99 45%,#d9d4c859 100%);border-top:1.5px solid #fff;border-bottom:1px solid #8a806e40;box-shadow:0 9px 12px -3px #3a2e1a2e,inset 0 1px 0 #fff}
-.shr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.shr{display:grid;grid-template-columns:repeat(var(--sc,4),1fr);gap:4px}
 .sc{text-align:center;position:relative;cursor:pointer;min-width:0}
 .sc .si{aspect-ratio:1;display:flex;align-items:flex-end;justify-content:center;padding:0 2px;position:relative;min-height:0}.sc .si>img{position:absolute;left:2px;top:0;width:calc(100% - 4px);height:100%}
 .sc img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 2px 2px #0002)}
@@ -411,23 +411,34 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 #fpn{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s3,0px));z-index:27}
 body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#fpn){z-index:auto}
 
-/* ===== 平板（寬 700px 以上）：所有畫面的內容都收在中間同一個寬度，手機完全不受影響 ===== */
+/* ===== 跟著螢幕大小排版：手機（<700）完全不變；平板、電腦內容變寬、一排放更多 =====
+   --mw 首頁那幾頁的寬度；全螢幕頁面（明細、編輯、我的包裹…）一律置中、最寬 720，字才不會拉太長 */
+/* 想買（貼紙卡）：跟庫存標籤 .stk 撞名，被套到 display:table＋靠右，圖片少或螢幕寬時會縮成一小塊擠在右邊 → 改回撐滿 */
+.cab.g4.stk{display:block;margin-left:0;margin-right:0}
 @media(min-width:700px){
-  :root{--tg:max(0px,calc(50vw - 360px))}
-  /* 全螢幕頁面（明細、編輯、我的包裹、設定…）：內容置中、最寬 720 */
+  :root{--mw:720px;--tm:max(0px,calc(50vw - var(--mw)/2));--tg:max(0px,calc(50vw - 360px))}
+  .w{max-width:var(--mw)}
   .mo{padding-left:var(--tg);padding-right:var(--tg)}
-  .nav,.dbr,.mgb{left:var(--tg);right:var(--tg)}
-  .nav{padding-left:20px;padding-right:20px}
-  .dbr,.mgb{border-radius:22px 22px 0 0}
-  #selbar{left:calc(var(--tg) + 12px);right:calc(var(--tg) + 12px)}
+  .nav{left:var(--tm);right:var(--tm);padding-left:20px;padding-right:20px}
+  .dbr,.mgb{left:var(--tg);right:var(--tg);border-radius:22px 22px 0 0}
+  #selbar{left:calc(var(--tm) + 12px);right:calc(var(--tm) + 12px)}
   /* 從下面滑上來的選單：不要拉到整個螢幕寬 */
   .sheet>*,#arp>*,.dsx>*,#bkps>*{max-width:600px;margin-left:auto;margin-right:auto}
-  /* 想買（貼紙卡）：原本會縮成一小塊擠在右邊 → 撐滿、一排 4 個 */
-  .cab.g4.stk{display:block;margin-left:0;margin-right:0}
   .stk .shr{grid-template-columns:repeat(4,1fr);gap:20px 14px}
-  /* 明細頁：資訊卡片跟圖片一樣寬，圖片大一點 */
+  .grid{grid-template-columns:repeat(4,1fr)}
+  /* 明細頁：資訊卡片加寬，圖片大一點 */
   .dvb>.dst,.dvb>.dcd{width:min(100%,600px)}
   .dvi{height:250px}
+}
+@media(min-width:1000px){
+  :root{--mw:960px}
+  .stk .shr{grid-template-columns:repeat(5,1fr)}
+  .grid{grid-template-columns:repeat(5,1fr)}
+}
+@media(min-width:1300px){
+  :root{--mw:1200px}
+  .stk .shr{grid-template-columns:repeat(7,1fr)}
+  .grid{grid-template-columns:repeat(7,1fr)}
 }
 </style></head><body>
 <div class="w">
@@ -852,6 +863,9 @@ function scoped(fc){
     let adj=0;const fn=friendNet(o);if(fn&&fn.mineSub&&o.items.filter(i=>ip(o,i)==='1').every(i=>!f.includes(i))){const fsub=f.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);adj=fn.net*Math.min(1,fsub/fn.mineSub)}
     out.push(Object.assign({},o,{items:f,ship:(+o.ship||0)*r-adj,supAmt:(+o.supAmt||0)*r,deposit:(+o.deposit||0)*r,twPaid:o.twPaid?+o.twPaid*r:o.twPaid,feeAmt:o.feeAmt?+o.feeAmt*r:o.feeAmt}))});
   return out}
+/* 櫃子一排放幾個：手機 4、平板 5、橫放的平板／小電腦 6、大螢幕 8；螢幕轉向或視窗大小改變時重畫 */
+const shelfN=()=>{const w=window.innerWidth||0;return w>=1300?8:w>=1000?6:w>=700?5:4};let SHN=0;
+window.addEventListener('resize',()=>{if(SHN&&SHN!==shelfN()){try{render()}catch(e){}}});
 function render(){
   document.body.classList.toggle('fm',fMode);AVC=null;mig79();const st=scoped($('fc').value);renderBk();renderAr(st);renderPk();
   const act=st.filter(o=>o.status!=='wish');
@@ -926,13 +940,13 @@ function render(){
    $('dt').textContent='收藏 '+all+' 件'+(shown!==all?' · 目前顯示 '+shown+' 件'+(HT()?'（漢頓）':''):'')}
   const im=c=>c.img?`<img loading="lazy" decoding="async" ${IS(c.img,'t')} alt="">`:'<span style="font:12px var(--mono);color:var(--mu)">無圖片</span>';
   document.body.classList.toggle('fm',fMode);if(fMode){$('dt').textContent='朋友代買';$('main').innerHTML=flBody();return}
-  const vw=view;
+  const vw=view;SHN=0;
   if(vw==='cal'){calRender();return}
   if(!cells.length){$('main').innerHTML='<div class="empty">找不到符合的商品<br><small>可點上方的篩選標籤 ✕ 取消條件</small></div>';return}
   if(vw==='shelf'){
-    const rows=[];for(let i=0;i<cells.length;i+=4)rows.push(cells.slice(i,i+4));
-    const last=rows[rows.length-1];const fill=4-last.length;
-    $('main').innerHTML=`<div class="cab g1">${rows.map((r,ri)=>`<div class="shf"><div class="shr">${r.map(c=>`<div class="sc${c.hid?' hid':''}" data-id="${c.o.id}" data-ix="${c.ix}"${c.grp?` data-grp="${GRP.indexOf(c)}"`:''}>${c.grp?'':HB(c)}<div class="bds">${cb(c)}</div><div class="si">${c.img?`<img loading="lazy" decoding="async" ${IS(c.img,'t')} alt="">`:'<span style="font-size:11px;color:var(--mu)">無圖</span>'}</div><div class="nm">${esc(c.name)}</div><div class="pr">${cp(c)}</div></div>`).join('')}${ri===rows.length-1?Array.from({length:fill},(_,k)=>`<div class="sc em" ${k===0?'data-add="1"':''}>${k===0?'＋':''}</div>`).join(''):''}</div></div>`).join('')}${last.length===4?'<div class="shf"><div class="shr"><div class="sc em" data-add="1">＋</div></div></div>':''}</div>`;
+    const PR=shelfN();SHN=PR;const rows=[];for(let i=0;i<cells.length;i+=PR)rows.push(cells.slice(i,i+PR));
+    const last=rows[rows.length-1];const fill=PR-last.length;
+    $('main').innerHTML=`<div class="cab g1" style="--sc:${PR}">${rows.map((r,ri)=>`<div class="shf"><div class="shr">${r.map(c=>`<div class="sc${c.hid?' hid':''}" data-id="${c.o.id}" data-ix="${c.ix}"${c.grp?` data-grp="${GRP.indexOf(c)}"`:''}>${c.grp?'':HB(c)}<div class="bds">${cb(c)}</div><div class="si">${c.img?`<img loading="lazy" decoding="async" ${IS(c.img,'t')} alt="">`:'<span style="font-size:11px;color:var(--mu)">無圖</span>'}</div><div class="nm">${esc(c.name)}</div><div class="pr">${cp(c)}</div></div>`).join('')}${ri===rows.length-1?Array.from({length:fill},(_,k)=>`<div class="sc em" ${k===0?'data-add="1"':''}>${k===0?'＋':''}</div>`).join(''):''}</div></div>`).join('')}${last.length===PR?'<div class="shf"><div class="shr"><div class="sc em" data-add="1">＋</div></div></div>':''}</div>`;
     return}
   $('main').innerHTML=vw==='grid'
    ?`<div class="cab g4 stk"><div class="shf"><div class="shr">${cells.map(c=>`<div class="sc${c.hid?' hid':''}" data-id="${c.o.id}" data-ix="${c.ix}"${c.grp?` data-grp="${GRP.indexOf(c)}"`:''}>${c.grp?'':HB(c)}<div class="bds">${cb(c)}</div><div class="si">${c.img?`<img loading="lazy" decoding="async" ${IS(c.img,'t')} alt="">`:'<span style="font-size:11px;color:var(--mu)">無圖</span>'}</div><div class="nm">${esc(c.name)}</div><div class="pr">${cp(c)}</div></div>`).join('')}</div></div></div>`
