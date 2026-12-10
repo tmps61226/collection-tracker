@@ -410,6 +410,25 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 .bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s2,0px));z-index:28;background:var(--bg);padding:0 0 6px;margin-bottom:6px}
 #fpn{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s3,0px));z-index:27}
 body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#fpn){z-index:auto}
+
+/* ===== 平板（寬 700px 以上）：所有畫面的內容都收在中間同一個寬度，手機完全不受影響 ===== */
+@media(min-width:700px){
+  :root{--tg:max(0px,calc(50vw - 360px))}
+  /* 全螢幕頁面（明細、編輯、我的包裹、設定…）：內容置中、最寬 720 */
+  .mo{padding-left:var(--tg);padding-right:var(--tg)}
+  .nav,.dbr,.mgb{left:var(--tg);right:var(--tg)}
+  .nav{padding-left:20px;padding-right:20px}
+  .dbr,.mgb{border-radius:22px 22px 0 0}
+  #selbar{left:calc(var(--tg) + 12px);right:calc(var(--tg) + 12px)}
+  /* 從下面滑上來的選單：不要拉到整個螢幕寬 */
+  .sheet>*,#arp>*,.dsx>*,#bkps>*{max-width:600px;margin-left:auto;margin-right:auto}
+  /* 想買（貼紙卡）：原本會縮成一小塊擠在右邊 → 撐滿、一排 4 個 */
+  .cab.g4.stk{display:block;margin-left:0;margin-right:0}
+  .stk .shr{grid-template-columns:repeat(4,1fr);gap:20px 14px}
+  /* 明細頁：資訊卡片跟圖片一樣寬，圖片大一點 */
+  .dvb>.dst,.dvb>.dcd{width:min(100%,600px)}
+  .dvi{height:250px}
+}
 </style></head><body>
 <div class="w">
   <div class="top"><button class="circ" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button><div><div class="ttl" id="ttl">收藏櫃</div><div class="dtr"><div class="dt" id="dt"></div><button type="button" class="hcol" id="hcol" aria-label="收起或展開上方資訊">▴</button></div></div><button class="circ" id="eye" aria-label="隱藏金額"></button></div>
@@ -439,7 +458,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v533・12/10';
+const APPV='v534・12/10';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -4028,7 +4047,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v533 2641e02';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v534 08a97fb';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
