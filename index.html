@@ -478,7 +478,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v551・12/11';
+const APPV='v552・12/11';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -626,6 +626,12 @@ const idsHash=ids=>h64(ids.join('\n'));
 const FP=new Map();let sharded=false,putChain=Promise.resolve();
 function uniqIds(){const seen=new Set();items.forEach(o=>{if(!o.id||seen.has(o.id))o.id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);seen.add(o.id)})}
 class ConflictErr extends Error{}
+/* 「自己上一次的寫入其實已經寫進手機，只是當時沒收到完成通知」：iPhone 存檔的瞬間切到別的 App，系統把連線切斷，
+   畫面這邊收到的是「中斷」，但資料其實已經寫進去了。之後再存檔，手機裡的版本號會比記憶中的新，以前會被誤判成「另一個視窗改過資料」。
+   判斷方式：手機裡的版本記錄，和這個畫面上一次要寫的那份一模一樣（版本號、時間、筆數、內容雜湊、設定雜湊全部相同）→ 那就是自己寫的，認回來繼續。
+   不一樣才是真的被別的視窗改過，照舊擋下。 */
+let TRYW=null;
+const revMine=m=>{if(!TRYW||!m||typeof m!=='object'||JSON.stringify(m)!==TRYW.metaJ)return false;FP.clear();TRYW.fp.forEach((v,k)=>FP.set(k,v));BASEREV=m.rev;LOADMETA=TRYW.metaJ;COMMITREV=Math.max(COMMITREV,TRYW.mrev);sharded=true;try{console.warn('存檔：上一次的寫入其實已完成，已認回 rev '+m.rev)}catch(e){}return true};
 /* 版本記錄：筆數、ID 清單雜湊、全部訂單內容雜湊（ch）、設定雜湊（sh）。舊版 v442 改了內容（就算筆數沒變）下次打開也查得出來 */
 const chOf=fps=>h64(fps.join('\n')),shOf=s=>h64(JSON.stringify(s===undefined?null:s));
 const metaOf=(rev,ids,ch,sh)=>({rev,t:Date.now(),n:ids.length,ih:idsHash(ids),ch,sh});
@@ -638,11 +644,11 @@ async function putShards(){
     t.oncomplete=()=>{for(const id of [...FP.keys()])if(!nextFP.has(id))FP.delete(id);nextFP.forEach((v,k)=>FP.set(k,v));BASEREV=newRev;LOADMETA=JSON.stringify(meta);COMMITREV=Math.max(COMMITREV,mrev);sharded=true;hcSweep();res(newRev)};
     t.onabort=()=>rej(why||t.error||new Error('寫入中斷'));
     const ac=actChk(st,e=>{why=e;try{t.abort()}catch(x){}});const mq=st.get(K.meta);mq.onsuccess=()=>{try{if(!ac())return;
-      const m=mq.result||{rev:0};if((m.rev||0)!==BASEREV){why=new ConflictErr('另一個視窗或分頁已經改過資料');t.abort();return}
+      const m=mq.result||{rev:0};if((m.rev||0)!==BASEREV&&!revMine(mq.result)){why=new ConflictErr('另一個視窗或分頁已經改過資料');t.abort();return}
       mrev=MUTREV;const cur=new Map();for(const o of items)cur.set(o.id,fpOf(o));
       for(const o of items)if(FP.get(o.id)!==cur.get(o.id))st.put(o,K.o+o.id);
       for(const id of FP.keys())if(!cur.has(id))st.delete(K.o+id);
-      const ids=items.map(o=>o.id);st.put(ids,K.ids);st.put(S,K.set);newRev=(m.rev||0)+1;meta=metaOf(newRev,ids,chOf(ids.map(id=>cur.get(id))),shOf(S));if(IMGON)meta.img=1;st.put(meta,K.meta);if(!sharded&&K===K0)st.delete('items');nextFP=cur;
+      const ids=items.map(o=>o.id);st.put(ids,K.ids);st.put(S,K.set);newRev=(m.rev||0)+1;meta=metaOf(newRev,ids,chOf(ids.map(id=>cur.get(id))),shOf(S));if(IMGON)meta.img=1;st.put(meta,K.meta);if(!sharded&&K===K0)st.delete('items');nextFP=cur;TRYW={metaJ:JSON.stringify(meta),fp:cur,mrev};
     }catch(e){why=e;try{t.abort()}catch(x){}}}})}
 /* 整份取代（還原、雲端下載、救援）：同一個交易。
    o.rescue：先把手機裡原本的資料（含損壞的、舊格式、所有分片）整份複製到「R:代號:」保存區，再寫新資料。
@@ -656,7 +662,7 @@ async function commitAll(L,S2,o){o=o||{};if(STOREBAD)throw new Error('儲存方�
     const fail=e=>{why=e;try{t.abort()}catch(x){}};const ac=actChk(st,fail);
     const mq=st.get(K.meta);mq.onerror=()=>{};mq.onsuccess=()=>{try{if(!ac())return;const m=mq.result;
       if(o.rescue){if(JSON.stringify(m===undefined?null:m)!==LOADMETA){fail(new ConflictErr('另一個視窗或分頁在這段時間改過資料，為了不蓋掉它，已停止救援。請關掉其他視窗後重新整理再試。'));return}}
-      else if(((m&&m.rev)||0)!==BASEREV){fail(new ConflictErr('另一個視窗或分頁已經改過資料'));return}
+      else if(((m&&m.rev)||0)!==BASEREV&&!revMine(m)){fail(new ConflictErr('另一個視窗或分頁已經改過資料'));return}
       const reg=[];
       const write=()=>{try{cur=new Map();const ids=new Set();for(const x of L){if(!isRec(x)||typeof x.id!=='string'||!x.id||ids.has(x.id))throw new Error('訂單編號重複或缺少');ids.add(x.id);cur.set(x.id,fpOf(x));st.put(x,K.o+x.id)}
           if(kgen){o.keep.entries.forEach(([k,v])=>st.put(v,'R:'+kgen+':'+k));reg.push({gen:kgen,at:Date.now(),why:o.keep.why||'另外保存',n:o.keep.entries.length,kind:'keep',sz:o.keep.entries.reduce((a,e)=>a+approxSize(e[1]),0)})}
@@ -2145,7 +2151,7 @@ const snapSlot=k=>k==='sync'?'sync':'op';
 async function putPrev(kind){if(!writable())return false;kind=kind||'op';const slot=snapSlot(kind);
   try{const d=await db(),sid='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),fresh=[];
     await new Promise((res,rej)=>{let t;try{t=d.transaction('kv','readwrite')}catch(e){rej(e);return}const st=t.objectStore('kv');let why=null;t.oncomplete=()=>res();t.onabort=()=>rej(why||t.error||new Error('快照寫入中斷'));const fail=e=>{why=e;try{t.abort()}catch(x){}};
-      const mq=st.get(K.meta);mq.onsuccess=()=>{const m=mq.result;if(((m&&m.rev)||0)!==BASEREV)fail(new ConflictErr('另一個視窗或分頁已經改過資料，快照取消'))};
+      const mq=st.get(K.meta);mq.onsuccess=()=>{const m=mq.result;if(((m&&m.rev)||0)!==BASEREV&&!revMine(m))fail(new ConflictErr('另一個視窗或分頁已經改過資料，快照取消'))};
       const q=st.get('snaps');q.onsuccess=()=>{if(why)return;const kq=st.getAllKeys(IDBKeyRange.bound('P:','P:\uffff'));kq.onsuccess=()=>{if(why)return;try{
         const SN=isRec(q.result)?q.result:{},have=new Set(kq.result),ids=[],keys=[];
         for(const o of items){const k='P:'+h64(fpOf(o));ids.push(o.id);keys.push(k);if(!have.has(k)){st.put(o,k);have.add(k);fresh.push(k)}}
