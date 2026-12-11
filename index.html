@@ -472,7 +472,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v542・12/11';
+const APPV='v543・12/11';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1113,6 +1113,22 @@ function backDetail(){if(dvState&&items.find(x=>x.id===dvState.id)){const id=dvS
 DV.addEventListener('touchend',e=>{if(dvNav<0||!window.NAV)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Date.now()-st>700||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;const j=dvNav+(dx<0?1:-1);if(j<0||j>=NAV.length)return;openNav(j);DV.scrollTop=0;try{DV.animate([{transform:`translateX(${dx<0?40:-40}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'})}catch(_){}},{passive:true})}
 DV.addEventListener('change',e=>{const t=e.target;if(t.id!=='dcat'||!dvState)return;const o=items.find(x=>x.id===dvState.id);if(!o)return;const v=t.value,ix=dvState.ix,single=ix>=0&&o.items.length>0;
   const id0=dvState.id;mutOrders([o],()=>{if(ix>=0&&o.items[ix]){const it=o.items[ix];if(v===(o.cat||'')||!v)delete it.cat;else it.cat=v}else{o.cat=v;o.items.forEach(i=>{delete i.cat})}}).then(ok=>{render();reopenKeep(id0,ix);if(ok)toast('分類已改成「'+(v||'未分類')+'」')})});
+/* 商品頁的照片選單：換一張、去背（或還原原圖）、裁切、移除。去背／裁切先在「照片的副本」上做，做完才存回去；處理到一半照片被別的地方改過就不套用 */
+function dvImgMenu(){if(!dvState)return;const o=items.find(x=>x.id===dvState.id);if(!o)return;const it=o.items[dvState.ix>=0?dvState.ix:0];if(!it)return;MB={dvi:1};
+  const b=(a,ic,t,st)=>`<button data-dpa="${a}" style="display:flex;gap:12px;align-items:center${st||''}"><span style="width:28px;flex:none;text-align:center;font-size:18px">${ic}</span><b style="font-size:15.5px">${t}</b></button>`;
+  $('mbbx').innerHTML='<div style="font-weight:700;font-size:16px;margin:0 4px 10px">照片</div>'+b('new','📷',it.img?'換一張（相簿／拍照）':'加照片（相簿／拍照）')+(it.img?(it.img.o?b('un','↩','還原原圖（取消去背）'):b('bg','✂️','去背'))+b('cr','✂','裁切')+b('rm','🗑','移除照片',';color:#b3402e'):'')+'<button data-mbx="1" style="text-align:center"><b>取消</b></button>';
+  $('mbsh').classList.add('show');$('mbbx').scrollTop=0}
+function dvImgAct(a){if(!dvState)return;const id=dvState.id,ix=dvState.ix,o=items.find(x=>x.id===id);if(!o)return;const it=o.items[ix>=0?ix:0];if(!it)return;
+  const back=()=>{render();if(dvState&&dvState.id===id&&dvState.ix===ix&&DV.classList.contains('show'))reopenKeep(id,ix)};
+  if(a==='new'){const f=$('dphf');if(f){f.value='';f.click()}return}
+  if(!it.img)return;
+  if(a==='rm'){if(!confirm('要移除這張照片嗎？'))return;mutOrders([o],()=>{delete it.img}).then(ok=>{back();if(ok)toast('照片已移除')});return}
+  if(a==='un'){if(!it.img.o)return;mutOrders([o],()=>{it.img.s=it.img.o;delete it.img.o}).then(ok=>{back();if(ok)toast('已還原原圖')});return}
+  const s0=it.img.s,m={s:it.img.s};if(it.img.o)m.o=it.img.o;
+  const apply=()=>{if(m.s===s0)return;const o2=items.find(x=>x.id===id),i2=o2&&o2.items[ix>=0?ix:0];if(!i2||!i2.img||i2.img.s!==s0){toast('照片在處理的時候被改過了，這次的結果沒有套用',5000);return}
+    mutOrders([o2],()=>{const n={s:m.s};if(m.o)n.o=m.o;i2.img=n}).then(()=>back())};
+  if(a==='bg'){doBg(m,apply);return}
+  if(a==='cr'){openCrop(m,apply);return}}
 /* 商品頁直接改角色／標籤／歸屬、換照片（只在看單一品項時出現） */
 DV.addEventListener('change',e=>{const t=e.target;if(!dvState||!['dqch','dqkd','dqow','dphf'].includes(t.id))return;const o=items.find(x=>x.id===dvState.id);if(!o)return;const ix=dvState.ix,it=o.items[ix>=0?ix:0],id0=dvState.id;if(!it)return;
   const done=(fn,msg)=>mutOrders([o],fn).then(ok=>{render();reopenKeep(id0,ix);if(ok&&msg)toast(msg)});
@@ -1130,7 +1146,7 @@ DV.addEventListener('click',e=>{
   /* 發售那行的「📷 圖查」：跟下面的「📷 拍照搜」同一個動作（把商品照片交給 Google 以圖搜尋） */
   if(e.target.closest('[data-drelp]')){const d=$('dfs');if(d)d.click();return}
   /* 商品頁直接換照片、改單價、填原價（都只在看單一品項時） */
-  if(e.target.closest('#dph')){const f=$('dphf');if(f){f.value='';f.click()}return}
+  if(e.target.closest('#dph')){dvImgMenu();return}
   if((e.target.closest('[data-dpr]')||e.target.closest('[data-dop]'))&&dvState){const isP=!!e.target.closest('[data-dpr]'),o=items.find(x=>x.id===dvState.id);if(!o)return;const ix=dvState.ix,it=o.items[ix>=0?ix:0];if(!it)return;let job,msg;
     if(isP){const a=prompt('單價（'+(CURN[o.cur||'TWD']||o.cur)+'）\n一件多少錢？只填數字',it.price===''||it.price==null?'':it.price);if(a===null)return;const v=parseFloat(String(a).replace(/[,\s]/g,''));if(!(v>=0)){toast('請輸入數字');return}
       job=()=>{it.price=v;delete it.cu;delete it.np;if(v>0)delete it.gf;if(o.even){o.even='';delete o.tw0;delete o._s0;o.items.forEach(x=>delete x.p0)}};msg='單價改成 '+money(o,v)}
@@ -1733,7 +1749,7 @@ async function doShot(files,re,O,quiet){
   return{ok:good.length>0}
   }catch(e){M('辨識失敗：'+nice(e));return{ok:false,err:nice(e),quota:isQuota(e&&e.message)}}
 }
-async function doBg(m){
+async function doBg(m,cb){const drawEd=cb||window.drawEd;/* cb：從商品頁叫的，做完（或失敗）時通知，不要去重畫編輯頁 */
   if(bgBusy){toast('還在處理上一張，請稍等');drawEd();return}
   bgBusy=true;toast('✂️ 去背中…第一次要下載模型，約 10～30 秒，請不要離開',0);
   try{
@@ -1829,7 +1845,7 @@ function flatCut0(srcUrl){return new Promise(res=>{const im=new Image();im.onerr
     if(nb>=0)a[i*4+3]=Math.max(0,Math.min(255,Math.round((df(i,nb)-12)*8)))}
   g.putImageData(D,0,0);res(c.toDataURL('image/webp',.9))}catch(e){res(null)}};im.src=srcUrl})}
 /* manual crop */
-async function openCrop(m){
+async function openCrop(m,cb){
   if(!m)return;const src0=m.o||m.s,src=isRef(src0)?await imgURL(src0,'f'):src0;let el=$('cr');if(!el){el=document.createElement('div');el.id='cr';document.body.appendChild(el)}
   el.innerHTML='<div class="crb"><button class="btn" id="crx">取消</button><span>拖動方框，框住商品</span><button class="btn pri" id="cro">完成</button></div><div class="crw"><div class="crs" id="crs"><img id="cri" alt=""><div id="crr"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div><div class="crf"><button class="btn on" data-ra="0">自由</button><button class="btn" data-ra="1">正方形</button></div>';
   el.style.display='flex';const im=$('cri'),rc=$('crr');let W=0,H=0,R={x:0,y:0,w:0,h:0},sq=false,dr=null;
@@ -1840,7 +1856,7 @@ async function openCrop(m){
     if(b.id==='crx')close();
     if(b.dataset.ra!==undefined){sq=b.dataset.ra==='1';el.querySelectorAll('[data-ra]').forEach(x=>x.classList.toggle('on',x===b));if(sq){const s2=Math.min(R.w,R.h);R.w=R.h=s2;R.x=Math.min(R.x,W-s2);R.y=Math.min(R.y,H-s2);draw()}}
     if(b.id==='cro'){const k=im.naturalWidth/W,sx=R.x*k,sy=R.y*k,sw=R.w*k,sh=R.h*k,z=Math.min(1,640/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*z));c.height=Math.max(1,Math.round(sh*z));c.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);
-      m.s=c.toDataURL('image/webp',.85);delete m.o;close();drawEd();toast('✓ 已裁切，可以再按「去背」')}};
+      m.s=c.toDataURL('image/webp',.85);delete m.o;close();(cb||drawEd)();toast(cb?'✓ 已裁切':'✓ 已裁切，可以再按「去背」')}};
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   $('crs').onpointerdown=e=>{const h=e.target.dataset&&e.target.dataset.h,r0=$('crs').getBoundingClientRect(),px=e.clientX-r0.left,py=e.clientY-r0.top;
     if(h){const ax=h.includes('w')?R.x+R.w:R.x,ay=h.includes('n')?R.y+R.h:R.y;dr={t:'rs',ax,ay}}
@@ -2980,6 +2996,7 @@ function mbOpen(recs,kw){
   $('mbsh').classList.add('show');$('mbbx').scrollTop=0}
 $('mbsh').addEventListener('click',e=>{const sh=$('mbsh');if(e.target===sh||e.target.closest('[data-mbx]')){sh.classList.remove('show');return}
   {const q=e.target.closest('[data-fq]');if(q){if(!MB)return;const v=prompt('搜尋庫存：輸入商品名字的一部分（例如：皇冠）\n留空白＝回到自動推薦',MB.kw||'');if(v===null)return;if(MB.ps!==undefined&&PS)psPick(MB.ps,v.trim());else if(MB.sv&&SV)svPick(MB.sv[0],MB.sv[1],v.trim());else if(MB.recs)mbOpen(MB.recs,v.trim());return}
+   const da=e.target.closest('[data-dpa]');if(da){sh.classList.remove('show');MB=null;dvImgAct(da.dataset.dpa);return}
    const pc=e.target.closest('[data-psc]');if(pc){if(MB&&MB.ps!==undefined&&PS){const r=PS.L[MB.ps],o=MB.L[+pc.dataset.psc];if(r&&o){r.g=o.id;r.gon=true;r.on=true}sh.classList.remove('show');MB=null;psDraw()}return}
    const v=e.target.closest('[data-svc]');if(v){if(MB&&MB.sv&&SV){const l=SV.orders[MB.sv[0]].its[MB.sv[1]],c=MB.L[+v.dataset.svc];if(!c)return;if(c.r<=0){toast('這個商品的庫存已經是 0，不能再扣');return}let k=l.c.findIndex(x=>x.it===c.it);if(k<0){l.c.push(c);k=l.c.length-1}l.pick=k;l.mode='pick';sh.classList.remove('show');MB=null;svDraw()}return}}
   const b=e.target.closest('[data-mb]');if(!b||!MB)return;const c=MB.C[+b.dataset.mb],{recs,U,T}=MB,it=c.it,q=+it.qty||1,s0=sq(it),sp0=+it.sp||0,mny=n=>'NT$'+Math.round(n).toLocaleString();if(!c)return;
