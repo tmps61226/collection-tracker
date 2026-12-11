@@ -276,6 +276,8 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .seg button.on{background:var(--tx);color:var(--bg);font-weight:600}
 .lead summary{color:var(--mu);font-size:15px;padding:8px 2px;cursor:pointer}
 .hint{color:var(--mu);text-align:right;font:14px var(--num);padding:2px 0 8px}
+.dtb{flex:none;border:0;background:var(--chip);border-radius:12px;padding:5px 11px;font:inherit;font-size:12.5px;color:var(--tx);margin-left:2px;white-space:nowrap}
+
 .pfc{background:var(--card);border-radius:20px;padding:12px 14px;margin:0 0 12px;box-shadow:0 2px 10px #3a2e1a0d}.pft{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.pft b{font-size:15px}.pft span{font-size:11.5px;color:var(--mu);text-align:right}
 .pfg{display:flex;align-items:flex-end;gap:6px;margin-top:8px}.pfg>div{flex:1 1 0;min-width:0}.pfg span{display:block;font-size:11px;color:var(--mu)}.pfg b{display:block;font:600 17px var(--num);margin-top:2px;white-space:nowrap}.pfg i{font-style:normal;color:var(--mu);font-size:15px;padding-bottom:2px;flex:none}.pfg .up b,.pfl .up{color:var(--gr)}.pfg .dn b,.pfl .dn{color:var(--rd)}.pfg .up b,.pfg .dn b{font-size:19px}
 .pfn{font-size:12px;color:var(--mu);line-height:1.5;margin-top:8px}.pfy{border:0;background:var(--chip);border-radius:14px;padding:6px 12px;font:inherit;font-size:12.5px;margin-top:10px;color:var(--tx)}.pfl{margin-top:8px}.pfl>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:7px 0;border-top:1px solid var(--ln);font-size:13px}.pfl>div span:first-child{flex:none}.pfl>div span:nth-child(2){flex:1;text-align:right;color:var(--mu);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pfl b{font:600 14px var(--num);flex:none}
@@ -949,7 +951,7 @@ const discLine=(o,i)=>{const d=discOf(o);if(!(d>0)||i.mg||isGF(i))return 0;const
 const rawUnit=(o,i)=>giftO(o)||isGF(i)?0:Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipPos(o))/(paidU(o)||1)-tw(o,discLine(o,i))/(+i.qty||1));
 const soldCost=o=>o.items.reduce((a,i)=>a+(i.mg?0:sq(i)*unitCost(o,i)),0);
 const profitTW=o=>soldRev(o)-soldCost(o);
-function derive(o){if(o.status!=='have'&&o.status!=='sold')return;o.status=soldUnits(o)>=units(o)?'sold':'have';if(soldUnits(o)>0&&!o.soldDate)o.soldDate=today()}
+function derive(o){if(o.status!=='have'&&o.status!=='sold')return;o.status=soldUnits(o)>=units(o)?'sold':'have';if(soldUnits(o)>0&&!o.soldDate&&!o.nsd)o.soldDate=today()}
 const title=o=>{const f=o.items.find(i=>i.name)||o.items[0]||{};return (f.name||'未命名')+(o.items.length>1?` 等${o.items.length}項`:'')};
 const cover=o=>o.imgs&&o.imgs[o.cover]?o.imgs[o.cover].s:(o.imgs&&o.imgs[0]?o.imgs[0].s:'');
 
@@ -1097,7 +1099,7 @@ function storeRow(){
   const opts=[...new Set([...used,...STORES])];
   return `<div class="fr"><span>店家（選填）</span><input data-f="seller" list="storelist" value="${esc(cur.seller)}" placeholder="選一個或自己輸入"></div><datalist id="storelist">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
 }
-const fr=(label,key,type='text',ph='')=>`<div class="fr"><span>${label}</span><input data-f="${key}" type="${type}" value="${esc(cur[key])}" placeholder="${ph}" ${type==='number'?'inputmode="decimal"':''}></div>`;
+const fr=(label,key,type='text',ph='')=>`<div class="fr"><span>${label}</span><input data-f="${key}" type="${type}" value="${esc(cur[key])}" placeholder="${ph}" ${type==='number'?'inputmode="decimal"':''}>${type==='date'?(cur[key]?`<button type="button" class="dtb" data-dtc="${key}">清除</button>`:`<button type="button" class="dtb" data-dtt="${key}">今天</button>`):''}</div>`;
 const srcOpts=()=>{const l=SRC.slice(0,-1).filter(x=>!(S.srcHide||[]).includes(x)||(cur&&cur.src===x)).concat(S.srcX||[],SRC.slice(-1));if(cur&&cur.src&&!l.includes(cur.src))l.splice(l.length-1,0,cur.src);return l.map(x=>[x,x]).concat([['__new','＋ 自訂來源…']])};
 const sel=(label,key,opts)=>`<div class="fr"><span>${label}</span><select data-f="${key}">${opts.map(o=>`<option value="${esc(o[0])}" ${cur[key]===o[0]?'selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`;
 let dvState=null;
@@ -1501,6 +1503,7 @@ function onField(ev){
   if(f==='_sold'){const n=parseFloat(e.value);if(n>=0){const L=cur.items.filter(i=>sq(i)>0),w=i=>sq(i)*(+i.price>0?+i.price:1),W=L.reduce((a,i)=>a+w(i),0);if(L.length&&W>0){let left=Math.round(n);L.forEach((i,k)=>{const v=k===L.length-1?left:Math.round(n*w(i)/W);i.sp=v;left-=v});MO.querySelectorAll('[data-i][data-k="sp"]').forEach(el=>{const it=cur.items[+el.dataset.i];if(it)el.value=it.sp||''})}}upd();return}
   if(f==='_days'){const n=parseInt(e.value,10);if(n>=0){const d=new Date(today()+'T00:00');d.setDate(d.getDate()+n);const x=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');cur.eta=x;const q=MO.querySelector('[data-f="eta"]');if(q)q.value=x}else{cur.eta='';const q=MO.querySelector('[data-f="eta"]');if(q)q.value=''}upd();return}
   cur[f]=e.value;
+  if(f==='soldDate'&&e.value)delete cur.nsd;
   if(f==='rate')delete cur.rateA;
   if(f==='cur'&&cur.rateA){cur.rate='';delete cur.rateA;drawEd();return}
   /* 朋友送我／寶寶買的：不用付錢，價格空著就當 0、付款設成已付清 */
@@ -1528,6 +1531,8 @@ MO.addEventListener('change',ev=>{
 });
 MO.addEventListener('click',ev=>{
   const t=ev.target,b=t.closest('button'),h=t.closest('[data-h]'),rm=t.closest('[data-rm]'),th=t.closest('[data-c]');
+  /* 日期旁的「今天」「清除」：日期都不是必填，忘記了就留空。出售日期清掉後記下 nsd，存檔時不再自動補今天 */
+  if(b&&(b.dataset.dtc||b.dataset.dtt)&&cur){const k=b.dataset.dtc||b.dataset.dtt;cur[k]=b.dataset.dtt?today():'';if(k==='soldDate'){if(b.dataset.dtc)cur.nsd=1;else delete cur.nsd}drawEd();return}
   const ip=t.closest('[data-ip]');if(ip){itT=+ip.dataset.ip;$('itf').click();return}
   const hi=t.closest('[data-hi]');if(hi){const [ii,nn]=hi.dataset.hi.split('|').map(Number),itm=cur.items[ii];if(itm){itm.love=(lv(cur,itm)===nn&&itm.love!=null)?nn-1:nn;if(itm.love<0)itm.love=0;drawEd()}return}
   if(h){cur.love=+h.dataset.h;drawEd();return}
@@ -1545,7 +1550,7 @@ MO.addEventListener('click',ev=>{
       if(v==='sold')cur.items.forEach(it=>{it.sq=+it.qty||1});
     }
     cur[b.dataset.k]=v;
-    if(b.dataset.k==='status'){if(v==='have'&&!cur.recvDate)cur.recvDate=today();if(v==='sold'&&!cur.soldDate)cur.soldDate=today()}
+    if(b.dataset.k==='status'){if(v==='have'&&!cur.recvDate&&prev==='pre'&&!cur._new)cur.recvDate=today();if(v==='sold'&&!cur.soldDate&&!cur.nsd)cur.soldDate=today()}
     if(b.dataset.k==='unit'){const x=calcEta(cur.start,cur.dur,cur.unit);if(x)cur.eta=x}
     drawEd();return}
   if(b.dataset.ibg!==undefined){busyBtn(b,'⏳ 去背中…');doBg(cur.items[+b.dataset.ibg].img);return}
@@ -3774,8 +3779,8 @@ $('sheet').addEventListener('click',e=>{
   if(b.dataset.n==='del'){mgMode='del';mgSel=[];mgQ='';mgNoImg=false;drawMg();$('mg').classList.add('show');return}
   if(b.dataset.n==='merge'){mgMode='';mgSel=[];mgQ='';drawMg();$('mg').classList.add('show');return}
   openEd();
-  if(b.dataset.n==='have'){cur.status='have';cur.recvDate=today();cur.src='門市／實體店';cur.pay='paid';drawEd()}
-  if(b.dataset.n==='wish'){cur.status='wish';cur.src='';drawEd()}
+  if(b.dataset.n==='have'){cur.status='have';cur.recvDate='';cur.buyDate='';cur.src='門市／實體店';cur.pay='paid';if(cur._sd&&!shipDefOk(cur)){cur.ship=0;delete cur._sd}/* 門市買的不預設運費 38 */drawEd()}
+  if(b.dataset.n==='wish'){cur.status='wish';cur.src='';cur.buyDate='';drawEd()}
 });
 
 /* ===== 批次匯入檔案新增商品 ===== */
@@ -4306,7 +4311,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v555 c3db66e';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v555 b246e83';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
