@@ -481,7 +481,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v558・12/12';
+const APPV='v559・12/12';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3211,15 +3211,24 @@ const svAmt=i=>{const q=Math.max(1,Math.min(999,Math.round(svNum(i.qty)||1)));re
    ・訂單編號一樣 → 同一筆，品項合在一起，重複的（品名＋金額一樣）只留一個
    ・沒有訂單編號的那一段 → 只有在「前一筆有訂單編號、而且它的品項加起來還不到截圖上的商品金額」時才接上去，接完也不能超過商品金額；
      其他情況維持分開（例如自己整理的清單，本來就每筆都沒有編號） */
+/* 兩個品名是不是幾乎一樣（只在金額一樣、而且加起來超過截圖的商品金額時，拿來判斷同一項是不是被讀了兩次）：
+   去掉符號後，把前面一樣、後面一樣的字都拿掉，中間剩下不一樣的字最多 2 個才算（例如「米粒—漢頓」和「米粒一漢頓」） */
+function svSim(a,b){const N=t=>String(t||'').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();a=N(a);b=N(b);if(a===b)return 1;let c=0;while(c<a.length&&c<b.length&&a[c]===b[c])c++;let e=0;while(e<a.length-c&&e<b.length-c&&a[a.length-1-e]===b[b.length-1-e])e++;const m=Math.max(a.length-c-e,b.length-c-e);return m<=2?1-m*.1:0}
+/* 讀到的品項加起來比截圖上的「商品金額」還多 → 多半是截圖重疊、同一項被讀了兩次（兩次的字可能差一點，例如「—」讀成「一」）。
+   把「金額一樣、品名幾乎一樣」的後面那個拿掉，拿到不超過商品金額為止；不會拿到比商品金額少。沒有商品金額可以對的就不動 */
+function svTrim(o){const g=svNum(o.goods);if(!(g>0))return;let ex=svSum(o)-g;if(ex<=1)return;const its=o.items,C=[];
+  for(let j=1;j<its.length;j++){let best=0;for(let i=0;i<j;i++){if(svAmt(its[i])!==svAmt(its[j]))continue;best=Math.max(best,svSim(its[i].name,its[j].name))}if(best>=.75)C.push({j,best})}
+  C.sort((x,y)=>y.best-x.best);const drop=new Set();for(const c of C){const a=svAmt(its[c.j]);if(a<=ex+1){drop.add(c.j);ex-=a;if(ex<=1)break}}
+  if(drop.size)o.items=its.filter((x,k)=>!drop.has(k))}
 function svMerge(orders){const out=[],T=v=>String(v||'').trim();
   const add=(p,o)=>{const seen=new Set(p.items.map(svKey));o.items.forEach(i=>{if(!i||!T(i.name)||seen.has(svKey(i)))return;p.items.push(i)});
     ['platform','orderNo','buyer','soldDate'].forEach(k=>{if(!T(p[k])&&T(o[k]))p[k]=o[k]});['goods','ship','total','fee','net'].forEach(k=>{if(!(svNum(p[k])>0)&&svNum(o[k])>0)p[k]=o[k]});if(o.cancelled===true)p.cancelled=true};
   (orders||[]).forEach(o=>{if(!o||!Array.isArray(o.items))return;o=Object.assign({},o,{items:o.items.filter(i=>i&&T(i.name))});const no=T(o.orderNo);
     if(no){const p=out.find(x=>T(x.orderNo)===no);if(p)add(p,o);else out.push(o);return}
     const p=out[out.length-1],pg=p?svNum(p.goods):0;
-    if(p&&T(p.orderNo)&&pg>0&&svSum(p)<pg-1&&(!T(o.buyer)||T(o.buyer)===T(p.buyer))&&(!(svNum(o.goods)>0)||Math.abs(svNum(o.goods)-pg)<=1)){const seen=new Set(p.items.map(svKey)),ex=o.items.filter(i=>!seen.has(svKey(i))).reduce((a,i)=>a+svAmt(i),0);if(svSum(p)+ex<=pg+1){add(p,o);return}}
+    if(p&&T(p.orderNo)&&pg>0&&svSum(p)<pg-1&&(!T(o.buyer)||T(o.buyer)===T(p.buyer))&&(!(svNum(o.goods)>0)||Math.abs(svNum(o.goods)-pg)<=1)){const t=Object.assign({},p,{items:p.items.slice()});add(t,o);svTrim(t);if(svSum(t)<=pg+1){Object.assign(p,t);return}}
     out.push(o)});
-  return out}
+  out.forEach(svTrim);return out}
 function svParse(j){
   let t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('').replace(/```json|```/g,'').trim();
   if(!t)throw new Error('Gemini 沒有回傳內容'+(j.promptFeedback&&j.promptFeedback.blockReason?'（被擋：'+j.promptFeedback.blockReason+'）':''));
@@ -4356,7 +4365,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v558 8846be0';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v559 288592f';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
