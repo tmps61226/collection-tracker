@@ -473,7 +473,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v540・12/11';
+const APPV='v541・12/11';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1398,7 +1398,7 @@ MO.addEventListener('click',ev=>{
     if(+it.qty>0)cur.items.splice(i+1,0,...r);else cur.items.splice(i,1,...r);
     names.forEach(n=>{if(!CH().includes(n))S.chars=[...CH(),n]});drawEd();toast('已拆成 '+names.length+' 個角色品項（按「儲存」才會存起來）',3500);return}
   if(b.dataset.del!==undefined){cur.items.splice(+b.dataset.del,1);if(!cur.items.length)cur.items.push({name:'',qty:1,price:''});drawEd();return}
-  if(id==='fil'){const r0=effRate(cur),def=Math.round(+cur.twPaid>0?+cur.twPaid:tw(cur,total(cur))),v=prompt('這筆訂單實際總共付了多少台幣？\n（已填價格的品項照原價，剩下的金額平均分給沒填價格的品項）',def);if(v===null)return;const T=parseFloat(v);if(!(T>0)){toast('請輸入台幣金額');return}const er=fillZero(cur,T);if(er){toast(er,4000);return}drawEd();toast('已把剩餘金額平均分給沒填價格的品項',3500);return}
+  if(id==='fil'){const r0=effRate(cur),def=Math.round(+cur.twPaid>0?+cur.twPaid:tw(cur,total(cur))),v=prompt('這筆訂單實際總共付了多少台幣？\n（已填價格的品項照原價，剩下的金額平均分給沒填價格的品項）',def);if(v===null)return;const T=parseFloat(v);if(!(T>0)){toast('請輸入台幣金額');return}const er=fillZero(cur,T);if(er){toast(er,4000);return}const fz=cur._fz;delete cur._fz;drawEd();toast(fz?'你填的價格都保留。沒填的先用其他品項的平均單價（'+(CUR[cur.cur]||'')+fz.toLocaleString()+'），整筆再照實付 NT$'+Math.round(T).toLocaleString()+' 按比例算成本':'已把剩餘金額平均分給沒填價格的品項',fz?7000:3500);return}
   if(id==='evn'){setEven(cur,!cur.even);drawEd();toast(cur.even?'已把品項價格平均分攤（每件 '+Math.round((+cur.items[0].price||0)*100)/100+'）':'已還原各自價格');return}
   if(b.dataset.cp!==undefined){const k=+b.dataset.cp,src=cur.items[k];if(!src)return;const c=JSON.parse(JSON.stringify(src));delete c.sq;delete c.sp;delete c.gsp;delete c.fee;delete c.mg;delete c.mgi;cur.items.splice(k+1,0,c);drawEd();toast('已複製「'+(c.name||'品項')+'」');return}
   if(id==='addit'){cur.items.push({name:'',qty:1,price:''});drawEd();return}
@@ -3654,11 +3654,13 @@ function fillZero(o,T){ // 未填價格的品項，平均分掉「實際總額 �
   if(!zu||!(r0>0))return '沒有未填價格的品項';
   const rest=T/r0-sub(o)-shipX(o),av=T/r0-shipX(o);if(av<=0)return '實際總額太小，扣掉運費（和二補）後沒有金額可分';
   o.tw0=o.twPaid===undefined?'':o.twPaid;o.items.forEach(i=>{if(i.p0===undefined)i.p0=i.price});
-  if(rest<=0){ // 已知價格已用完總額：從已填價格的品項照比例拆一份給未填的（每件權重＝已填品項的平均單價）
-    const ki=o.items.filter(i=>+i.price>0),ku=ki.reduce((a,i)=>a+(+i.qty||1),0),ks=sub(o),w=ks/ku,f=av/(ks+zu*w);
-    ki.forEach(i=>{i.price=Math.round(i.price*f*10000)/10000});zi.forEach(i=>{i.price=Math.round(w*f*10000)/10000});
+  if(rest<=0){ // 已填的價格加起來就已經超過實付總額：已填的價格「原樣保留」，沒填的先當成「已填品項的平均單價」；
+    // 實付台幣記在 twPaid，換算匯率會自動變成「實付 ÷ 原幣合計」，每件的台幣成本就是照原幣價格的比例分實付總額（以前是把每個價格都乘一個比例，會變成 8178.2609 這種數字）
+    const ki=o.items.filter(i=>+i.price>0),ku=ki.reduce((a,i)=>a+(+i.qty||1),0),w=sub(o)/ku,wr=w>=100?Math.round(w):Math.round(w*100)/100;
+    zi.forEach(i=>{i.price=wr});o._fz=wr;
     o.twPaid=Math.round(T*100)/100;o.feeLater='';o.even='f';o.shipBy='p';return ''}
-  const per=Math.round(rest/zu*10000)/10000;zi.forEach(i=>{i.price=per});o.twPaid=Math.round(T*100)/100;o.feeLater='';o.even='f';o.shipBy='p';return ''}
+  const p0=rest/zu,per=p0>=100?Math.round(p0):Math.round(p0*100)/100;/* 取整數就好（日幣、韓圜本來就沒有小數）；實付台幣記在 twPaid，總額不會因為四捨五入跑掉 */
+  zi.forEach(i=>{i.price=per});o.twPaid=Math.round(T*100)/100;o.feeLater='';o.even='f';o.shipBy='p';return ''}
 function setEven(o,on){
   if(on){const u=paidU(o)||1,sb=sub(o);o.items.forEach(i=>{if(isGF(i))return;if(i.p0===undefined)i.p0=i.price;i.price=Math.round(sb/u*10000)/10000});o.even='1'}
   else{o.items.forEach(i=>{if(i.p0!==undefined){i.price=i.p0;delete i.p0}});if(o._s0!==undefined){o.ship=o._s0;delete o._s0}o.even='';o.shipBy='p';if(o.tw0!==undefined){o.twPaid=o.tw0;delete o.tw0}}
@@ -4098,7 +4100,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v540 6caf9b8';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v541 f3e6ee3';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
