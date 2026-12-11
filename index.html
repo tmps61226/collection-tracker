@@ -3281,12 +3281,13 @@ function svDraw(){const M=$('dupm'),mny=n=>'NT$'+Math.round(n).toLocaleString(),
       const sb='border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;background:#efe9dc;color:#2a2622';
       return `<div style="padding:12px 0;border-top:1px solid var(--ln)"><div style="font-weight:700;font-size:14.5px;line-height:1.4;word-break:break-all">${esc(l.name)}</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><button type="button" ${at} data-sv="q" style="${sb}">${l.q} 件 ✎</button><button type="button" ${at} data-sv="a" style="${sb}">收到 ${mny(l.s)} ✎</button>${l.g!==l.s?`<small style="color:var(--mu)">賣 ${mny(l.g)}</small>`:''}</div>${!l.g&&!l.fix?'<div style="margin-top:6px;color:#b05545;font-size:12.5px;font-weight:700">⚠ 這一項的金額沒讀到，請按上面的「收到 NT$0 ✎」自己填</div>':''}${body}<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" ${at} data-sv="pick" style="${sb};background:#d9efe7;color:#2f7a66">${c?'換一個':'自己選'}</button>${l.mode!=='rec'?`<button type="button" ${at} data-sv="rec" style="${sb}">不扣庫存，另外記</button>`:''}${l.mode!=='none'?`<button type="button" ${at} data-sv="none" style="${sb}">這項不處理</button>`:''}</div></div>`}).join('');
     return `<div class="cd" style="padding:14px 14px 4px;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><b>${hd}</b><span style="font-size:12.5px;color:var(--mu)">商品 ${mny(O.G)}${O.net&&O.net!==O.G?'・實收 '+mny(O.net):''}</span></div>${O.no?`<div style="font-size:12px;color:var(--mu);margin-top:2px">訂單 ${esc(O.no)}</div>`:''}${O.dupe?'<div style="margin-top:6px;color:#b05545;font-size:13px;font-weight:700">⚠ 這個訂單編號之前記過了，先幫你設成「不處理」，避免重複扣庫存</div>':''}${O.can?'<div style="margin-top:6px;color:#b05545;font-size:13px;font-weight:700;line-height:1.5">⚠ 截圖上有取消單，這筆訂單好像已經取消了。如果其實沒有成交，請不要記（按「關閉」，或把每一項設成「這項不處理」）</div>':''}${O.gd>0&&Math.abs(O.G-O.gd)>1?`<div style="margin-top:6px;padding:10px;border-radius:14px;background:#fbe3dd;color:#8a3a2c;font-size:13px;line-height:1.55"><b>⚠ ${O.G<O.gd?'可能有品項沒讀到':'可能有重複或金額讀錯'}</b><br>截圖上的商品金額是 ${mny(O.gd)}，這裡讀到 ${O.its.length} 項、加起來 ${mny(O.G)}，${O.G<O.gd?'少了':'多了'} ${mny(Math.abs(O.gd-O.G))}。<br>請對一下截圖；${O.G<O.gd?'少的可以按「關閉」後重新讀一次。':'多的請設成「這項不處理」。'}</div>`:''}${ls}</div>`}).join('');
-  M.innerHTML=`<div class="mh"><button class="btn" id="dupx">關閉</button><span></span></div><div style="padding:6px 14px 190px">
+  const nAll=SV.orders.reduce((a,O)=>a+(O.dupe?0:O.its.length),0);
+  M.innerHTML=`<div class="mh"><button class="btn" id="dupx">關閉</button><span></span></div><div style="padding:6px 14px 250px">
    <h3 style="margin:6px 0">核對賣出明細</h3>
-   <div class="msg">讀到 ${SV.orders.length} 筆訂單、${nL} 個品項。綠色是我幫你對到的庫存，請一項一項看對不對；不對就按「換一個」。<b>按最下面的「確認」才會扣庫存。</b></div>
+   <div class="msg">讀到 ${SV.orders.length} 筆訂單、${nL} 個品項。綠色是我幫你對到的庫存，請一項一項看對不對；不對就按「換一個」。<b>按最下面的「確認」才會扣庫存。</b><br>現在不想一項一項選的話，可以按最下面的「整筆先存，之後再對庫存」。</div>
    ${SV.warn?'<div style="margin:10px 0;padding:10px 12px;border-radius:14px;background:#fbe3dd;color:#8a3a2c;font-size:13px;line-height:1.55"><b>⚠ 這次辨識的結果怪怪的</b><br>有些金額讀不出來，我自動重讀了一次還是一樣。下面的內容可能不完整，建議按「關閉」後再讀一次（或一次少選幾張圖）。</div>':''}
    ${cards||'<div class="empty">沒有讀到賣出的品項</div>'}
-   <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg,#f3f0e8);box-shadow:0 -6px 18px #0001"><div style="display:flex;justify-content:space-around;text-align:center;font-size:12px;color:var(--mu);margin-bottom:10px"><span>收到<b style="display:block;font-size:16px;color:var(--tx)">${mny(tS)}</b></span><span>成本<b style="display:block;font-size:16px;color:var(--tx)">${mny(tC)}</b></span><span>${nR?'賺（不含成本不明）':'賺'}<b style="display:block;font-size:16px;color:#2f7a66">${mny(tS-tC-SV.orders.reduce((a,O)=>a+O.its.reduce((b,l)=>b+(l.mode==='rec'?l.s:0),0),0))}</b></span></div><button class="btn" id="svgo" style="width:100%;font-weight:700;${bad||!(nP+nR)?'opacity:.5':'background:var(--tx);color:#fff'}">${bad?'有 '+bad+' 項庫存不夠，請先修正':nP+nR?'確認：扣庫存 '+nP+' 項'+(nR?'、另外記 '+nR+' 項':''):'沒有要處理的項目'}</button></div></div>`;
+   <div style="position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg,#f3f0e8);box-shadow:0 -6px 18px #0001"><div style="display:flex;justify-content:space-around;text-align:center;font-size:12px;color:var(--mu);margin-bottom:10px"><span>收到<b style="display:block;font-size:16px;color:var(--tx)">${mny(tS)}</b></span><span>成本<b style="display:block;font-size:16px;color:var(--tx)">${mny(tC)}</b></span><span>${nR?'賺（不含成本不明）':'賺'}<b style="display:block;font-size:16px;color:#2f7a66">${mny(tS-tC-SV.orders.reduce((a,O)=>a+O.its.reduce((b,l)=>b+(l.mode==='rec'?l.s:0),0),0))}</b></span></div><button class="btn" id="svgo" style="width:100%;font-weight:700;${bad||!(nP+nR)?'opacity:.5':'background:var(--tx);color:#fff'}">${bad?'有 '+bad+' 項庫存不夠，請先修正':nP+nR?'確認：扣庫存 '+nP+' 項'+(nR?'、另外記 '+nR+' 項':''):'沒有要處理的項目'}</button>${nAll?`<button class="btn" id="svall" style="width:100%;margin-top:8px;font-weight:600;font-size:14px;background:#efe9dc;color:#2a2622">整筆先存，之後再對庫存（${nAll} 項）</button>`:''}</div></div>`;
   SV.bad=bad;SV.n=nP+nR;M.scrollTop=y}
 const cu1=c=>!!c.it.cu||isNP(c.it);
 /* 用關鍵字找庫存（不看像不像，名字、角色、備註有包含就列出來；庫存 0 的也列，但不能選） */
@@ -3300,13 +3301,19 @@ function svPick(oi,li,kw){const l=SV.orders[oi].its[li],L=kw?invFind(kw,true):l.
    +(L.length?L.map(row).join(''):`<div style="padding:14px 6px;color:var(--mu);line-height:1.6">${kw?'找不到有「'+esc(kw)+'」的商品。換短一點的關鍵字試試。':'庫存裡找不到名字像、而且還有剩的商品。<br>可以按上面的「搜尋庫存」自己找。'}</div>`)
    +'<button data-mbx="1" style="text-align:center"><b>取消</b></button>';
   $('mbsh').classList.add('show');$('mbbx').scrollTop=0}
-$('dupm').addEventListener('click',e=>{const b=e.target.closest('[data-sv],#svgo');if(!b||!SV)return;
+$('dupm').addEventListener('click',e=>{const b=e.target.closest('[data-sv],#svgo,#svall');if(!b||!SV)return;
   if(b.id==='svgo'){svGo();return}
+  if(b.id==='svall'){svAll();return}
   const O=SV.orders[+b.dataset.so],l=O&&O.its[+b.dataset.sl];if(!l)return;const a=b.dataset.sv;
   if(a==='pick'){svPick(+b.dataset.so,+b.dataset.sl);return}
   if(a==='rec'||a==='none'){l.mode=a;l.pick=-1;svDraw();return}
   if(a==='q'){const v=prompt('這一項賣出幾件？',l.q);if(v===null)return;const n=Math.round(+v);if(!(n>=1)){toast('請輸入數字');return}l.q=n;svDraw();return}
   if(a==='a'){const v=prompt('這一項實際收到多少錢（台幣）？',l.s);if(v===null)return;const n=Math.round(+String(v).replace(/[^\d.]/g,''));if(!(n>=0)){toast('請輸入數字');return}l.s=n;l.fix=1;svDraw();return}});
+/* 整筆先存：不用現在選庫存。每一項都先記成賣出紀錄（成本不明、不扣庫存），之後再到那筆賣出紀錄按「併入買進商品」對回去。
+   訂單編號之前記過的那幾筆照舊不處理，避免重複 */
+function svAll(){if(!SV)return;const L=[];SV.orders.forEach(O=>{if(!O.dupe)O.its.forEach(l=>L.push(l))});if(!L.length){toast('沒有可以記的項目');return}
+  if(!confirm('把這 '+L.length+' 項先全部記成賣出紀錄？\n\n・不扣庫存，成本先算「不明」\n・之後打開那筆賣出紀錄，按「🔗 併入買進商品」就能對到庫存\n\n存了以後可以按「復原」。'))return;
+  L.forEach(l=>{l.mode='rec';l.pick=-1});SV.bad=0;SV.n=L.length;svGo()}
 function svGo(){if(!SV)return;if(SV.bad){toast('有庫存不夠的項目，請先換一個或改數量',5000);return}if(!SV.n){toast('沒有要處理的項目');return}
   const P=[],R=[];SV.orders.forEach(O=>O.its.forEach(l=>{if(l.mode==='pick'&&l.c[l.pick])P.push([O,l,l.c[l.pick]]);else if(l.mode==='rec')R.push([O,l])}));
   putPrev().then(sid=>{if(!sid)return snapFail();
