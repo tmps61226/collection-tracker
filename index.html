@@ -478,7 +478,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v552・12/11';
+const APPV='v553・12/11';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -630,9 +630,21 @@ class ConflictErr extends Error{}
    畫面這邊收到的是「中斷」，但資料其實已經寫進去了。之後再存檔，手機裡的版本號會比記憶中的新，以前會被誤判成「另一個視窗改過資料」。
    判斷方式：手機裡的版本記錄，和這個畫面上一次要寫的那份一模一樣（版本號、時間、筆數、內容雜湊、設定雜湊全部相同）→ 那就是自己寫的，認回來繼續。
    不一樣才是真的被別的視窗改過，照舊擋下。 */
-let TRYW=null;
-const revMine=m=>{if(!TRYW||!m||typeof m!=='object'||JSON.stringify(m)!==TRYW.metaJ)return false;FP.clear();TRYW.fp.forEach((v,k)=>FP.set(k,v));BASEREV=m.rev;LOADMETA=TRYW.metaJ;COMMITREV=Math.max(COMMITREV,TRYW.mrev);sharded=true;try{console.warn('存檔：上一次的寫入其實已完成，已認回 rev '+m.rev)}catch(e){}
+let TRYW=null,CFD=null,SBASE=null,HEALING=false,HEALN=0;
+const metaEq=(a,b)=>!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&['rev','t','n','ih','ch','sh'].every(k=>a[k]===b[k]);
+/* 內容完全相同：筆數、編號清單雜湊、全部訂單內容雜湊、設定雜湊都一樣（只有版本號／時間不同）→ 沒有任何東西被改掉 */
+const metaSameData=(a,b)=>!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&typeof a.ch==='string'&&!!a.ch&&typeof a.sh==='string'&&!!a.sh&&['n','ih','ch','sh'].every(k=>a[k]===b[k]);
+const revMine=m=>{if(!m||typeof m!=='object')return false;let how='';
+  if(TRYW&&metaEq(m,TRYW.meta)){FP.clear();TRYW.fp.forEach((v,k)=>FP.set(k,v));BASEREV=m.rev;LOADMETA=JSON.stringify(m);COMMITREV=Math.max(COMMITREV,TRYW.mrev);sharded=true;how='上一次的寫入其實已完成'}
+  else{let b=null;try{b=JSON.parse(LOADMETA)}catch(e){}if(!metaSameData(m,b))return false;BASEREV=m.rev;LOADMETA=JSON.stringify(m);how='手機裡的內容和這邊一模一樣'}
+  try{console.warn('存檔：'+how+'，已認回 rev '+m.rev)}catch(e){}
   if(MUTREV===COMMITREV&&!SAVING){try{SAVEST='ok';saveFail=0;lsSet('unsaved','0');lsSet('lastLocalOk',String(Date.now()));if(svfOn)saveFailUI(false)}catch(e){}}return true};
+/* 寫入被系統中斷時，先回頭看手機裡是不是其實已經寫進去了（版本記錄和這次要寫的一模一樣）；是 → 當作成功 */
+const wroteAnyway=async meta=>{try{return metaEq(await kvGetS(K.meta),meta)}catch(e){return false}};
+/* 這個畫面活著的記號（跨分頁鎖）：診斷時用來數「同時還開著幾個收藏櫃畫面」 */
+const PGID=Date.now().toString(36)+Math.random().toString(36).slice(2,7),PGT=Date.now();
+try{if(navigator.locks&&navigator.locks.request)navigator.locks.request('ct-live-'+PGID,()=>new Promise(()=>{})).catch(()=>{})}catch(e){}
+const liveOthers=async()=>{try{if(!(navigator.locks&&navigator.locks.query))return -1;const q=await navigator.locks.query();return (q.held||[]).filter(l=>/^ct-live-/.test(l.name)&&l.name!=='ct-live-'+PGID).length}catch(e){return -1}};
 /* 版本記錄：筆數、ID 清單雜湊、全部訂單內容雜湊（ch）、設定雜湊（sh）。舊版 v442 改了內容（就算筆數沒變）下次打開也查得出來 */
 const chOf=fps=>h64(fps.join('\n')),shOf=s=>h64(JSON.stringify(s===undefined?null:s));
 const metaOf=(rev,ids,ch,sh)=>({rev,t:Date.now(),n:ids.length,ih:idsHash(ids),ch,sh});
@@ -642,14 +654,15 @@ async function putShards(){
   if(!READY)throw new Error('資料還沒讀取完成');if(STOREBAD)throw new Error('儲存方式記錄異常，唯讀保護中');uniqIds();const d=await db();
   return await new Promise((res,rej)=>{let t;try{t=d.transaction('kv','readwrite')}catch(e){rej(e);return}
     const st=t.objectStore('kv');let nextFP=null,newRev=0,why=null,mrev=0,meta=null;
-    t.oncomplete=()=>{for(const id of [...FP.keys()])if(!nextFP.has(id))FP.delete(id);nextFP.forEach((v,k)=>FP.set(k,v));BASEREV=newRev;LOADMETA=JSON.stringify(meta);COMMITREV=Math.max(COMMITREV,mrev);sharded=true;hcSweep();res(newRev)};
-    t.onabort=()=>rej(why||t.error||new Error('寫入中斷'));
+    const done=()=>{for(const id of [...FP.keys()])if(!nextFP.has(id))FP.delete(id);nextFP.forEach((v,k)=>FP.set(k,v));BASEREV=newRev;LOADMETA=JSON.stringify(meta);SBASE=meta.sh;COMMITREV=Math.max(COMMITREV,mrev);sharded=true;hcSweep();res(newRev)};
+    t.oncomplete=done;
+    t.onabort=()=>{const e=why||t.error||new Error('寫入中斷');if(why||!nextFP||!meta){rej(e);return}wroteAnyway(meta).then(ok=>{if(ok){try{console.warn('存檔：系統回報中斷，但資料其實已寫入 rev '+newRev)}catch(x){}done()}else rej(e)})};
     const ac=actChk(st,e=>{why=e;try{t.abort()}catch(x){}});const mq=st.get(K.meta);mq.onsuccess=()=>{try{if(!ac())return;
-      const m=mq.result||{rev:0};if((m.rev||0)!==BASEREV&&!revMine(mq.result)){why=new ConflictErr('另一個視窗或分頁已經改過資料');t.abort();return}
+      const m=mq.result||{rev:0};if((m.rev||0)!==BASEREV&&!revMine(mq.result)){CFD={base:BASEREV,disk:mq.result,tr:TRYW&&TRYW.meta,at:Date.now()};why=new ConflictErr('另一個視窗或分頁已經改過資料');t.abort();return}
       mrev=MUTREV;const cur=new Map();for(const o of items)cur.set(o.id,fpOf(o));
       for(const o of items)if(FP.get(o.id)!==cur.get(o.id))st.put(o,K.o+o.id);
       for(const id of FP.keys())if(!cur.has(id))st.delete(K.o+id);
-      const ids=items.map(o=>o.id);st.put(ids,K.ids);st.put(S,K.set);newRev=(m.rev||0)+1;meta=metaOf(newRev,ids,chOf(ids.map(id=>cur.get(id))),shOf(S));if(IMGON)meta.img=1;st.put(meta,K.meta);if(!sharded&&K===K0)st.delete('items');nextFP=cur;TRYW={metaJ:JSON.stringify(meta),fp:cur,mrev};
+      const ids=items.map(o=>o.id);st.put(ids,K.ids);st.put(S,K.set);newRev=(m.rev||0)+1;meta=metaOf(newRev,ids,chOf(ids.map(id=>cur.get(id))),shOf(S));if(IMGON)meta.img=1;st.put(meta,K.meta);if(!sharded&&K===K0)st.delete('items');nextFP=cur;TRYW={meta,fp:cur,mrev};
     }catch(e){why=e;try{t.abort()}catch(x){}}}})}
 /* 整份取代（還原、雲端下載、救援）：同一個交易。
    o.rescue：先把手機裡原本的資料（含損壞的、舊格式、所有分片）整份複製到「R:代號:」保存區，再寫新資料。
@@ -659,11 +672,13 @@ const XREFMSG='這份資料是「新的儲存方式」產生的（圖片放在�
 const hasXRef=L=>!IMGON&&Array.isArray(L)&&L.some(o=>imgRefsOf(o).length>0);
 async function commitAll(L,S2,o){o=o||{};if(STOREBAD)throw new Error('儲存方式記錄異常，唯讀保護中。請先到設定選擇要使用哪一份資料');if(hasXRef(L))throw new Error(XREFMSG);await ingestList(L);const d=await db();const gen=o.rescue?newGen():null,kgen=o.keep&&o.keep.entries&&o.keep.entries.length?newGen():null;
   return await new Promise((res,rej)=>{let t;try{t=d.transaction('kv','readwrite')}catch(e){rej(e);return}const st=t.objectStore('kv');let why=null,newRev=0,cur=null,meta=null,mrev=MUTREV;
-    t.oncomplete=()=>{FP.clear();cur.forEach((v,k)=>FP.set(k,v));BASEREV=newRev;LOADMETA=JSON.stringify(meta);COMMITREV=Math.max(COMMITREV,mrev);sharded=true;hcSweep();res({rev:newRev,gen,kgen})};t.onabort=()=>rej(why||t.error||new Error('寫入中斷'));
+    const done=()=>{FP.clear();cur.forEach((v,k)=>FP.set(k,v));BASEREV=newRev;LOADMETA=JSON.stringify(meta);SBASE=meta.sh;COMMITREV=Math.max(COMMITREV,mrev);sharded=true;TRYW=null;hcSweep();res({rev:newRev,gen,kgen})};t.oncomplete=done;
+    t.onabort=()=>{const e=why||t.error||new Error('寫入中斷');if(why||!cur||!meta){rej(e);return}wroteAnyway(meta).then(ok=>{if(ok){try{console.warn('整份寫入：系統回報中斷，但資料其實已寫入 rev '+newRev)}catch(x){}done()}else rej(e)})};
     const fail=e=>{why=e;try{t.abort()}catch(x){}};const ac=actChk(st,fail);
     const mq=st.get(K.meta);mq.onerror=()=>{};mq.onsuccess=()=>{try{if(!ac())return;const m=mq.result;
       if(o.rescue){if(JSON.stringify(m===undefined?null:m)!==LOADMETA){fail(new ConflictErr('另一個視窗或分頁在這段時間改過資料，為了不蓋掉它，已停止救援。請關掉其他視窗後重新整理再試。'));return}}
-      else if(((m&&m.rev)||0)!==BASEREV&&!revMine(m)){fail(new ConflictErr('另一個視窗或分頁已經改過資料'));return}
+      else if(o.baseMeta){if(!metaEq(m,o.baseMeta)){fail(new ConflictErr('另一個視窗或分頁已經改過資料'));return}}
+      else if(((m&&m.rev)||0)!==BASEREV&&!revMine(m)){CFD={base:BASEREV,disk:m,tr:TRYW&&TRYW.meta,at:Date.now(),all:1};fail(new ConflictErr('另一個視窗或分頁已經改過資料'));return}
       const reg=[];
       const write=()=>{try{cur=new Map();const ids=new Set();for(const x of L){if(!isRec(x)||typeof x.id!=='string'||!x.id||ids.has(x.id))throw new Error('訂單編號重複或缺少');ids.add(x.id);cur.set(x.id,fpOf(x));st.put(x,K.o+x.id)}
           if(kgen){o.keep.entries.forEach(([k,v])=>st.put(v,'R:'+kgen+':'+k));reg.push({gen:kgen,at:Date.now(),why:o.keep.why||'另外保存',n:o.keep.entries.length,kind:'keep',sz:o.keep.entries.reduce((a,e)=>a+approxSize(e[1]),0)})}
@@ -678,6 +693,40 @@ async function commitAll(L,S2,o){o=o||{};if(STOREBAD)throw new Error('儲存方�
         reg.push({gen,at:Date.now(),why:o.rescue,n,kind:'rescue',sz:rsz});write()}catch(e){fail(e)}};
     }catch(e){fail(e)}}})}
 const idbPut=()=>(putChain=putChain.catch(()=>{}).then(putShards));
+/* ===== 自動合併：手機裡的資料和這個畫面記得的不一樣時，不再卡死 =====
+   以「這個畫面上次確認存好的那一份」（FP）當基準，逐筆比：
+   ・這邊改過／新增的 → 用這邊的（就是使用者剛在畫面上改的）
+   ・這邊沒動、手機裡比較新（或新增、刪除）→ 用手機裡的
+   ・兩邊都改了同一筆 → 用這邊的，手機裡那一版原樣另外保存到「保存下來的舊資料」，不丟
+   ・設定：這邊沒改過就用手機裡的
+   先完整核對手機裡那份（清單、每一筆、內容雜湊、設定）都正常才合併；寫入用同一個交易，寫入當下手機裡的版本必須還是剛讀到的那一份，否則取消。
+   任何一步不符就回傳 false（照舊顯示警示，不動資料）。 */
+async function healMerge(){if(HEALING||RO||STOREBAD||!READY)return false;HEALING=true;const mut0=MUTREV;
+  try{const R=await loadAll(),m=R.meta,ids=R.oids;
+    if(!isRec(m)||typeof m.rev!=='number'||!Array.isArray(ids)||ids.some(x=>typeof x!=='string'||!x)||new Set(ids).size!==ids.length)return false;
+    if(!(await actSame()))return false;
+    const disk=new Map(),dfp=new Map();for(const id of ids){const o=R.recs.get(id);if(!isRec(o)||o.id!==id||vOrder(o,0,'hard').hard.length)return false;disk.set(id,o);dfp.set(id,fpOf(o))}
+    if(m.n!==ids.length||(m.ih&&m.ih!==idsHash(ids))||(m.ch&&m.ch!==chOf(ids.map(id=>dfp.get(id)))))return false;
+    const ds=R.settings;if(ds!==undefined&&(!isRec(ds)||vSettings(ds,'legacy').length))return false;if(m.sh&&m.sh!==shOf(ds))return false;
+    let b=null;try{b=JSON.parse(LOADMETA)}catch(e){}
+    const base=new Map(FP),keep=[],L=[],used=new Set();let mine=0,theirs=0,both=0;
+    for(const o of items){const id=o.id,f=fpOf(o),bf=base.get(id),d=disk.get(id);used.add(id);
+      if(f!==bf){L.push(o);if(d&&dfp.get(id)===f)continue;mine++;if(d&&dfp.get(id)!==bf){let same=false;try{same=fpOf(mig(JSON.parse(JSON.stringify(d))))===f}catch(e){}if(!same){both++;keep.push(['both:'+id,d])}}}
+      else if(d){if(dfp.get(id)===bf)L.push(o);else{theirs++;L.push(mig(d))}}
+      else theirs++}
+    const add=[];for(const id of ids){if(used.has(id))continue;const d=disk.get(id);if(base.has(id)){mine++;if(dfp.get(id)!==base.get(id)){both++;keep.push(['del:'+id,d])}}else{theirs++;add.push(mig(d))}}
+    const L2=add.concat(L);{const seen=new Set();for(const o of L2){if(!isRec(o)||typeof o.id!=='string'||!o.id||seen.has(o.id))return false;seen.add(o.id)}}
+    const mineS=SBASE!==null&&shOf(S)!==SBASE,theirS=!!(b&&b.sh&&m.sh&&b.sh!==m.sh);let S2=S;
+    if(!mineS&&isRec(ds)){S2=Object.assign({},S,ds);if(theirS)theirs++}else if(mineS&&theirS&&isRec(ds)){both++;keep.push(['settings',ds])}
+    if(MUTREV!==mut0||WLOCK)return false;
+    WLOCK='合併資料';try{await commitAll(L2,S2,Object.assign({baseMeta:m},keep.length?{keep:{why:'自動合併時，被這邊的修改取代的另一版',entries:keep}}:{}))}finally{WLOCK=''}
+    items=L2;S=S2;REPGEN++;if(IMGON)MISSN=imgMissCount(items);HEALN++;
+    if(MUTREV===COMMITREV){SAVEST='ok';saveFail=0;lsSet('unsaved','0');lsSet('lastLocalOk',String(Date.now()));if(svfOn)saveFailUI(false)}
+    try{console.warn('自動合併：這邊 '+mine+'、手機裡 '+theirs+'、兩邊都改 '+both+'，現在 rev '+BASEREV)}catch(e){}
+    try{renderCats();render()}catch(e){console.error(e)}
+    if(theirs||both)setTimeout(()=>toast(both?'已自動合併：這次用你剛改的內容；另一版有 '+both+' 筆不同，已另外保存在「設定 → 資料安全 → 保存下來的舊資料」':'已自動合併手機裡較新的資料，剛才的修改也存好了',both?8000:4000),700);
+    return true}
+  catch(e){console.error(e);return false}finally{HEALING=false}}
 const isRec=o=>o&&typeof o==='object'&&!Array.isArray(o);
 let ORPHANS=0;
 /* 啟動讀取：同一個唯讀交易一次讀完（同一時點的資料），並核對版本記錄的筆數與索引雜湊 */
@@ -736,8 +785,13 @@ let SAVING=0,TQ=null,TQfail=false;
 /* 小改動：檢查能不能改 → 改 → 存檔（失敗時保留修改，可按「再試一次」） */
 async function mutOrders(list,fn){if(!writable(true))return false;fn();return await save()}
 let svfOn=false;
+/* 衝突警示上的診斷：版本、這邊記得的版本號、手機裡的版本號和寫入時間、自己上次寫的、開啟時間、同時開著的其他畫面數 */
+function svfDiag(el){const hm=t=>{if(!t)return '?';const d=new Date(t),p=n=>String(n).padStart(2,'0');return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())},c=CFD||{},dk=c.disk||{},tr=c.tr;
+  const base='診斷 '+APPV.split('・')[0]+'｜記得 r'+(c.base??BASEREV)+'｜手機 r'+(dk.rev??'?')+'（'+hm(dk.t)+'・'+(dk.n??'?')+' 筆）｜上次自己寫 '+(tr?'r'+tr.rev+'（'+hm(tr.t)+'）':'無')+(c.all?'｜整份':'')+'｜開啟 '+hm(PGT)+'｜現在 '+hm(Date.now());
+  el.textContent=base+'｜其他畫面 …';liveOthers().then(n=>{el.textContent=base+'｜其他畫面 '+(n<0?'不明':n)})}
 function saveFailUI(on,msg){let e=$('svf');if(!on){if(e)e.remove();svfOn=false;return}svfOn=true;if(!e){e=document.createElement('div');e.id='svf';document.body.appendChild(e)}
   e.innerHTML='<b>⚠ 剛才的修改沒有存進手機</b><span></span><div><button data-svf="retry">再試一次</button><button data-svf="exp">緊急匯出目前畫面</button></div>';e.querySelector('span').textContent=msg||'畫面上是你剛改的內容，但還沒存進手機，關掉 app 會消失。';
+  if(/另一個視窗|儲存方式/.test(msg||'')){const d=document.createElement('small');d.id='svfd';d.style.cssText='display:block;margin-top:6px;font-size:11px;line-height:1.5;opacity:.75;word-break:break-all';e.insertBefore(d,e.querySelector('div'));svfDiag(d)}
   e.onclick=ev=>{const b=ev.target.closest('[data-svf]');if(!b||b.disabled)return;if(b.dataset.svf==='retry'){b.disabled=true;save().then(ok=>{b.disabled=false;if(ok)toast('✓ 已存進手機')})}else doBackup('rescue')}}
 /* 存檔：失敗時「畫面上的修改保留」，按「再試一次」就是把這些修改存進去；opt.undo＝這次操作的快照編號，成功才顯示復原 */
 async function save(opt){opt=opt||{};
@@ -746,7 +800,7 @@ async function save(opt){opt=opt||{};
   AVC=null;SAVEST='saving';MUTREV++;lsSet('dirty','1');lsSet('lastSave',String(Date.now()));lsSet('unsaved','1');
   if(!SAVING){TQ=[];TQfail=false}SAVING++;let ok=false;
   try{for(let k=0;k<2;k++){try{if(IMGON)await ingestList(items);await idbPut();ok=true;break}
-      catch(e){console.error(e);if(e instanceof ConflictErr){saveFailUI(true,/儲存方式/.test(e.message)?e.message+'。為了不互相覆蓋，這邊沒有存。請先「緊急匯出」，再重新整理。':'另一個視窗或分頁已經改過資料，為了不互相覆蓋，這邊沒有存。請先「緊急匯出」，再關掉其他視窗後重新整理。');break}if(k===0)await new Promise(r=>setTimeout(r,800));else saveFailUI(true,'（'+((e&&e.name)||'錯誤')+'）畫面上是你剛改的內容，但還沒存進手機，關掉 app 會消失。')}}}
+      catch(e){console.error(e);if(e instanceof ConflictErr){if(!/儲存方式/.test(e.message)){let h=false;try{h=await healMerge()}catch(x){console.error(x)}if(h){ok=true;break}}saveFailUI(true,/儲存方式/.test(e.message)?e.message+'。為了不互相覆蓋，這邊沒有存。請先「緊急匯出」，再重新整理。':'另一個視窗或分頁已經改過資料，為了不互相覆蓋，這邊沒有存。請先「緊急匯出」，再關掉其他視窗後重新整理。');break}if(k===0)await new Promise(r=>setTimeout(r,800));else saveFailUI(true,'（'+((e&&e.name)||'錯誤')+'）畫面上是你剛改的內容，但還沒存進手機，關掉 app 會消失。')}}}
   finally{SAVING--}
   if(ok&&MUTREV===COMMITREV){SAVEST='ok';saveFail=0;lsSet('unsaved','0');lsSet('lastLocalOk',String(Date.now()));if(svfOn)saveFailUI(false);schedAuto()}else if(!ok){SAVEST='fail';saveFail++;TQfail=true}
   if(!SAVING){const q=TQ;TQ=null;if(!TQfail&&q&&q.length){const [t,ms]=q[q.length-1];toast(t,ms)}}
@@ -2149,7 +2203,10 @@ const SNAPK={sync:'雲端下載前',op:'整理前',restore:'還原前',del:'刪�
 /* 快照（兩個獨立位置）：「雲端下載前」一份、「整理／刪除／還原前」一份。訂單內容以雜湊為鍵存一次（兩份快照共用沒變的訂單，不會讓空間加倍）。
    一次交易寫入，寫完核對編號清單、筆數、每筆內容雜湊。唯讀時不建立。 */
 const snapSlot=k=>k==='sync'?'sync':'op';
-async function putPrev(kind){if(!writable())return false;kind=kind||'op';const slot=snapSlot(kind);
+let PPCF=false;
+/* 建立快照時發現手機裡的資料比較新：先自動合併，但這次操作取消（呼叫的人手上拿的可能是合併前的舊資料），請使用者再按一次 */
+async function putPrev(kind){PPCF=false;const r=await putPrevIn(kind);if(r===false&&PPCF){PPCF=false;let h=false;try{h=await healMerge()}catch(e){}if(h)setTimeout(()=>toast('手機裡的資料剛更新過，已經自動整理好了。請再按一次剛才的操作',6000),900)}return r}
+async function putPrevIn(kind){if(!writable())return false;kind=kind||'op';const slot=snapSlot(kind);
   try{const d=await db(),sid='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),fresh=[];
     await new Promise((res,rej)=>{let t;try{t=d.transaction('kv','readwrite')}catch(e){rej(e);return}const st=t.objectStore('kv');let why=null;t.oncomplete=()=>res();t.onabort=()=>rej(why||t.error||new Error('快照寫入中斷'));const fail=e=>{why=e;try{t.abort()}catch(x){}};
       const mq=st.get(K.meta);mq.onsuccess=()=>{const m=mq.result;if(((m&&m.rev)||0)!==BASEREV&&!revMine(m))fail(new ConflictErr('另一個視窗或分頁已經改過資料，快照取消'))};
@@ -2164,7 +2221,7 @@ async function putPrev(kind){if(!writable())return false;kind=kind||'op';const s
     const SN=await kvGetS('snaps'),m=SN&&SN[slot],ks=new Set(await kvKeysS());
     if(!m||m.sid!==sid||m.n!==items.length||m.ids.length!==m.n||m.keys.length!==m.n||new Set(m.ids).size!==m.n||m.keys.some(k=>!ks.has(k))||shOf(m.settings)!==m.stH)throw new Error('快照核對不一致');
     for(const k of fresh){const r=await kvGetS(k);if(!isRec(r)||'P:'+h64(fpOf(r))!==k)throw new Error('快照內容核對不一致')}
-    lsSet('prevAt',String(Date.now()));lsSet('prevKind',kind);return sid}catch(e){console.error(e);return false}}
+    lsSet('prevAt',String(Date.now()));lsSet('prevKind',kind);return sid}catch(e){console.error(e);if(e instanceof ConflictErr)PPCF=true;return false}}
 /* 讀快照：逐筆核對編號、筆數、內容雜湊；任何不符就不還原 */
 async function readSnap(want){const SN=await kvGetS('snaps');let m=null;
   if(!want&&isRec(SN)){const c=['op','sync'].map(k=>SN[k]).filter(isRec).sort((a,b)=>b.t-a.t);if(c[0])want=c[0].sid}
@@ -2260,7 +2317,7 @@ async function syncUpIn(auto){
   /* 這個分頁的內容是不是手機裡最新的版本？（別的分頁改過、或同步過，這邊就是舊的，不准上傳） */
   if(!(await actSame())){if(!auto)toast('⚠ 儲存方式已經在另一個分頁或視窗切換過，這個分頁的資料是舊的，已停止上傳。請重新整理',9000);return}
   if(lsGet('syncHold')==='1'){if(auto)return;if(!confirm('剛切換過儲存方式（或從異常狀態選了資料），自動同步已暫停。\n\n上傳會用這支手機「現在顯示的資料」取代雲端的資料。雲端如果有比較新的修改，請按取消，改用「從雲端下載」。\n\n確定上傳嗎？'))return}
-  {let m;try{m=await kvGetS(K.meta)}catch(e){if(!auto)toast('⚠ 讀不到手機裡的版本記錄，先不上傳',6000);return}if(((m&&m.rev)||0)!==BASEREV&&!revMine(m)){if(!auto)toast('⚠ 另一個分頁或視窗已經改過資料，這個分頁的內容是舊的，為了不把舊資料傳上去已停止。請重新整理後再同步',9000);return}}
+  {let m;try{m=await kvGetS(K.meta)}catch(e){if(!auto)toast('⚠ 讀不到手機裡的版本記錄，先不上傳',6000);return}if(((m&&m.rev)||0)!==BASEREV&&!revMine(m)&&!(await healMerge())){if(!auto)toast('⚠ 另一個分頁或視窗已經改過資料，這個分頁的內容是舊的，為了不把舊資料傳上去已停止。請重新整理後再同步',9000);return}}
   let rescueUp=false;if(SAVEST==='fail'||MUTREV!==COMMITREV){if(auto)return;if(!confirm('手機存檔目前是失敗狀態。\n現在上傳的會是「畫面上、還沒存進手機」的資料，當作緊急救援用（雲端紀錄會標成救援）。\n確定要上傳嗎？'))return;rescueUp=true}if(!auto)grabCfg();const g=GH();if(!g.t){if(!auto)toast('請先貼上金鑰');return}
   const tt=(m,ms)=>{if(!auto)toast(m,ms)};clearTimeout(autoT);
   GHX={t:g.t,r:g.r};const rg0=REPGEN;try{
@@ -4221,7 +4278,7 @@ async function autoTrimAll(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){autoPull();fxPull();}else if(autoOn()&&isDirty()&&lsGet('syncSha'))syncUp(true)});
 (async()=>{await initStore();if(MIGREQ&&!RO&&(await migCore(MIGREQ)))return;
   const legBoot=!RO&&K===K0&&!IMGON;if(legBoot){if(lsGet(BOOTK)&&!(await bootBusy())){const a=await bootSafe();if(a==='mig'){try{await migRequestNow()}catch(e){alert('⚠ 沒辦法開始升級：'+((e&&e.message)||'錯誤'))}return}}lsSet(BOOTK,String(Date.now()));try{if(navigator.locks)navigator.locks.request('ct-legboot',()=>new Promise(r=>BOOTREL=r)).catch(()=>{})}catch(e){}}
-  const LD=await loadItems(),s=LD.settings;if(s&&s.cats)S=Object.assign(S,s);items=(LD.items||[]).map(mig);READY=true;setTimeout(()=>{fxPull()},1200);renderCats();usWarn();if(IMGON){MISSN=imgMissCount(items);if(MISSN)setTimeout(()=>toast('⚠ 有 '+MISSN+' 張圖片在手機裡找不到（畫面顯示「缺圖」）。上傳與完整備份會暫停；可以用之前的完整備份還原修補，或到設定匯出救援備份',12000),1500)}if(RO)roBanner();else{{const wn=wishSplitAll();if(wn)setTimeout(()=>{save().then(ok=>{if(ok)toast('已把想買裡 '+wn+' 筆多品項的訂單拆成各自獨立的商品',5000)})},1500)}if(JUNKN>0){const n=JUNKN;setTimeout(()=>{save().then(ok=>{if(ok)toast('已清掉 '+n+' 個品名／備註裡誤貼的圖片亂碼',5000)})},1200)}if(dedupChars()>0)setTimeout(()=>{save().then(ok=>{if(ok)toast('已合併重複的角色',3500)})},800);setTimeout(feeAuto,1500);setTimeout(()=>{pkInbox(false).catch(()=>{})},5000)}try{if(!RO&&!localStorage.getItem('fixCut1')){localStorage.setItem('fixCut1','1');Promise.resolve(fixCut()).then(n=>{if(n){render();toast('已找回 '+n+' 張去背圖的標記',4000)}}).catch(()=>{})}}catch(e){}try{const f=localStorage.getItem('fcSel');if(f&&[...$('fc').options].some(o=>o.value===f))$('fc').value=f}catch(e){}try{const h=localStorage.getItem('hp2')||(localStorage.getItem('hp')==='0'?'all':'hide');$('hp').value=h}catch(e){}
+  const LD=await loadItems(),s=LD.settings;if(s&&s.cats)S=Object.assign(S,s);items=(LD.items||[]).map(mig);READY=true;try{SBASE=shOf(S)}catch(e){}setTimeout(()=>{fxPull()},1200);renderCats();usWarn();if(IMGON){MISSN=imgMissCount(items);if(MISSN)setTimeout(()=>toast('⚠ 有 '+MISSN+' 張圖片在手機裡找不到（畫面顯示「缺圖」）。上傳與完整備份會暫停；可以用之前的完整備份還原修補，或到設定匯出救援備份',12000),1500)}if(RO)roBanner();else{{const wn=wishSplitAll();if(wn)setTimeout(()=>{save().then(ok=>{if(ok)toast('已把想買裡 '+wn+' 筆多品項的訂單拆成各自獨立的商品',5000)})},1500)}if(JUNKN>0){const n=JUNKN;setTimeout(()=>{save().then(ok=>{if(ok)toast('已清掉 '+n+' 個品名／備註裡誤貼的圖片亂碼',5000)})},1200)}if(dedupChars()>0)setTimeout(()=>{save().then(ok=>{if(ok)toast('已合併重複的角色',3500)})},800);setTimeout(feeAuto,1500);setTimeout(()=>{pkInbox(false).catch(()=>{})},5000)}try{if(!RO&&!localStorage.getItem('fixCut1')){localStorage.setItem('fixCut1','1');Promise.resolve(fixCut()).then(n=>{if(n){render();toast('已找回 '+n+' 張去背圖的標記',4000)}}).catch(()=>{})}}catch(e){}try{const f=localStorage.getItem('fcSel');if(f&&[...$('fc').options].some(o=>o.value===f))$('fc').value=f}catch(e){}try{const h=localStorage.getItem('hp2')||(localStorage.getItem('hp')==='0'?'all':'hide');$('hp').value=h}catch(e){}
 try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forEach(([k,id])=>$(id).classList.toggle('on',k===view))}catch(e){}render();if(lsGet(BOOTK))setTimeout(bootDone,1500);if(!RO)setTimeout(()=>autoTrimAll().catch(()=>{}),400);jobs=[];saveJobs();if(applyCfgHash()){fillCfg();toast('已設定，開始從雲端下載…');setTimeout(()=>syncDown(),300)}else if(!RO)setTimeout(autoPull,1500)})();
 
 /* shrink every "NT$" next to numerals (Hoefler old-style figures make caps look big) */
