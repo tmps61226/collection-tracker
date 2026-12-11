@@ -481,7 +481,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v560・12/12';
+const APPV='v561・12/12';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3327,21 +3327,30 @@ function svAll(){if(!SV)return;const L=[];SV.orders.forEach(O=>{if(!O.dupe)O.its
   if(!confirm('把這 '+L.length+' 項先記成 '+nO+' 筆賣出訂單？\n\n・一張訂單記成一筆，裡面有它的每個商品\n・不扣庫存，成本先算「不明」\n・之後打開裡面的商品，按「🔗 併入買進商品」就能對到庫存\n\n存了以後可以按「復原」。'))return;
   L.forEach(l=>{l.mode='rec';l.pick=-1});SV.bad=0;SV.n=L.length;svGo()}
 /* 以前「另外記」的賣出紀錄是一項拆成一筆。這裡把「同一張訂單」的賣出紀錄找出來合成一筆（一筆訂單、好幾個商品）。
-   條件：都是賣出紀錄（來源是「○○（賣出）」、每個品項都是成本不明的賣出）、備註的訂單編號一樣，而且除了品項以外其他欄位都一模一樣；
+   條件：都是賣出紀錄（來源是「○○（賣出）」、每個品項都是賣掉的）、來源和備註裡的訂單編號一樣，而且沒有運費／折扣／實付這類成本、沒有連到包裹。
+   各筆自己改過的東西（分類、愛心、照片、備註、賣出日期）不一樣也可以合：合的時候會跟著那個商品走，不會不見。
    已經併入買進商品的也可以合，買進商品記的「是哪一筆賣出」會跟著改到新的位置 */
-function recGroups(){const G=new Map(),sig=o=>{const c=Object.assign({},o);delete c.id;delete c.items;return JSON.stringify(c)};
-  items.forEach(o=>{if(!o||o.status!=='sold'||!/[（(]賣出[）)]$/.test(o.src||''))return;const no=(String(o.note||'').match(/^訂單 ([^・\s]{6,})/)||[])[1];if(!no)return;
-    if(!o.items.length||!o.items.every(i=>i.cu&&!(i.sl||[]).length&&!(i.mgi||[]).length))return;const k=sig(o);if(!G.has(k))G.set(k,{no,L:[]});G.get(k).L.push(o)});
+const recNo=o=>(String(o.note||'').match(/^訂單 ([^・\s]{6,})/)||[])[1]||'';
+function recGroups(){const G=new Map(),pk=new Set();PKS().forEach(p=>(p.links||[]).forEach(id=>pk.add(id)));
+  items.forEach(o=>{if(!o||o.status!=='sold'||!/[（(]賣出[）)]$/.test(o.src||''))return;const no=recNo(o);if(!no||pk.has(o.id))return;
+    if(!o.items.length||!o.items.every(i=>sq(i)>0&&!(i.sl||[]).length&&!(i.mgi||[]).length&&ip(o,i)!=='1'))return;if(+o.ship>0||+o.disc>0||+o.twPaid>0||o.fsc)return;
+    const k=(o.src||'')+'|'+no+'|'+(o.cur||'TWD');if(!G.has(k))G.set(k,{no,L:[]});G.get(k).L.push(o)});
   const out=[];G.forEach(g=>{if(g.L.length<2)return;const nid=o=>+String(o.id).slice(1)||0;g.L.sort((a,b)=>nid(a)-nid(b)||items.indexOf(b)-items.indexOf(a));out.push(g)});return out}
+/* 把 o 的商品搬進 T 之前，先把 o 這筆訂單自己的設定寫到商品上（T 的設定不一樣的才寫） */
+function recCarry(T,o,i){if(!i.cat&&(o.cat||'')!==(T.cat||''))i.cat=o.cat||'';if((i.love==null||i.love==='')&&(+o.love||0)!==(+T.love||0))i.love=+o.love||0;
+  if(!(i.img&&i.img.s)){const c=cover(o);if(c&&c!==cover(T))i.img={s:c}}
+  const ex=[];if((o.soldDate||'')!==(T.soldDate||'')&&o.soldDate)ex.push('賣出日 '+fmt(o.soldDate));if((o.note||'')!==(T.note||'')){const P=String(T.note||'').split(/[・\n]/).map(x=>x.trim());String(o.note||'').split(/[・\n]/).map(x=>x.trim()).filter(x=>x&&!P.includes(x)).forEach(x=>ex.push(x))}
+  if(ex.length)i.note=[i.note,ex.join('・')].filter(Boolean).join('・')}
 function recJoinGo(){const G=recGroups();if(!G.length)return;const nR=G.reduce((a,g)=>a+g.L.length,0),nI=G.reduce((a,g)=>a+g.L.reduce((b,o)=>b+o.items.length,0),0);
   if(!confirm('把同一張訂單的賣出紀錄合成一筆？\n\n'+G.slice(0,6).map(g=>'・訂單 '+g.no+'：'+g.L.length+' 筆 → 1 筆（'+g.L.reduce((b,o)=>b+o.items.length,0)+' 個商品）').join('\n')+(G.length>6?'\n…還有 '+(G.length-6)+' 張訂單':'')+'\n\n商品、件數、賣出金額都不會變，只是放進同一筆訂單。\n合完可以按「復原」。'))return;
   const tot=()=>items.reduce((a,o)=>a+o.items.reduce((b,i)=>b+sq(i)*1000003+(+i.sp||0),0),0),t0=tot(),c0=items.reduce((a,o)=>a+o.items.length,0);
-  putPrev().then(sid=>{if(!sid)return snapFail();const rm=new Set(),mv=new Map();
-    G.forEach(g=>{const T=g.L[0];g.L.slice(1).forEach(o=>{o.items.forEach((i,k)=>{mv.set(o.id+'|'+k,[T.id,T.items.length]);T.items.push(i)});rm.add(o.id)})});
+  putPrev().then(sid=>{if(!sid)return snapFail();const rm=new Set(),mv=new Map(),uc=new Map();AVC=null;G.forEach(g=>g.L.forEach(o=>o.items.forEach(i=>uc.set(i,unitCost(o,i)))));
+    G.forEach(g=>{const T=g.L[0];g.L.slice(1).forEach(o=>{o.items.forEach((i,k)=>{recCarry(T,o,i);mv.set(o.id+'|'+k,[T.id,T.items.length]);T.items.push(i)});rm.add(o.id)})});
     /* 買進商品上記的「併入的是哪一筆賣出」跟著搬 */
     items.forEach(o=>o.items.forEach(i=>(i.mgi||[]).forEach(m=>{if(!m||!m.r||!rm.has(m.r))return;const t=mv.get(m.r+'|'+(m.ri>=0?m.ri:0));if(t){m.r=t[0];m.ri=t[1]}})));
     items=items.filter(o=>!rm.has(o.id));
-    if(tot()!==t0||items.reduce((a,o)=>a+o.items.length,0)!==c0){alert('合併前後的數字對不起來，已取消。手機裡的資料沒有變，畫面會重新載入。');location.reload();return}
+    AVC=null;const ucBad=G.some(g=>g.L[0].items.some(i=>Math.abs(unitCost(g.L[0],i)-uc.get(i))>.5));
+    if(ucBad||tot()!==t0||items.reduce((a,o)=>a+o.items.length,0)!==c0){alert('合併前後的數字對不起來，已取消。手機裡的資料沒有變，畫面會重新載入。');location.reload();return}
     save({undo:sid,undoMsg:'已把 '+nR+' 筆賣出紀錄合成 '+G.length+' 筆訂單'});render()})}
 function renderRj(){const el=$('rjbar');if(!el)return;if(fMode||view!=='shelf'&&view!=='list'){el.innerHTML='';return}const G=recGroups();if(!G.length){el.innerHTML='';return}
   const nR=G.reduce((a,g)=>a+g.L.length,0);el.innerHTML=`<div class="pfc" style="display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0;font-size:13px;line-height:1.5"><b style="font-size:14.5px">🧾 有 ${nR} 筆賣出紀錄其實是同一張訂單</b><br><span style="color:var(--mu)">可以合成 ${G.length} 筆（一筆訂單、裡面好幾個商品）</span></div><button type="button" class="btn" id="rjgo" style="flex:none;font-weight:700;background:var(--tx);color:#fff">合成一筆</button></div>`}
@@ -4387,7 +4396,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v560 d1638b6';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v561 2ba2030';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
