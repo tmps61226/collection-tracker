@@ -472,7 +472,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v538・12/10';
+const APPV='v539・12/11';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2117,8 +2117,18 @@ function cfgUrl(){const g=GH();return location.origin+location.pathname+'#cfg='+
 function applyCfgRaw(raw){try{const j=JSON.parse(decodeURIComponent(escape(atob(raw.replace(/-/g,'+').replace(/_/g,'/')))));if(!j||!j.t||!j.r)return false;
   if(!confirm('要把這支裝置接上雲端倉庫「'+j.r+'」嗎？\n接上後會從雲端下載資料。'))return false;
   lsSet('ghTok',String(j.t).trim());lsSet('ghRepo',String(j.r).trim());try{localStorage.removeItem('syncSha')}catch(e){}return true}catch(e){toast('設定連結無法讀取');return false}}
-async function autoPull(){if(!READY||RO||!autoOn()||syncBusy||!lsGet('syncSha')||Date.now()-_lp<30000)return;_lp=Date.now();
-  try{const {head}=await repoHead();if(!head||shaKnown(head))return;
+/* 雲端最新的版本，是不是「這支裝置上次同步的那一版」？
+   背景程式（Gmail／Track.TW 包裹通知）只會改 pkg-inbox.json，那不是別的裝置改了資料：上次同步之後如果只多了 pkg-inbox.json 的修改，
+   就當成同一版（把同步記號往前挪），不要跳「雲端有較新的資料」。只要動到 data.json 或圖片，就照舊當成雲端比較新 */
+async function headSame(head){if(shaKnown(head))return true;const base=lsGet('syncSha');if(!base||!head)return false;
+  try{const c=await ghj('/compare/'+base+'...'+head);
+    if(c&&c.status==='ahead'&&(+c.total_commits||0)<=200&&Array.isArray(c.files)&&c.files.length&&c.files.length<300&&c.files.every(f=>f&&f.filename==='pkg-inbox.json')){lsSet('syncSha',head);return true}}catch(e){}
+  return false}
+let _lpP=null;
+/* 同一時間只跑一個；別人（例如讀包裹通知）可以等它跑完再動手 */
+function autoPull(){if(_lpP)return _lpP;_lpP=autoPullIn().catch(()=>{}).then(()=>{_lpP=null});return _lpP}
+async function autoPullIn(){if(!READY||RO||!autoOn()||syncBusy||!lsGet('syncSha')||Date.now()-_lp<30000)return;_lp=Date.now();
+  try{const {head}=await repoHead();if(!head||await headSame(head))return;
     if(isDirty()){toast('雲端有較新的資料，但這支手機也有還沒上傳的修改。請到設定選「上傳」或「下載」',6000);return}
     await syncDown(true)}catch(e){}}
 /* 同步鎖在第一個 await 之前就拿到：連按兩次、上傳和下載同時按，第二個一定被擋下 */
@@ -2137,8 +2147,9 @@ async function syncUpIn(auto){
     tt('連線中…',0);let {br,head}=await repoHead(),base=null,have=new Set();const TSU=new Map();
     if(!head){const r=await ghj('/contents/README.md','PUT',{message:'init',content:b64('收藏櫃雲端資料')});head=r.commit.sha;base=r.commit.tree.sha;have.add('README.md')}
     else{const c=await ghj('/git/commits/'+head);base=c.tree.sha;const t=await ghj('/git/trees/'+base+'?recursive=1');if(t.truncated)throw new Error('雲端檔案清單太大，讀不完整，已停止上傳');(t.tree||[]).forEach(x=>{have.add(x.path);TSU.set(x.path,x.sha)})}
-    if(have.has('data.json')&&!shaKnown(head)&&auto){toast('雲端有較新的資料，請到設定選「上傳」或「下載」處理',6000);return}
-    if(have.has('data.json')&&!shaKnown(head)&&!confirm('雲端的資料比這支手機上次同步的更新（可能在別的裝置改過）。\n繼續上傳會蓋掉雲端那份，確定嗎？\n（想拿雲端的，請按取消，改用「從雲端下載」）')){toast('已取消');return}
+    const newer=have.has('data.json')&&!(await headSame(head));
+    if(newer&&auto){toast('雲端有較新的資料，請到設定選「上傳」或「下載」處理',6000);return}
+    if(newer&&!confirm('雲端的資料比這支手機上次同步的更新（可能在別的裝置改過）。\n繼續上傳會蓋掉雲端那份，確定嗎？\n（想拿雲端的，請按取消，改用「從雲端下載」）')){toast('已取消');return}
     if(!rescueUp&&(SAVEST!=='ok'||MUTREV!==COMMITREV)){if(!auto)toast('剛剛有新的修改還在存檔，等一下再上傳',4000);else schedAuto();return}
     {const m=await kvGetS(K.meta);if(((m&&m.rev)||0)!==BASEREV){tt('⚠ 另一個分頁剛改過資料，已停止上傳，請重新整理',8000);return}if(!(await actSame())){tt('⚠ 儲存方式在另一個分頁切換過，已停止上傳，請重新整理',8000);return}}
     const t0=Date.now(),rev0=MUTREV,base0=BASEREV,{json,imgs}=packData(),tree=[];let done=0;
@@ -3193,7 +3204,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&READY&&!R
 let PKI={t:0,busy:false};
 async function pkInbox(manual){if(PKI.busy)return 0;const g=GH();if(!g.t||!g.r){if(manual)toast('要先設定雲端同步，才能讀 Gmail 的包裹通知',5000);return 0}
   if(!manual&&(!S.pkGm||Date.now()-PKI.t<120000))return 0;PKI.busy=true;PKI.t=Date.now();
-  try{let L;try{L=JSON.parse(await (await gh('/contents/pkg-inbox.json',null,null,true)).text())}
+  try{if(!manual){try{await autoPull()}catch(e){}if(syncBusy)return 0}/* 先等「雲端有沒有別台裝置的新資料」查完（有就先下載），再套用通知；不然先改了本機、才發現雲端比較新，會卡在「請選上傳或下載」 */
+    let L;try{L=JSON.parse(await (await gh('/contents/pkg-inbox.json',null,null,true)).text())}
     catch(e){if(manual)toast(e&&e.status===404?'雲端還沒有包裹通知。Gmail 自動更新還沒設定好，或這幾天沒有收到通知信。':'讀取包裹通知失敗：'+String(e&&e.message||e).slice(0,60),6000);return 0}
     if(!Array.isArray(L)){if(manual)toast('包裹通知的格式不對');return 0}
     const first=!S.pkGm;S.pkGm=true;const n=await pkApply(L);if(first&&!n)save();if(manual&&!n)toast(first?'已連上 Gmail 包裹通知 ✓ 目前沒有新的通知':'沒有新的包裹通知',4500);return n}
