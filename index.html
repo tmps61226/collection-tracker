@@ -473,7 +473,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v544・12/11';
+const APPV='v545・12/11';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1067,7 +1067,7 @@ function openDetail(id,ix){
   const srcL=[o.src,o.seller&&o.seller!==o.src?o.seller:''].filter(Boolean).map(esc).join(' · '),
    catO=(()=>{const L=S.cats.includes(cv)||!cv?S.cats:[...S.cats,cv];return (cv?'':'<option value="" selected>未分類</option>')+L.map(c=>`<option value="${esc(c)}" ${cv===c?'selected':''}>${esc(c)}</option>`).join('')})(),
    q4=(lb,val,id,aria,opts,cls)=>`<div><small>${lb}</small><b class="${val?(cls||''):'un'}">${esc(val||'未設定')}<em>▾</em></b><select id="${id}" aria-label="${aria}">${opts}</select></div>`;
-  const tags=(srcL?`<div class="dvsrc">${srcL}</div>`:'')+(single?`<div class="dcd dq4">${q4('分類',cv,'dcat','改分類',catO,'c')}${q4('角色',it.ch,'dqch','改角色',`<option value=""${it.ch?'':' selected'}>未設定</option>${(CH().includes(it.ch)||!it.ch?CH():[...CH(),it.ch]).map(k=>`<option${it.ch===k?' selected':''}>${esc(k)}</option>`).join('')}<option value="__new">＋ 新增角色…</option>`)}${q4('標籤',it.kind,'dqkd','改標籤',`<option value=""${it.kind?'':' selected'}>未標籤</option>${(KD().includes(it.kind)||!it.kind?KD():[...KD(),it.kind]).map(k=>`<option${it.kind===k?' selected':''}>${esc(k)}</option>`).join('')}`)}${q4('歸屬',ip(o,it)==='1'?(it.fn?'幫 '+it.fn:'幫朋友買'):'我的','dqow','改歸屬',`<option value="0"${ip(o,it)==='1'?'':' selected'}>我的</option><option value="1"${ip(o,it)==='1'?' selected':''}>幫朋友買</option>`)}</div>`
+  const tags=(srcL?`<div class="dvsrc">${srcL}</div>`:'')+(single?`<div class="dcd dq4">${q4('分類',cv,'dcat','改分類',catO,'c')}${q4('標籤',it.kind,'dqkd','改標籤',`<option value=""${it.kind?'':' selected'}>未標籤</option>${(KD().includes(it.kind)||!it.kind?KD():[...KD(),it.kind]).map(k=>`<option${it.kind===k?' selected':''}>${esc(k)}</option>`).join('')}`)}${q4('歸屬',ip(o,it)==='1'?(it.fn?'幫 '+it.fn:'幫朋友買'):'我的','dqow','改歸屬',`<option value="0"${ip(o,it)==='1'?'':' selected'}>我的</option><option value="1"${ip(o,it)==='1'?' selected':''}>幫朋友買</option>`)}${q4('角色',it.ch,'dqch','改角色',`<option value=""${it.ch?'':' selected'}>未設定</option>${(CH().includes(it.ch)||!it.ch?CH():[...CH(),it.ch]).map(k=>`<option${it.ch===k?' selected':''}>${esc(k)}</option>`).join('')}<option value="__new">＋ 新增角色…</option>`)}</div>`
    :`<div class="dtg2"><span class="tg c">${esc(cv||'未分類')} <em>▾</em><select id="dcat" aria-label="改分類">${catO}</select></span>${chs.map(c=>`<span class="tg">${esc(c)}</span>`).join('')}</div>`);
   /* 三個數字：數量｜單件成本｜賣出賺多少（還沒賣就顯示付款狀態） */
   const np1=single?isNP(it):o.items.every(isNP),cu1=single?!!it.cu:o.items.some(i=>i.cu),sU=single?n:soldUnits(o),sR=single?(+it.sp||0):soldRev(o);
@@ -4144,7 +4144,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v544 9754184';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v545 447f4d6';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
