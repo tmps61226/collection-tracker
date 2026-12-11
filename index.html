@@ -473,7 +473,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v546・12/11';
+const APPV='v547・12/11';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -874,7 +874,10 @@ const STAL=[[/yodobashi|ヨドバシ/,['友都巴西','友都八喜','優都巴�
 let AVC=null;const nkey=x=>String(x||'').trim().toLowerCase();
 const avgMap=()=>{if(AVC)return AVC;const T=new Map();items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(i=>{if(!i.avg||!i.name)return;const q=+i.qty||1,k=nkey(i.name),t=T.get(k)||[0,0];t[0]+=rawUnit(o,i)*q;t[1]+=q;T.set(k,t)})});AVC=new Map([...T].map(([k,t])=>[k,t[0]/(t[1]||1)]));return AVC};
 const unitCost=(o,i)=>{if(i.avg&&i.name){const a=avgMap().get(nkey(i.name));if(a!=null)return a}return rawUnit(o,i)};
-const rawUnit=(o,i)=>giftO(o)||isGF(i)?0:Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipX(o))/(paidU(o)||1));
+/* 折扣照「金額比例」分給每個品項（打對折就是每件都半價）；運費、二補才是每件平分。以前折扣也是每件平分，便宜的品項會被扣到不合理 */
+const discOf=o=>Math.max(0,+o.disc||0),shipPos=o=>shipX(o)+discOf(o);
+const discLine=(o,i)=>{const d=discOf(o);if(!(d>0)||i.mg||isGF(i))return 0;const sb=sub(o);return sb>0?d*(+i.qty||0)*(+i.price||0)/sb:d*(+i.qty||1)/(paidU(o)||1)};
+const rawUnit=(o,i)=>giftO(o)||isGF(i)?0:Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipPos(o))/(paidU(o)||1)-tw(o,discLine(o,i))/(+i.qty||1));
 const soldCost=o=>o.items.reduce((a,i)=>a+(i.mg?0:sq(i)*unitCost(o,i)),0);
 const profitTW=o=>soldRev(o)-soldCost(o);
 function derive(o){if(o.status!=='have'&&o.status!=='sold')return;o.status=soldUnits(o)>=units(o)?'sold':'have';if(soldUnits(o)>0&&!o.soldDate)o.soldDate=today()}
@@ -961,7 +964,7 @@ function render(){
     const split=mixed||((o.status==='have'||o.status==='sold')&&(o.items.length>1||soldUnits(o)>0))||(o.status==='pre'&&(o.items.length>1||o.items.some(i=>i.got)))||(o.status==='wish'&&o.items.length>1);
     if(split)o.items.forEach(it=>{
       const q=+it.qty||1,n=sq(it),r=q-n;
-      const shu=shipX(o)/(o.items.filter(x=>!isGF(x)).length||1);
+      const shu=shipPos(o)/(o.items.filter(x=>!isGF(x)).length||1)-discLine(o,it)*(((n>0&&r>0)?(fs==='sold'?n:r):q)/q);
       const u=(fs==='sold'&&n>0&&r>0)?n:(n>0&&r>0?r:q);
       const gt=o.status==='pre'&&!!it.got;if(o.status==='pre'&&((fs==='have'&&!gt)||(fs==='pre'&&gt)))return;
       if(!vis(o,it,fc))return;if(fs==='have'&&r<=0)return;if(fs==='sold'&&(n<=0||r>0))return;if(HSE()&&r<=0)return;
@@ -4186,7 +4189,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v546 cc2292a';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v547 9b6c8ee';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
@@ -4227,7 +4230,7 @@ function open_(){let e=document.getElementById('tpan');if(e){e.remove();return}e
   e.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">測試工具（只有測試版有）</b>'+B('x','關閉')+'</div>'+
   '<p style="margin:6px 0;color:#555">版本：'+BUILD+'　<span id="tphash">（計算檔案雜湊中…）</span></p><p style="margin:6px 0;color:#555">建議順序：產生資料 → 自動重新開啟（記錄冷啟動）→ 快速捲動 → 打開詳情 → 改一筆 → 快照 → 到設定匯出完整備份（存到「檔案」）→ 檢查備份檔 → 清除 → 匯入全部卷。每一步的結果都會記在下面，最後按「複製紀錄」貼回對話。</p>'+
   '<b>產生測試資料（真的照片格式圖片，每張內容不同）</b><div>新架構：'+B('n50','50MB')+B('n250','250MB')+B('n500','500MB')+B('n700','700MB')+'</div><div>舊架構（之後到設定按「升級儲存方式」測遷移）：'+B('o50','50MB')+B('o250','250MB')+B('o500','500MB')+B('o700','700MB')+'</div>'+
-  '<b>放大功能預覽</b><div>'+B('zmk','建立 4 筆有訂單明細圖的假訂單（其中 2 筆預購）')+'</div>'+'<b>朋友分頁預覽</b><div>'+B('frk','建立朋友代買假資料')+'</div>'+'<b>合併預覽</b><div>'+B('mgk','建立同一張收據分開記的 4 筆假訂單')+'</div>'+'<b>免運券預覽</b><div>'+B('fsk','建立 1 筆運費 NT$60 的假預購單')+'</div>'+'<b>補運費預覽</b><div>'+B('shk','建立 4 筆運費是 0 的假舊訂單')+'</div>'+'<b>包裹追蹤預覽</b><div>'+B('pkk','建立 3 筆假預購和 4 個假包裹，打開「我的包裹」')+B('pkg','模擬收到 Gmail 包裹通知（先按左邊那顆）')+B('pks','模擬上傳包裹截圖（先按最左邊那顆）')+'</div>'+'<b>匯率預覽</b><div>'+B('fxk','建立一筆假的韓國訂單（3 樣沒填價格），打開編輯頁')+'</div>'+'<b>賣出明細預覽</b><div>'+B('svk','建立假庫存，打開「核對賣出明細」（示範，不用上傳截圖）')+'</div>'+'<b>量測</b><div>'+B('scroll','快速捲動')+B('detail','打開 20 筆詳情')+B('edit','改一筆存檔')+B('snap','整理前快照')+B('reload','重新開啟（量冷啟動）')+'</div>'+
+  '<b>放大功能預覽</b><div>'+B('zmk','建立 4 筆有訂單明細圖的假訂單（其中 2 筆預購）')+'</div>'+'<b>朋友分頁預覽</b><div>'+B('frk','建立朋友代買假資料')+'</div>'+'<b>合併預覽</b><div>'+B('mgk','建立同一張收據分開記的 4 筆假訂單')+'</div>'+'<b>免運券預覽</b><div>'+B('fsk','建立 1 筆運費 NT$60 的假預購單')+'</div>'+'<b>補運費預覽</b><div>'+B('shk','建立 4 筆運費是 0 的假舊訂單')+'</div>'+'<b>包裹追蹤預覽</b><div>'+B('pkk','建立 3 筆假預購和 4 個假包裹，打開「我的包裹」')+B('pkg','模擬收到 Gmail 包裹通知（先按左邊那顆）')+B('pks','模擬上傳包裹截圖（先按最左邊那顆）')+'</div>'+'<b>折扣預覽</b><div>'+B('dck','建立一筆朋友付一半的假訂單（6 樣，折扣 1019）')+'</div>'+'<b>匯率預覽</b><div>'+B('fxk','建立一筆假的韓國訂單（3 樣沒填價格），打開編輯頁')+'</div>'+'<b>賣出明細預覽</b><div>'+B('svk','建立假庫存，打開「核對賣出明細」（示範，不用上傳截圖）')+'</div>'+'<b>量測</b><div>'+B('scroll','快速捲動')+B('detail','打開 20 筆詳情')+B('edit','改一筆存檔')+B('snap','整理前快照')+B('reload','重新開啟（量冷啟動）')+'</div>'+
   '<b>其他</b><div>'+B('copy','複製紀錄')+B('clrlog','清除紀錄')+B('wipe','清除全部測試資料')+'</div><div id="tpst" style="margin:8px 0;color:#7a1f1f"></div><pre id="tplog" style="white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;background:#f4f4f4;padding:8px;border-radius:8px"></pre>';
   document.body.appendChild(e);(async()=>{try{const b=await (await fetch(location.href.split('#')[0].split('?')[0],{cache:'no-store'})).arrayBuffer();const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');const x=document.getElementById('tphash');if(x)x.textContent='index.html SHA-256 前 16 碼：'+h.slice(0,16)}catch(err){}})();document.getElementById('tplog').textContent=tlog().slice().reverse().join('\n');const ui=s=>{const x=document.getElementById('tpst');if(x)x.textContent=s};
   e.onclick=async ev=>{const b=ev.target.closest('[data-tp]');if(!b)return;const a=b.dataset.tp;try{
@@ -4261,6 +4264,8 @@ function open_(){let e=document.getElementById('tpan');if(e){e.remove();return}e
        {id:'sv3_'+T,status:'have',src:'LINE社群',cur:'TWD',buyDate:'2026-05-01',recvDate:'2026-05-10',pay:'paid',items:[I('假・壓克力吊飾',1,'#c9f',{price:90,ch:'酷洛米',sell:1}),I('假・壓克力吊飾',2,'#8cf',{price:90,ch:'漢頓',sell:1})]}].forEach(o=>items.unshift(mig(o)));
       const ok=await save();render();tadd('建立賣出明細假庫存：'+(ok?'完成':'失敗'));e.remove();
       svOpen([{platform:'蝦皮',orderNo:'TEST'+T,buyer:'假買家A',soldDate:'2026-12-08',goods:520,net:480,items:[{name:'現貨 萬代 三麗鷗好朋友系列 食玩 假・皇冠漢頓',qty:2,price:135,amount:270},{name:'假・Shakers扭蛋 漢頓',qty:1,price:250,amount:250}]},{platform:'賣貨便',orderNo:'CMTEST'+T,buyer:'假買家B',soldDate:'2026-12-09',items:[{name:'漢頓 假・壓克力吊飾',qty:1,price:150},{name:'假・大耳狗 夜燈',qty:1,price:300}]}]);return}
+    if(a==='dck'){const id='o1700000000008';items=items.filter(o=>o.id!==id);items.unshift(mig({id,status:'have',src:'朋友幫買',seller:'假・朋友付一半',cur:'TWD',buyDate:'2026-10-14',recvDate:'2026-11-18',pay:'paid',cat:(S.cats&&S.cats[0])||'漢頓',ship:0,disc:1019,items:[['假・草帽頓',297],['假・豆子',213],['假・菜花',213],['假・趴趴娃',228],['假・藍球球',457],['假・化妝包',636]].map(([name,price])=>({name,qty:1,price}))}));
+      const ok=await save();render();tadd('建立假折扣訂單：'+(ok?'完成':'失敗'));ui(ok?'完成：關掉這個面板，櫃子最前面 6 樣「假・」商品應該是 149／107／107／114／229／319':'失敗');return}
     if(a==='fxk'){S.rates=Object.assign({},S.rates,{KRW:0.0206});const id='o1700000000009';items=items.filter(o=>o.id!==id);items.unshift(mig({id,status:'have',src:'朋友幫買',seller:'假・男友代買',cur:'KRW',buyDate:'2026-11-28',recvDate:iso(new Date()),pay:'paid',cat:(S.cats&&S.cats[0])||'漢頓',ship:0,items:[{name:'假・韓版吊飾',qty:1,price:5000},{name:'假・韓版娃娃',qty:2,price:22000},{name:'假・韓版包包',qty:1,price:30000},{name:'假・韓版盤子',qty:1,price:41000},{name:'假・披薩公仔',qty:1,price:''},{name:'假・披薩叉子',qty:1,price:''},{name:'假・披薩鑰匙圈',qty:1,price:''}]}));
       const ok=await save();render();tadd('建立假韓國訂單：'+(ok?'完成':'失敗'));ui(ok?'完成：關掉這個面板後會打開編輯頁，按「🧮 沒填價格的品項，平均分剩下的金額」輸入 4100':'失敗');if(ok)setTimeout(()=>{try{openEd(id)}catch(e){}},900);return}
     if(a==='pkk'){const T=Date.now(),d=n=>{const x=new Date();x.setDate(x.getDate()+n);return iso(x)},O=(k,n,q)=>mig({id:'pk'+k+'_'+T,status:'pre',src:'LINE社群',seller:'假賣家'+k,cur:'TWD',buyDate:d(-20),eta:d(5),pay:'paid',cat:(S.cats&&S.cats[0])||'漢頓',items:[{name:n,qty:q||1,price:295}]});
