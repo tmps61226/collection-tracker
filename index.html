@@ -471,7 +471,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
     <div class="fpl g4"><label><input type="checkbox" id="hs">隱藏已售</label><label><input type="checkbox" id="hsl">只看打算賣</label><label><input type="checkbox" id="hsw">隱藏打算賣</label><label><input type="checkbox" id="hh">顯示已隱藏</label><label><input type="checkbox" id="hpx">含代買</label></div>
     <select id="hp" hidden><option value="hide">不含代買</option><option value="all">含代買</option></select>
   </div>
-  <div id="pfsum"></div><div id="main"></div>
+  <div id="rjbar"></div><div id="pfsum"></div><div id="main"></div>
 </div>
 <div class="nav"><div class="pill"><button id="vs" aria-label="櫃子"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="#fffaf0"/><path d="M3.5 12h17"/><rect x="6" y="6" width="2.2" height="6" rx=".6" fill="#9fd8c6" stroke="none"/><rect x="8.6" y="7" width="2.2" height="5" rx=".6" fill="#c9b8ec" stroke="none"/><path transform="translate(15.5 8.6) scale(0.9)" d="M0-3l.9 1.9 2.1.3-1.5 1.4.4 2.1L0 1.7-1.9 2.7l.4-2.1L-3-.8l2.1-.3z" fill="#f6c65b" stroke="none"/><circle cx="8.5" cy="17.3" r="2" fill="#fbd3dc" stroke="none"/><path transform="translate(15.5 17) scale(0.85)" d="M0 3.2S-3.2 1.3-3.2-.9C-3.2-2.1-2.3-3-1.3-3-.6-3-.2-2.6 0-2.1.2-2.6.6-3 1.3-3 2.3-3 3.2-2.1 3.2-.9 3.2 1.3 0 3.2 0 3.2z" fill="#f2a3b3" stroke="none"/></svg><span>收藏</span></button><button id="vg" aria-label="想買"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20S4 15.2 4 9.6C4 7 5.9 5 8.3 5c1.6 0 2.9.9 3.7 2.2C12.8 5.9 14.1 5 15.7 5 18.1 5 20 7 20 9.6 20 15.2 12 20 12 20z" fill="#fbd3dc"/><circle cx="9.3" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="14.7" cy="11" r=".9" fill="currentColor" stroke="none"/><path d="M10.8 13.2c.7.6 1.7.6 2.4 0" stroke-width="1.4"/><circle cx="7.6" cy="13" r="1" fill="#f4a3b4" stroke="none" opacity=".8"/><circle cx="16.4" cy="13" r="1" fill="#f4a3b4" stroke="none" opacity=".8"/></svg><span>想買</span></button><button class="plus" id="add" aria-label="新增"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v12M6 12h12"/><path d="M19.2 3.2v2.6M17.9 4.5h2.6M4.6 17.8v2M3.6 18.8h2" stroke-width="1.4"/></svg><span>新增</span></button><button id="vc" aria-label="月曆"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="4.2" fill="#fffaf0"/><path d="M3.6 10.2V9.2A4.2 4.2 0 0 1 7.7 5h8.6a4.2 4.2 0 0 1 4.2 4.2v1H3.6z" fill="#bfe3d6"/><path d="M3.5 10.2h17M8.3 3.3v3.2M15.7 3.3v3.2"/><path transform="translate(12 15.3) scale(0.95)" d="M0 3.2S-3.2 1.3-3.2-.9C-3.2-2.1-2.3-3-1.3-3-.6-3-.2-2.6 0-2.1.2-2.6.6-3 1.3-3 2.3-3 3.2-2.1 3.2-.9 3.2 1.3 0 3.2 0 3.2z" fill="#f2a3b3" stroke="none"/></svg><span>月曆</span></button><button id="vf" aria-label="朋友的商品"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="10.5" r="5.2" fill="#fdf0cc"/><circle cx="16.3" cy="13" r="4.3" fill="#cdeae2"/><circle cx="7.4" cy="10" r=".8" fill="currentColor" stroke="none"/><circle cx="10.6" cy="10" r=".8" fill="currentColor" stroke="none"/><path d="M8 12.3c.6.5 1.4.5 2 0" stroke-width="1.3"/><circle cx="15" cy="12.6" r=".75" fill="currentColor" stroke="none"/><circle cx="17.6" cy="12.6" r=".75" fill="currentColor" stroke="none"/><path d="M15.4 14.6c.5.4 1.3.4 1.8 0" stroke-width="1.3"/></svg><span>朋友</span></button><button id="vl" hidden aria-label="列表"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div></div>
 <div id="arp"><div class="box" id="arb"></div><input type="date" id="arpd" style="position:fixed;left:-200px;top:0;opacity:0"></div><div id="toast"></div>
@@ -481,7 +481,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v559・12/12';
+const APPV='v560・12/12';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1010,8 +1010,9 @@ function renderPf(){const el=$('pfsum');if(!el)return;if(fMode||view!=='shelf'&&
    ${P.un?`<div class="pfn">另有 ${P.un} 件成本不明（賣出 ${m(P.ur)}），沒算進來。把賣出紀錄併入買進商品就會算。</div>`:''}${P.np?`<div class="pfn">另有 ${P.np} 件標了已售出但沒填賣出金額，沒算進來。</div>`:''}
    ${ys.length>1||ys[0]==='沒填賣出日'?`<button type="button" class="pfy" data-pfy="1">${PFOP?'收起每一年 ▴':'看每一年 ▾'}</button>${PFOP?`<div class="pfl">${ys.map(y=>{const Y=P.Y[y],d=Y.r-Y.c;return `<div><span>${esc(y)}${/^\d+$/.test(y)?' 年':''}・${Y.n} 件</span><span>${m(Y.r)} − ${m(Y.c)}</span><b class="${d>=0?'up':'dn'}">${sg(d)}</b></div>`}).join('')}</div>`:''}`:''}</div>`}
 $('pfsum').addEventListener('click',e=>{if(e.target.closest('[data-pfy]')){PFOP=!PFOP;renderPf()}});
+$('rjbar').addEventListener('click',e=>{if(e.target.closest('#rjgo'))recJoinGo()});
 function render(){
-  document.body.classList.toggle('fm',fMode);AVC=null;mig79();const st=scoped($('fc').value);renderBk();renderAr(st);renderPk();try{renderPf()}catch(e){console.error(e)}
+  document.body.classList.toggle('fm',fMode);AVC=null;mig79();const st=scoped($('fc').value);renderBk();renderAr(st);renderPk();try{renderRj()}catch(e){console.error(e)}try{renderPf()}catch(e){console.error(e)}
   const act=st.filter(o=>o.status!=='wish');
   const inv=act.reduce((a,o)=>a+tw(o,paidAmt(o))-tw(o,txO(o)),0);
   const pend=st.filter(o=>o.status==='pre'||o.status==='have').reduce((a,o)=>a+tw(o,bal(o)),0);
@@ -1166,7 +1167,7 @@ function openDetail(id,ix){
   let list='',rows='';
   {const pp=pkOf(o.id);if(pp)rows+=R('📦 包裹',esc([pp.carrier,PK_ST[+pp.st||0],pp.place,(+pp.st===2&&pkDue(pp))?'期限 '+pkDue(pp):''].filter(Boolean).join('・')))}
   if(single){if(it.note)rows+=R('備註',esc(it.note));(it.sl||[]).forEach(x=>{rows+=R('賣出・'+esc([fmt(x.d),x.pf].filter(Boolean).join('・')),(+x.u||1)+' 件・NT$'+Math.round(+x.s||0).toLocaleString())})}
-  else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${isGF(i)&&!giftO(o)?'<span style="color:var(--mu)">🎁 送的</span>':isNP(i)?'<span style="color:var(--mu)">忘記價格</span>':pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
+  else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${i.cu&&sq(i)>0?'<small style="color:var(--mu);font-weight:400">'+(i.mg?'已併入・':'')+'賣出 </small>NT$'+Math.round(+i.sp||0).toLocaleString():isGF(i)&&!giftO(o)?'<span style="color:var(--mu)">🎁 送的</span>':isNP(i)?'<span style="color:var(--mu)">忘記價格</span>':pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
   /* E 版型：明細只放資料（有值才出現），可以改的功能都收在最下面「⋯」的清單裡 */
   if(o.fsc)rows+=R('運費','🎫 免運券'+(+o.fsc.ship>0?'(<span class="nt0">'+money(o,+o.fsc.ship)+'</span>)':''));else if(shipP(o)&&o.status!=='wish'&&!giftO(o))rows+=R('運費',money(o,shipP(o)));
   if(discP(o)&&o.status!=='wish'&&!giftO(o))rows+=R('折扣','<span style="color:#c0605a">−'+money(o,discP(o))+'</span>');
@@ -1207,9 +1208,9 @@ function openDetail(id,ix){
    :`<div class="dtg2"><span class="tg c">${esc(cv||'未分類')} <em>▾</em><select id="dcat" aria-label="改分類">${catO}</select></span>${chs.map(c=>`<span class="tg">${esc(c)}</span>`).join('')}</div>`);
   /* 三個數字：數量｜單件成本｜賣出賺多少（還沒賣就顯示付款狀態） */
   const np1=single?isNP(it):o.items.every(isNP),cu1=single?!!it.cu:o.items.some(i=>i.cu),sU=single?n:soldUnits(o),sR=single?(+it.sp||0):soldRev(o);
-  const c2=giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return [L[0]+' '+L[1],v>0?'NT$'+v.toLocaleString():'—']})():['單件成本',cu1&&single?'不明':(single?isGF(it):o.items.every(isGF))?'🎁 送的':np1?'忘記價格':'NT$'+ntUnit.toLocaleString()];
-  const c3=o.status==='wish'?['狀態',o.cut?'被砍單':'想買','']:sU>0&&sR>0&&!cu1?(()=>{const pf=single?sR-unitCost(o,it)*n:profitTW(o);return ['賣出 '+sU+' 件',(pf>=0?'+':'−')+'NT$'+Math.abs(Math.round(pf)).toLocaleString(),pf>=0?'up':'dn']})():giftO(o)?['成本','不算','']:(()=>{const pd=paidAmt(o),k=bal(o)<=0?['已付清','up']:(pd>0?['已付訂金','wn']:['未付清','dn']);return ['付款',k[0],k[1]]})();
-  const sum3=`<div class="dcd ds3"><div><small>數量</small><b>${cnt} 件</b></div><div${single&&!giftO(o)?' data-dpr="1"':''}><small>${c2[0]}${single&&!giftO(o)?' ✎':''}</small><b${np1||(cu1&&single)?' class="sm"':''}>${c2[1]}</b></div><div><small>${c3[0]}</small><b class="${c3[2]}${c3[0]==='付款'||c3[0]==='狀態'||c3[0]==='成本'?' sm':''}">${c3[1]}</b></div></div>`;
+  const cuA=!single&&o.items.length>0&&o.items.every(i=>i.cu);const c2=giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return [L[0]+' '+L[1],v>0?'NT$'+v.toLocaleString():'—']})():['單件成本',cu1&&(single||cuA)?'不明':(single?isGF(it):o.items.every(isGF))?'🎁 送的':np1?'忘記價格':'NT$'+ntUnit.toLocaleString()];
+  const c3=o.status==='wish'?['狀態',o.cut?'被砍單':'想買','']:cuA&&sU>0&&sR>0?['賣出 '+sU+' 件','NT$'+Math.round(sR).toLocaleString(),'up']:sU>0&&sR>0&&!cu1?(()=>{const pf=single?sR-unitCost(o,it)*n:profitTW(o);return ['賣出 '+sU+' 件',(pf>=0?'+':'−')+'NT$'+Math.abs(Math.round(pf)).toLocaleString(),pf>=0?'up':'dn']})():giftO(o)?['成本','不算','']:(()=>{const pd=paidAmt(o),k=bal(o)<=0?['已付清','up']:(pd>0?['已付訂金','wn']:['未付清','dn']);return ['付款',k[0],k[1]]})();
+  const sum3=`<div class="dcd ds3"><div><small>數量</small><b>${cnt} 件</b></div><div${single&&!giftO(o)?' data-dpr="1"':''}><small>${c2[0]}${single&&!giftO(o)?' ✎':''}</small><b${np1||(cu1&&(single||cuA))?' class="sm"':''}>${c2[1]}</b></div><div><small>${c3[0]}</small><b class="${c3[2]}${c3[0]==='付款'||c3[0]==='狀態'||c3[0]==='成本'?' sm':''}">${c3[1]}</b></div></div>`;
   /* 時間軸：買進 → 收到貨 → 賣出 → 還剩幾件（預購中用上面的進度卡，不重複） */
   const mgRecs=(()=>{if(!single||!it.mgi||!it.mgi.length)return [];const out=[],used=new Set();
     for(const m of it.mgi){if(!m||(m.u===0&&!m.r))continue;let ro=null,rix=-1;
@@ -3322,13 +3323,34 @@ $('dupm').addEventListener('click',e=>{const b=e.target.closest('[data-sv],#svgo
 /* 整筆先存：不用現在選庫存。每一項都先記成賣出紀錄（成本不明、不扣庫存），之後再到那筆賣出紀錄按「併入買進商品」對回去。
    訂單編號之前記過的那幾筆照舊不處理，避免重複 */
 function svAll(){if(!SV)return;const L=[];SV.orders.forEach(O=>{if(!O.dupe)O.its.forEach(l=>L.push(l))});if(!L.length){toast('沒有可以記的項目');return}
-  if(!confirm('把這 '+L.length+' 項先全部記成賣出紀錄？\n\n・不扣庫存，成本先算「不明」\n・之後打開那筆賣出紀錄，按「🔗 併入買進商品」就能對到庫存\n\n存了以後可以按「復原」。'))return;
+  const nO=SV.orders.filter(O=>!O.dupe&&O.its.length).length;
+  if(!confirm('把這 '+L.length+' 項先記成 '+nO+' 筆賣出訂單？\n\n・一張訂單記成一筆，裡面有它的每個商品\n・不扣庫存，成本先算「不明」\n・之後打開裡面的商品，按「🔗 併入買進商品」就能對到庫存\n\n存了以後可以按「復原」。'))return;
   L.forEach(l=>{l.mode='rec';l.pick=-1});SV.bad=0;SV.n=L.length;svGo()}
+/* 以前「另外記」的賣出紀錄是一項拆成一筆。這裡把「同一張訂單」的賣出紀錄找出來合成一筆（一筆訂單、好幾個商品）。
+   條件：都是賣出紀錄（來源是「○○（賣出）」、每個品項都是成本不明的賣出）、備註的訂單編號一樣，而且除了品項以外其他欄位都一模一樣；
+   已經併入買進商品的也可以合，買進商品記的「是哪一筆賣出」會跟著改到新的位置 */
+function recGroups(){const G=new Map(),sig=o=>{const c=Object.assign({},o);delete c.id;delete c.items;return JSON.stringify(c)};
+  items.forEach(o=>{if(!o||o.status!=='sold'||!/[（(]賣出[）)]$/.test(o.src||''))return;const no=(String(o.note||'').match(/^訂單 ([^・\s]{6,})/)||[])[1];if(!no)return;
+    if(!o.items.length||!o.items.every(i=>i.cu&&!(i.sl||[]).length&&!(i.mgi||[]).length))return;const k=sig(o);if(!G.has(k))G.set(k,{no,L:[]});G.get(k).L.push(o)});
+  const out=[];G.forEach(g=>{if(g.L.length<2)return;const nid=o=>+String(o.id).slice(1)||0;g.L.sort((a,b)=>nid(a)-nid(b)||items.indexOf(b)-items.indexOf(a));out.push(g)});return out}
+function recJoinGo(){const G=recGroups();if(!G.length)return;const nR=G.reduce((a,g)=>a+g.L.length,0),nI=G.reduce((a,g)=>a+g.L.reduce((b,o)=>b+o.items.length,0),0);
+  if(!confirm('把同一張訂單的賣出紀錄合成一筆？\n\n'+G.slice(0,6).map(g=>'・訂單 '+g.no+'：'+g.L.length+' 筆 → 1 筆（'+g.L.reduce((b,o)=>b+o.items.length,0)+' 個商品）').join('\n')+(G.length>6?'\n…還有 '+(G.length-6)+' 張訂單':'')+'\n\n商品、件數、賣出金額都不會變，只是放進同一筆訂單。\n合完可以按「復原」。'))return;
+  const tot=()=>items.reduce((a,o)=>a+o.items.reduce((b,i)=>b+sq(i)*1000003+(+i.sp||0),0),0),t0=tot(),c0=items.reduce((a,o)=>a+o.items.length,0);
+  putPrev().then(sid=>{if(!sid)return snapFail();const rm=new Set(),mv=new Map();
+    G.forEach(g=>{const T=g.L[0];g.L.slice(1).forEach(o=>{o.items.forEach((i,k)=>{mv.set(o.id+'|'+k,[T.id,T.items.length]);T.items.push(i)});rm.add(o.id)})});
+    /* 買進商品上記的「併入的是哪一筆賣出」跟著搬 */
+    items.forEach(o=>o.items.forEach(i=>(i.mgi||[]).forEach(m=>{if(!m||!m.r||!rm.has(m.r))return;const t=mv.get(m.r+'|'+(m.ri>=0?m.ri:0));if(t){m.r=t[0];m.ri=t[1]}})));
+    items=items.filter(o=>!rm.has(o.id));
+    if(tot()!==t0||items.reduce((a,o)=>a+o.items.length,0)!==c0){alert('合併前後的數字對不起來，已取消。手機裡的資料沒有變，畫面會重新載入。');location.reload();return}
+    save({undo:sid,undoMsg:'已把 '+nR+' 筆賣出紀錄合成 '+G.length+' 筆訂單'});render()})}
+function renderRj(){const el=$('rjbar');if(!el)return;if(fMode||view!=='shelf'&&view!=='list'){el.innerHTML='';return}const G=recGroups();if(!G.length){el.innerHTML='';return}
+  const nR=G.reduce((a,g)=>a+g.L.length,0);el.innerHTML=`<div class="pfc" style="display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0;font-size:13px;line-height:1.5"><b style="font-size:14.5px">🧾 有 ${nR} 筆賣出紀錄其實是同一張訂單</b><br><span style="color:var(--mu)">可以合成 ${G.length} 筆（一筆訂單、裡面好幾個商品）</span></div><button type="button" class="btn" id="rjgo" style="flex:none;font-weight:700;background:var(--tx);color:#fff">合成一筆</button></div>`}
 function svGo(){if(!SV)return;if(SV.bad){toast('有庫存不夠的項目，請先換一個或改數量',5000);return}if(!SV.n){toast('沒有要處理的項目');return}
   const P=[],R=[];SV.orders.forEach(O=>O.its.forEach(l=>{if(l.mode==='pick'&&l.c[l.pick])P.push([O,l,l.c[l.pick]]);else if(l.mode==='rec')R.push([O,l])}));
   putPrev().then(sid=>{if(!sid)return snapFail();
     P.forEach(([O,l,c])=>{const it=c.it,d=O.d||today();it.sq=sq(it)+l.q;it.sp=(+it.sp||0)+l.s;it.sl=(it.sl||[]).concat({d,pf:O.pf,n:O.no,u:l.q,s:l.s,g:l.g,t:l.name.slice(0,60)});if(!c.o.soldDate)c.o.soldDate=d;derive(c.o)});
-    R.forEach(([O,l])=>{const d=O.d||today(),n=mig(Object.assign(newOrder(),{status:'sold',src:(O.pf||'其他')+'（賣出）',start:'',buyDate:d,recvDate:'',soldDate:d,pay:'paid',note:[O.no?'訂單 '+O.no:'',O.buyer?'買家 '+O.buyer:''].filter(Boolean).join('・'),items:[{name:l.name,qty:l.q,price:0,cu:1,sq:l.q,sp:l.s}]},{id:newOid()}));derive(n);items.unshift(n)});
+    /* 另外記的賣出紀錄：同一張賣出訂單記成「一筆訂單、好幾個商品」，不再一項拆成一筆 */
+    {const G=new Map();R.forEach(([O,l])=>{(G.get(O)||G.set(O,[]).get(O)).push(l)});G.forEach((L,O)=>{const d=O.d||today(),n=mig(Object.assign(newOrder(),{status:'sold',src:(O.pf||'其他')+'（賣出）',start:'',buyDate:d,recvDate:'',soldDate:d,pay:'paid',note:[O.no?'訂單 '+O.no:'',O.buyer?'買家 '+O.buyer:''].filter(Boolean).join('・'),items:L.map(l=>({name:l.name,qty:l.q,price:0,cu:1,sq:l.q,sp:l.s}))},{id:newOid()}));derive(n);items.unshift(n)})}
     SV=null;$('dupm').classList.remove('show');save({undo:sid,undoMsg:'已記錄賣出 '+(P.length+R.length)+' 項'+(P.length?'、扣庫存 '+P.reduce((a,x)=>a+x[1].q,0)+' 件':'')});render()})}
 async function svStart(files){if(roBlock())return;if(!guardOK())return;const M=$('dupm'),msg=t=>{M.innerHTML=`<div class="mh"><button class="btn" id="dupx">關閉</button><span></span></div><div style="padding:40px 20px;text-align:center;line-height:1.7"><h3>讀取賣出明細</h3><div class="msg">${t}</div></div>`};
   SV=null;PS=null;msg('辨識中，請稍等…');M.classList.add('show');
@@ -4365,7 +4387,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v559 288592f';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v560 d1638b6';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
