@@ -472,7 +472,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v546・12/11';
+const APPV='v547・12/11';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -873,7 +873,10 @@ const STAL=[[/yodobashi|ヨドバシ/,['友都巴西','友都八喜','優都巴�
 let AVC=null;const nkey=x=>String(x||'').trim().toLowerCase();
 const avgMap=()=>{if(AVC)return AVC;const T=new Map();items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(i=>{if(!i.avg||!i.name)return;const q=+i.qty||1,k=nkey(i.name),t=T.get(k)||[0,0];t[0]+=rawUnit(o,i)*q;t[1]+=q;T.set(k,t)})});AVC=new Map([...T].map(([k,t])=>[k,t[0]/(t[1]||1)]));return AVC};
 const unitCost=(o,i)=>{if(i.avg&&i.name){const a=avgMap().get(nkey(i.name));if(a!=null)return a}return rawUnit(o,i)};
-const rawUnit=(o,i)=>giftO(o)||isGF(i)?0:Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipX(o))/(paidU(o)||1));
+/* 折扣照「金額比例」分給每個品項（打對折就是每件都半價）；運費、二補才是每件平分。以前折扣也是每件平分，便宜的品項會被扣到不合理 */
+const discOf=o=>Math.max(0,+o.disc||0),shipPos=o=>shipX(o)+discOf(o);
+const discLine=(o,i)=>{const d=discOf(o);if(!(d>0)||i.mg||isGF(i))return 0;const sb=sub(o);return sb>0?d*(+i.qty||0)*(+i.price||0)/sb:d*(+i.qty||1)/(paidU(o)||1)};
+const rawUnit=(o,i)=>giftO(o)||isGF(i)?0:Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipPos(o))/(paidU(o)||1)-tw(o,discLine(o,i))/(+i.qty||1));
 const soldCost=o=>o.items.reduce((a,i)=>a+(i.mg?0:sq(i)*unitCost(o,i)),0);
 const profitTW=o=>soldRev(o)-soldCost(o);
 function derive(o){if(o.status!=='have'&&o.status!=='sold')return;o.status=soldUnits(o)>=units(o)?'sold':'have';if(soldUnits(o)>0&&!o.soldDate)o.soldDate=today()}
@@ -960,7 +963,7 @@ function render(){
     const split=mixed||((o.status==='have'||o.status==='sold')&&(o.items.length>1||soldUnits(o)>0))||(o.status==='pre'&&(o.items.length>1||o.items.some(i=>i.got)))||(o.status==='wish'&&o.items.length>1);
     if(split)o.items.forEach(it=>{
       const q=+it.qty||1,n=sq(it),r=q-n;
-      const shu=shipX(o)/(o.items.filter(x=>!isGF(x)).length||1);
+      const shu=shipPos(o)/(o.items.filter(x=>!isGF(x)).length||1)-discLine(o,it)*(((n>0&&r>0)?(fs==='sold'?n:r):q)/q);
       const u=(fs==='sold'&&n>0&&r>0)?n:(n>0&&r>0?r:q);
       const gt=o.status==='pre'&&!!it.got;if(o.status==='pre'&&((fs==='have'&&!gt)||(fs==='pre'&&gt)))return;
       if(!vis(o,it,fc))return;if(fs==='have'&&r<=0)return;if(fs==='sold'&&(n<=0||r>0))return;if(HSE()&&r<=0)return;
