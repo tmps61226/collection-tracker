@@ -473,7 +473,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v538・12/10';
+const APPV='v540・12/11';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -816,6 +816,8 @@ function fchips(c){const it=fitOf(c);if(!it||ip(c.o,it)!=='1')return '';const k=
 const HB=c=>`<button class="hb" data-hide="${c.o.id}|${c.ix}" aria-label="${c.hid?'取消隱藏':'隱藏'}">${c.hid?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path d="M4 20L20 4"/></svg>'}</button>`;
 const pp=(o,n,d=0)=>money(o,n)+(o.cur!=='TWD'||effRate(o)!==1||d>0?`<span class="tw"><i class="nt">NT$</i>${Math.round(tw(o,n-d)).toLocaleString()}</span>`:'');
 /* 忘記價格：自己出國現場買、忘了多少錢的品項（it.np）；有填價格就不算 */
+/* 送的：訂單裡單一個品項是別人送的／賣家附的贈品（it.gf），不用錢、不算成本、不分攤運費。有填價格就當一般品項 */
+const isGF=i=>!!(i&&i.gf)&&!(+i.price>0),GFL=['🎁','送的'],paidU=o=>o.items.reduce((a,i)=>a+(isGF(i)?0:(+i.qty||1)),0);
 const isNP=i=>!!(i&&i.np)&&!(+i.price>0),NPT='<span class="tw" style="color:var(--mu)">忘記價格</span>';
 const gfP=c=>!(c.price>0)?`<span class="tw" style="color:var(--mu);font-size:12px;white-space:nowrap">${c.gift[0]} ${c.gift[1]}</span>`:`<i class="gfi">${c.gift[0]}</i>`+pp(c.o,c.price,0);
 const cp=c=>c.gift?gfP(c):c.np?NPT:c.avgNT!=null&&!c.cu?money(c.o,c.price)+`<span class="tw"><i class="nt">NT$</i>${Math.round(c.avgNT).toLocaleString()}<i style="font-style:normal;font-size:10px;margin-left:2px">均</i></span>`:c.cu?`<span class="tw" style="color:var(--mu)">賣出 NT$${Math.round(c.sp).toLocaleString()}</span>`:pp(c.o,c.price,cTx(c));
@@ -835,7 +837,7 @@ const STAL=[[/yodobashi|ヨドバシ/,['友都巴西','友都八喜','優都巴�
 let AVC=null;const nkey=x=>String(x||'').trim().toLowerCase();
 const avgMap=()=>{if(AVC)return AVC;const T=new Map();items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(i=>{if(!i.avg||!i.name)return;const q=+i.qty||1,k=nkey(i.name),t=T.get(k)||[0,0];t[0]+=rawUnit(o,i)*q;t[1]+=q;T.set(k,t)})});AVC=new Map([...T].map(([k,t])=>[k,t[0]/(t[1]||1)]));return AVC};
 const unitCost=(o,i)=>{if(i.avg&&i.name){const a=avgMap().get(nkey(i.name));if(a!=null)return a}return rawUnit(o,i)};
-const rawUnit=(o,i)=>giftO(o)?0:Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipX(o))/(units(o)||1));
+const rawUnit=(o,i)=>giftO(o)||isGF(i)?0:Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipX(o))/(paidU(o)||1));
 const soldCost=o=>o.items.reduce((a,i)=>a+(i.mg?0:sq(i)*unitCost(o,i)),0);
 const profitTW=o=>soldRev(o)-soldCost(o);
 function derive(o){if(o.status!=='have'&&o.status!=='sold')return;o.status=soldUnits(o)>=units(o)?'sold':'have';if(soldUnits(o)>0&&!o.soldDate)o.soldDate=today()}
@@ -922,13 +924,13 @@ function render(){
     const split=mixed||((o.status==='have'||o.status==='sold')&&(o.items.length>1||soldUnits(o)>0))||(o.status==='pre'&&(o.items.length>1||o.items.some(i=>i.got)))||(o.status==='wish'&&o.items.length>1);
     if(split)o.items.forEach(it=>{
       const q=+it.qty||1,n=sq(it),r=q-n;
-      const shu=shipX(o)/(o.items.length||1);
+      const shu=shipX(o)/(o.items.filter(x=>!isGF(x)).length||1);
       const u=(fs==='sold'&&n>0&&r>0)?n:(n>0&&r>0?r:q);
       const gt=o.status==='pre'&&!!it.got;if(o.status==='pre'&&((fs==='have'&&!gt)||(fs==='pre'&&gt)))return;
       if(!vis(o,it,fc))return;if(fs==='have'&&r<=0)return;if(fs==='sold'&&(n<=0||r>0))return;if(HSE()&&r<=0)return;
-      cells.push({o,ix:o.items.indexOf(it),sl:!!it.sell,sn:n,rn:r,q:u,base:it.name||'未命名',hid:!!(it.hide||it.mg),cat:ic(o,it),name:(it.sell&&r>0?'💰 ':'')+(it.name||'未命名')+(n>0&&r>0?' ×'+u:q>1&&n===0?' ×'+q:''),img:it.img?it.img.s:cover(o),price:giftO(o)?(+it.price||0)*u:(+it.price||0)*u+shu+bagLine(o,it)*(u/q),gift:giftO(o)?giftL(o):null,tag:n>=q?'已售出':n>0?'已售 '+n+'/'+q:'',cu:!!it.cu,np:isNP(it),sp:+it.sp||0,st:gt?'have':undefined,ch:it.ch||'',avgNT:it.avg?unitCost(o,it)*u:null});
+      cells.push({o,ix:o.items.indexOf(it),sl:!!it.sell,sn:n,rn:r,q:u,base:it.name||'未命名',hid:!!(it.hide||it.mg),cat:ic(o,it),name:(it.sell&&r>0?'💰 ':'')+(it.name||'未命名')+(n>0&&r>0?' ×'+u:q>1&&n===0?' ×'+q:''),img:it.img?it.img.s:cover(o),price:giftO(o)?(+it.price||0)*u:isGF(it)?0:(+it.price||0)*u+shu+bagLine(o,it)*(u/q),gift:giftO(o)?giftL(o):isGF(it)?GFL:null,tag:n>=q?'已售出':n>0?'已售 '+n+'/'+q:'',cu:!!it.cu,np:isNP(it),sp:+it.sp||0,st:gt?'have':undefined,ch:it.ch||'',avgNT:it.avg?unitCost(o,it)*u:null});
     });
-    else cells.push({o,ix:-1,q:o.items.length===1?(+o.items[0].qty||1):0,base:o.items.length===1?(o.items[0].name||''):'',hid:o.items.every(i=>i.hide||i.mg),cat:ic(o,o.items[0]),name:(o.items.some(i=>i.sell&&sq(i)<(+i.qty||1))?'💰 ':'')+title(o),img:(o.items.length===1&&o.items[0].img)?o.items[0].img.s:cover(o),price:giftO(o)?sub(o):total(o),gift:giftO(o)?giftL(o):null,np:o.items.every(isNP),ch:o.items.length===1?(o.items[0].ch||''):'',avgNT:(o.items.length===1&&o.items[0].avg)?unitCost(o,o.items[0])*(+o.items[0].qty||1):null});
+    else cells.push({o,ix:-1,q:o.items.length===1?(+o.items[0].qty||1):0,base:o.items.length===1?(o.items[0].name||''):'',hid:o.items.every(i=>i.hide||i.mg),cat:ic(o,o.items[0]),name:(o.items.some(i=>i.sell&&sq(i)<(+i.qty||1))?'💰 ':'')+title(o),img:(o.items.length===1&&o.items[0].img)?o.items[0].img.s:cover(o),price:giftO(o)?sub(o):total(o),gift:giftO(o)?giftL(o):o.items.every(isGF)?GFL:null,np:o.items.every(isNP),ch:o.items.length===1?(o.items[0].ch||''):'',avgNT:(o.items.length===1&&o.items[0].avg)?unitCost(o,o.items[0])*(+o.items[0].qty||1):null});
   };
   l.forEach(mk);
   {const gk=c=>[c.cat,c.base.trim().toLowerCase(),c.tag==='已售出'?'已售出':'',c.ch||''].join('|'),keys=new Set(cells.filter(c=>c.q&&c.base).map(gk)),n0=cells.length,inL=new Set(l),byName=new Map();cells.forEach(c=>{if(c.q&&c.base){const n=c.base.trim().toLowerCase();if(!byName.has(n))byName.set(n,c)}});VISX=1;try{items.filter(o=>!inL.has(o)&&okO(o)).forEach(mk)}finally{VISX=0}
@@ -1025,7 +1027,7 @@ function openDetail(id,ix){
   let list='',rows='';
   {const pp=pkOf(o.id);if(pp)rows+=R('📦 包裹',esc([pp.carrier,PK_ST[+pp.st||0],pp.place,(+pp.st===2&&pkDue(pp))?'期限 '+pkDue(pp):''].filter(Boolean).join('・')))}
   if(single){if(it.note)rows+=R('備註',esc(it.note));(it.sl||[]).forEach(x=>{rows+=R('賣出・'+esc([fmt(x.d),x.pf].filter(Boolean).join('・')),(+x.u||1)+' 件・NT$'+Math.round(+x.s||0).toLocaleString())})}
-  else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${isNP(i)?'<span style="color:var(--mu)">忘記價格</span>':pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
+  else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${isGF(i)&&!giftO(o)?'<span style="color:var(--mu)">🎁 送的</span>':isNP(i)?'<span style="color:var(--mu)">忘記價格</span>':pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
   /* E 版型：明細只放資料（有值才出現），可以改的功能都收在最下面「⋯」的清單裡 */
   if(o.fsc)rows+=R('運費','🎫 免運券'+(+o.fsc.ship>0?'(<span class="nt0">'+money(o,+o.fsc.ship)+'</span>)':''));else if(shipP(o)&&o.status!=='wish'&&!giftO(o))rows+=R('運費',money(o,shipP(o)));
   if(discP(o)&&o.status!=='wish'&&!giftO(o))rows+=R('折扣','<span style="color:#c0605a">−'+money(o,discP(o))+'</span>');
@@ -1045,7 +1047,7 @@ function openDetail(id,ix){
   const cnt=single?q+frq:o.items.reduce((a,i)=>a+(+i.qty||1),0);
   const ntTot=Math.round(single?unitCost(o,it)*q:tw(o,total(o))),ntUnit=Math.round(single?unitCost(o,it):tw(o,total(o))/(units(o)||1));
   const pst=(()=>{const pd=paidAmt(o),k=payUnk(o)?['付款未記錄','y']:bal(o)<=0?['已付清','g']:(pd>0?['已付訂金','y']:['未付清','r']);return `<i class="pt ${k[1]}">${k[0]}</i>`})();
-  const stats=`<div class="dst"><div class="m"><b>${cnt} 件</b>數量</div><div class="p" style="position:relative"><b${cfs(ic(o,single?it:null)||'未分類',1)}>${esc(ic(o,single?it:null)||'未分類')} <span style="font-size:12px;opacity:.55">▾</span></b>分類<select id="dcat" aria-label="改分類" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px">${(()=>{const cv=ic(o,single?it:null),L=S.cats.includes(cv)||!cv?S.cats:[...S.cats,cv];return (cv?'':'<option value="" selected>未分類</option>')+L.map(c=>`<option value="${esc(c)}" ${cv===c?'selected':''}>${esc(c)}</option>`).join('')})()}</select></div>${giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return `<div class="y"><i class="pt g">不算成本</i><b>${v>0?'NT$'+v.toLocaleString():L[0]}</b><span>${v>0?L[0]+' ':''}${L[1]}</span></div></div>`})():`<div class="y">${(single&&it.cu)||o.status==='wish'?'':pst}<b${(single?isNP(it):o.items.every(isNP))?' style="font-size:20px"':''}>${single&&it.cu?'不明':(single?isNP(it):o.items.every(isNP))?'忘記價格':'NT$'+ntUnit.toLocaleString()}</b><span>單件成本</span></div></div>`}`;
+  const stats=`<div class="dst"><div class="m"><b>${cnt} 件</b>數量</div><div class="p" style="position:relative"><b${cfs(ic(o,single?it:null)||'未分類',1)}>${esc(ic(o,single?it:null)||'未分類')} <span style="font-size:12px;opacity:.55">▾</span></b>分類<select id="dcat" aria-label="改分類" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px">${(()=>{const cv=ic(o,single?it:null),L=S.cats.includes(cv)||!cv?S.cats:[...S.cats,cv];return (cv?'':'<option value="" selected>未分類</option>')+L.map(c=>`<option value="${esc(c)}" ${cv===c?'selected':''}>${esc(c)}</option>`).join('')})()}</select></div>${giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return `<div class="y"><i class="pt g">不算成本</i><b>${v>0?'NT$'+v.toLocaleString():L[0]}</b><span>${v>0?L[0]+' ':''}${L[1]}</span></div></div>`})():`<div class="y">${(single&&it.cu)||o.status==='wish'?'':pst}<b${(single?isNP(it)||isGF(it):o.items.every(isNP)||o.items.every(isGF))?' style="font-size:20px"':''}>${single&&it.cu?'不明':(single?isGF(it):o.items.every(isGF))?'🎁 送的':(single?isNP(it):o.items.every(isNP))?'忘記價格':'NT$'+ntUnit.toLocaleString()}</b><span>單件成本</span></div></div>`}`;
   const gotBtn=o.status==='pre'&&!(single&&it.got&&o.items.length>1)?'<button class="dgot" id="dgot">收到貨了</button>':'';
   let prog='';
   if(o.status==='pre'&&o.eta){const d0=new Date(today()+'T00:00'),e=new Date(o.eta+'T00:00'),st=new Date((o.buyDate||o.start||today())+'T00:00');const dl=Math.round((e-d0)/864e5),span=Math.max(1,Math.round((e-st)/864e5)),pct=Math.max(4,Math.min(100,Math.round((1-dl/span)*100)));
@@ -1060,7 +1062,7 @@ function openDetail(id,ix){
   const tags=`<div class="dtg2"><span class="tg c">${esc(cv||'未分類')} <em>▾</em><select id="dcat" aria-label="改分類">${(()=>{const L=S.cats.includes(cv)||!cv?S.cats:[...S.cats,cv];return (cv?'':'<option value="" selected>未分類</option>')+L.map(c=>`<option value="${esc(c)}" ${cv===c?'selected':''}>${esc(c)}</option>`).join('')})()}</select></span>${chs.map(c=>`<span class="tg">${esc(c)}</span>`).join('')}${single&&it.kind?`<span class="tg">${esc(it.kind)}</span>`:''}${o.src?`<span class="tg">${esc(o.src)}</span>`:''}${o.seller&&o.seller!==o.src?`<span class="tg">${esc(o.seller)}</span>`:''}</div>`;
   /* 三個數字：數量｜單件成本｜賣出賺多少（還沒賣就顯示付款狀態） */
   const np1=single?isNP(it):o.items.every(isNP),cu1=single?!!it.cu:o.items.some(i=>i.cu),sU=single?n:soldUnits(o),sR=single?(+it.sp||0):soldRev(o);
-  const c2=giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return [L[0]+' '+L[1],v>0?'NT$'+v.toLocaleString():'—']})():['單件成本',cu1&&single?'不明':np1?'忘記價格':'NT$'+ntUnit.toLocaleString()];
+  const c2=giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return [L[0]+' '+L[1],v>0?'NT$'+v.toLocaleString():'—']})():['單件成本',cu1&&single?'不明':(single?isGF(it):o.items.every(isGF))?'🎁 送的':np1?'忘記價格':'NT$'+ntUnit.toLocaleString()];
   const c3=o.status==='wish'?['狀態',o.cut?'被砍單':'想買','']:sU>0&&sR>0&&!cu1?(()=>{const pf=single?sR-unitCost(o,it)*n:profitTW(o);return ['賣出 '+sU+' 件',(pf>=0?'+':'−')+'NT$'+Math.abs(Math.round(pf)).toLocaleString(),pf>=0?'up':'dn']})():giftO(o)?['成本','不算','']:(()=>{const pd=paidAmt(o),k=bal(o)<=0?['已付清','up']:(pd>0?['已付訂金','wn']:['未付清','dn']);return ['付款',k[0],k[1]]})();
   const sum3=`<div class="dcd ds3"><div><small>數量</small><b>${cnt} 件</b></div><div><small>${c2[0]}</small><b${np1||(cu1&&single)?' class="sm"':''}>${c2[1]}</b></div><div><small>${c3[0]}</small><b class="${c3[2]}${c3[0]==='付款'||c3[0]==='狀態'||c3[0]==='成本'?' sm':''}">${c3[1]}</b></div></div>`;
   /* 時間軸：買進 → 收到貨 → 賣出 → 還剩幾件（預購中用上面的進度卡，不重複） */
@@ -1261,11 +1263,11 @@ ${it.img?`<div class="itools">${it.img.o?`<button class="btn" data-iun="${i}">�
       <div class="fr" style="padding:6px 0"><span>角色</span><select data-i="${i}" data-k="ch"><option value="">未設定</option>${(CH().includes(it.ch)||!it.ch?CH():[...CH(),it.ch]).map(k=>`<option ${it.ch===k?'selected':''}>${esc(k)}</option>`).join('')}<option value="__new">＋ 新增角色…</option></select></div>
       ${(it.kind==='扭蛋'||/扭蛋|轉蛋|盲|盒玩|一番賞/.test(it.name||'')||(+it.qty||1)>1)?`<div style="margin:4px 0 6px"><button class="btn" data-chs="${i}">＋ 一次輸入多個角色（自動拆成多個品項）</button></div>`:''}
       <div class="fr love" style="padding:6px 0"><span>喜愛</span><span>${[1,2,3,4,5].map(n=>`<span data-hi="${i}|${n}">${n<=lv(cur,it)?'♥':'♡'}</span>`).join('')}</span></div>
-      ${(+it.qty||1)>1?`<div style="margin:4px 0 6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-split="${i}">＋ 拆出一款（盲盒不同款式）</button><button class="btn" data-spc="${i}">＋ 一次分成多款（例如顏色）</button></div>`:''}<div class="two"><input data-i="${i}" data-k="qty" type="number" inputmode="numeric" placeholder="數量" value="${esc(it.qty)}"><input data-i="${i}" data-k="price" type="number" inputmode="decimal" placeholder="${isNP(it)?'忘記了':'單價'}" value="${isNP(it)?'':esc(it.price)}"${isNP(it)?' disabled':''}></div><div class="npr"><button type="button" data-np="${i}" class="${isNP(it)?'on':''}">${isNP(it)?'✓ 忘記價格（再按取消）':'🤔 忘記價格'}</button></div>${cur.taxf?`<input data-i="${i}" data-k="tx" type="number" inputmode="decimal" placeholder="（選填）這個品項的退稅金額（${CURN[cur.cur]||cur.cur}，合計）" value="${esc(it.tx||'')}" style="margin-top:6px">`:''}
+      ${(+it.qty||1)>1?`<div style="margin:4px 0 6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-split="${i}">＋ 拆出一款（盲盒不同款式）</button><button class="btn" data-spc="${i}">＋ 一次分成多款（例如顏色）</button></div>`:''}<div class="two"><input data-i="${i}" data-k="qty" type="number" inputmode="numeric" placeholder="數量" value="${esc(it.qty)}"><input data-i="${i}" data-k="price" type="number" inputmode="decimal" placeholder="${isGF(it)?'送的':isNP(it)?'忘記了':'單價'}" value="${isNP(it)||isGF(it)?'':esc(it.price)}"${isNP(it)||isGF(it)?' disabled':''}></div><div class="npr" style="gap:8px;flex-wrap:wrap"><button type="button" data-gf="${i}" class="${isGF(it)?'on':''}">${isGF(it)?'✓ 送的（再按取消）':'🎁 送的'}</button><button type="button" data-np="${i}" class="${isNP(it)?'on':''}">${isNP(it)?'✓ 忘記價格（再按取消）':'🤔 忘記價格'}</button></div>${cur.taxf?`<input data-i="${i}" data-k="tx" type="number" inputmode="decimal" placeholder="（選填）這個品項的退稅金額（${CURN[cur.cur]||cur.cur}，合計）" value="${esc(it.tx||'')}" style="margin-top:6px">`:''}
       ${cur.status==='have'||cur.status==='sold'?`<div class="sell"><span>已售出</span><button data-sq="${i}" data-d="-1">−</button><b>${sq(it)} / ${+it.qty||1}</b><button data-sq="${i}" data-d="1">＋</button>${sq(it)?`<input data-i="${i}" data-k="sp" type="number" inputmode="decimal" placeholder="賣了多少（台幣總額）" value="${esc(it.sp||'')}">`:''}</div>`:''}
 </div>`).join('')}
     <input type="file" id="itf" accept="image/*" hidden>
-    <button class="btn" id="addit">＋ 新增品項</button>${units(cur)>1?(cur.even?'<button class="btn" id="evn">↩ 還原各自價格（目前已平均分攤）</button>':'<button class="btn" id="evn">⚖ 整筆總價平均分給每件</button>'+(cur.items.some(i=>+i.price>0)&&cur.items.some(i=>!(+i.price>0))?'<button class="btn" id="fil">🧮 沒填價格的品項，平均分剩下的金額</button>':'')):''}${cur.items.filter(i=>i.img&&!i.img.o).length?`<button class="btn" id="bgord">✂️ 全部品項去背（${cur.items.filter(i=>i.img&&!i.img.o).length} 張）</button>`:''}${dupGroups(cur).length?`<button class="btn" id="mrg">合併相同品項（${dupGroups(cur).length} 組）</button>`:''}</div>
+    <button class="btn" id="addit">＋ 新增品項</button>${units(cur)>1?(cur.even?'<button class="btn" id="evn">↩ 還原各自價格（目前已平均分攤）</button>':'<button class="btn" id="evn">⚖ 整筆總價平均分給每件</button>'+(cur.items.some(i=>+i.price>0)&&cur.items.some(i=>!(+i.price>0)&&!i.gf)?'<button class="btn" id="fil">🧮 沒填價格的品項，平均分剩下的金額</button>':'')):''}${cur.items.filter(i=>i.img&&!i.img.o).length?`<button class="btn" id="bgord">✂️ 全部品項去背（${cur.items.filter(i=>i.img&&!i.img.o).length} 張）</button>`:''}${dupGroups(cur).length?`<button class="btn" id="mrg">合併相同品項（${dupGroups(cur).length} 組）</button>`:''}</div>
   ${cur.items.some(i=>ip(cur,i)==='1')?`<div class="cd"><h3>朋友付款狀態</h3>${seg('fpd',[['0','朋友還沒付錢'],['1','朋友已付錢'],['g','🎁 送禮']])}${cur.fpd==null?'<div class="msg" style="color:#9a6a1f">還沒選付款狀態：朋友頁會先看品項的「朋友實付」，有付足就算已付清；沒填實付的會列在「付款待確認」。</div>':''}<div class="msg">到貨後，「朋友還沒付錢」的商品會繼續顯示在收藏櫃，提醒你跟朋友收錢；選「已付錢」才會自動隱藏。</div></div>`:''}
   ${cur.items.some(i=>ip(cur,i)==='1')&&cur.items.some(i=>ip(cur,i)!=='1')?`<div class="cd"><h3>朋友分攤</h3>${fr('朋友付你的金額','fpaid','number','例如 189')}<div class="msg" id="fph" style="margin-top:6px"></div></div>`:''}
   ${cur.status==='pre'||cur.status==='wish'?`<div class="cd"><h3>${cur.status==='wish'?'發售狀態':'預購貨況'}</h3>${cur.status==='pre'?`<div style="display:flex;gap:8px"><div style="flex:1;min-width:0">${seg('fs',Object.keys(FS).map(p=>[p,FS[p]]))}</div><div style="flex:1.5;min-width:0">${seg('tg',[['1','未成團'],['2','已成團'],['3','已買到']])}</div></div>`:seg('fs',Object.keys(FS).map(p=>[p,FS[p]]))}</div>`:''}
@@ -1311,7 +1313,7 @@ MO.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.f===
   [...new Set([...FL,...ALL])].forEach(e=>{const cl=e.classList;['add','remove','toggle'].forEach(k=>{const f=cl[k].bind(cl);cl[k]=(...a)=>{const r=f(...a);if(a[0]==='show')sync();return r}})})}
 function onField(ev){
   const e=ev.target;
-  if(e.dataset.i!==undefined){const it=cur.items[+e.dataset.i];if(it){if(e.dataset.k==='ch'&&e.value==='__new'){const v=(prompt('新增角色名稱（例如 美樂蒂）')||'').trim();if(v){const cv=canon(v);if(!CH().includes(cv))S.chars=[...CH(),cv];it.ch=cv;save()}drawEd();return}it[e.dataset.k]=e.value;if(e.dataset.k==='sp'){const q=MO.querySelector('[data-f="_sold"]');if(q)q.value=cur.items.reduce((a,i)=>a+(+i.sp||0),0)||''}if(e.dataset.k==='price'&&e.value!==''&&+e.value>=0){delete it.cu;delete it.np}if(e.dataset.k==='proxy'){if(e.value==='1'&&cur.fpd==null)cur.fpd='0';drawEd();return}if(e.dataset.k==='price'&&cur.even){cur.even='';delete cur.tw0;delete cur._s0;cur.items.forEach(x=>delete x.p0)}upd()}return}
+  if(e.dataset.i!==undefined){const it=cur.items[+e.dataset.i];if(it){if(e.dataset.k==='ch'&&e.value==='__new'){const v=(prompt('新增角色名稱（例如 美樂蒂）')||'').trim();if(v){const cv=canon(v);if(!CH().includes(cv))S.chars=[...CH(),cv];it.ch=cv;save()}drawEd();return}it[e.dataset.k]=e.value;if(e.dataset.k==='sp'){const q=MO.querySelector('[data-f="_sold"]');if(q)q.value=cur.items.reduce((a,i)=>a+(+i.sp||0),0)||''}if(e.dataset.k==='price'&&e.value!==''&&+e.value>=0){delete it.cu;delete it.np;if(+e.value>0)delete it.gf}if(e.dataset.k==='proxy'){if(e.value==='1'&&cur.fpd==null)cur.fpd='0';drawEd();return}if(e.dataset.k==='price'&&cur.even){cur.even='';delete cur.tw0;delete cur._s0;cur.items.forEach(x=>delete x.p0)}upd()}return}
   const f=e.dataset.f;if(!f)return;
   if(f==='ship')delete cur._sd;
   if(f==='feeAmt'&&+e.value>0&&cur.feeLater!=='1'){cur.feeAmt=e.value;cur.feeLater='1';drawEd();return}
@@ -1357,7 +1359,8 @@ MO.addEventListener('click',ev=>{
   if(th){const k=+th.dataset.c,m=cur.imgs[k];if(m&&m.s)zoomView(m.s,k);return}
   if(!b)return;const id=b.id;
   if(b.dataset.sq!==undefined){const it=cur.items[+b.dataset.sq],q=+it.qty||1;it.sq=Math.max(0,Math.min(q,sq(it)+(+b.dataset.d)));if(!it.sq)it.sp='';derive(cur);drawEd();return}
-  if(b.dataset.np!=null){const it=cur.items[+b.dataset.np];if(it){if(isNP(it))delete it.np;else{it.np=1;it.price=''}}drawEd();return}
+  if(b.dataset.np!=null){const it=cur.items[+b.dataset.np];if(it){if(isNP(it))delete it.np;else{it.np=1;it.price='';delete it.gf}}drawEd();return}
+  if(b.dataset.gf!=null){const it=cur.items[+b.dataset.gf];if(it){if(isGF(it))delete it.gf;else{it.gf=1;it.price='';delete it.np;delete it.cu;delete it.p0}}drawEd();return}
   if(b.id==='efsc'){delete cur._sd;(ADV.ex=ADV.ex||{}).ship=true;if(cur.fsc){cur.ship=+cur.fsc.ship||0;if(cur.fsc.tot!==undefined)cur.tot=cur.fsc.tot;delete cur.fsc}else{cur.fsc={ship:+cur.ship||0};if(cur.tot!==undefined)cur.fsc.tot=cur.tot;cur.ship=0;delete cur.tot}drawEd();return}
   if(b.dataset.ex){const k=b.dataset.ex,on=xon(k);if(k==='ship')delete cur._sd;(ADV.ex=ADV.ex||{})[k]=!on;if(on){if(k==='ship')cur.ship=0;else if(k==='deposit'){cur.deposit=0;if(cur.pay==='deposit')cur.pay='unpaid'}else cur[k]=''}else if(k==='deposit')cur.pay='deposit';drawEd();return}
   if(b.dataset.k){let v=b.dataset.v;const prev=cur[b.dataset.k];if(b.dataset.k==='pay'){if(v===prev)v='unpaid';if(ADV.ex)delete ADV.ex.deposit}if((b.dataset.k==='fs'||b.dataset.k==='tg')&&v===prev)v='';if(b.dataset.k==='proxy'&&v==='1'&&cur.fpd==null)cur.fpd='0';
@@ -1867,7 +1870,7 @@ SO.addEventListener('input',e=>{if(e.target.id==='sgk')try{localStorage.setItem(
 const GO=()=>{try{return JSON.parse(lsGet('setGrp')||'{}')}catch(e){return{}}};
 const grpSet=()=>{const o=GO(),cs=[...SO.querySelectorAll(':scope>.cd')];GRPS.forEach(([n,re])=>{const L=cs.filter(c=>re.test(((c.querySelector('h3')||{}).textContent||'').trim()));if(!L.length)return;const g=document.createElement('div');g.className='gp'+(o[n]?'':' shut');g.dataset.g=n;g.innerHTML='<div class="gh" data-g="'+n+'"><h2>'+n+'</h2></div><div class="gb"></div>';SO.appendChild(g);L.forEach(c=>g.querySelector('.gb').appendChild(c))})};
 const de0=drawEd;drawEd=function(){de0();if(cur&&cur.chk){const M=$('mo'),mh=M.querySelector('.mh');let n=0;const mark=el=>{if(el){el.classList.add('tbc');n++}};
-  cur.items.forEach((it,i)=>{if(!String(it.name||'').trim())mark(M.querySelector('input[data-i="'+i+'"][data-k="name"]'));if(!(+it.price>0)&&!it.cu&&!isNP(it))mark(M.querySelector('input[data-i="'+i+'"][data-k="price"]'));if(!(+it.qty>0)||+it.qty>99)mark(M.querySelector('input[data-i="'+i+'"][data-k="qty"]'));if(+it.price<0||+it.price>(cur.cur==='KRW'?5e7:cur.cur==='JPY'?2e6:2e5))mark(M.querySelector('input[data-i="'+i+'"][data-k="price"]'))});const fut=x=>x&&(isNaN(new Date(x+'T00:00'))||new Date(x+'T00:00')>new Date(Date.now()+730*864e5));if(cur.buyDate&&(fut(cur.buyDate)||cur.buyDate>today()))mark(M.querySelector('input[data-f="buyDate"]'));if(fut(cur.eta))mark(M.querySelector('input[data-f="eta"]'));
+  cur.items.forEach((it,i)=>{if(!String(it.name||'').trim())mark(M.querySelector('input[data-i="'+i+'"][data-k="name"]'));if(!(+it.price>0)&&!it.cu&&!isNP(it)&&!isGF(it))mark(M.querySelector('input[data-i="'+i+'"][data-k="price"]'));if(!(+it.qty>0)||+it.qty>99)mark(M.querySelector('input[data-i="'+i+'"][data-k="qty"]'));if(+it.price<0||+it.price>(cur.cur==='KRW'?5e7:cur.cur==='JPY'?2e6:2e5))mark(M.querySelector('input[data-i="'+i+'"][data-k="price"]'))});const fut=x=>x&&(isNaN(new Date(x+'T00:00'))||new Date(x+'T00:00')>new Date(Date.now()+730*864e5));if(cur.buyDate&&(fut(cur.buyDate)||cur.buyDate>today()))mark(M.querySelector('input[data-f="buyDate"]'));if(fut(cur.eta))mark(M.querySelector('input[data-f="eta"]'));
   if(!cur.buyDate)mark(M.querySelector('input[data-f="buyDate"]'));if(cur.status==='pre'&&!cur.eta)mark(M.querySelector('input[data-f="eta"]'));
   if(mh&&!M.querySelector('.tbcn')){const d=document.createElement('div');d.className='tbcn';d.textContent=n?'✨ AI 辨識的結果：黃框的 '+n+' 個欄位沒讀到、或數值看起來不合理，請確認後再儲存。其他欄位也請快速看過一次':'✨ AI 辨識的結果：請確認品名、數量、金額、幣別、日期後再儲存';mh.after(d)}}document.querySelectorAll('#mo .it').forEach(it=>{const sl=it.querySelector('select[data-k="proxy"]'),row=sl&&sl.closest('.fr'),box=row&&row.querySelector('.pk'),lb=it.querySelector('.sellc');if(!box||!lb||box.parentElement.classList.contains('pkw'))return;const w=document.createElement('div');w.className='pkw';box.parentNode.insertBefore(w,box);w.append(box,lb)});document.querySelectorAll('#mo .cd').forEach(c=>{const h=c.querySelector('h3');if(h&&h.textContent.trim()==='截圖自動填表'&&!EDAIO)c.classList.add('fold')})};
 $('mo').addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('tbc')&&e.target.value)e.target.classList.remove('tbc')});
@@ -2118,8 +2121,18 @@ function cfgUrl(){const g=GH();return location.origin+location.pathname+'#cfg='+
 function applyCfgRaw(raw){try{const j=JSON.parse(decodeURIComponent(escape(atob(raw.replace(/-/g,'+').replace(/_/g,'/')))));if(!j||!j.t||!j.r)return false;
   if(!confirm('要把這支裝置接上雲端倉庫「'+j.r+'」嗎？\n接上後會從雲端下載資料。'))return false;
   lsSet('ghTok',String(j.t).trim());lsSet('ghRepo',String(j.r).trim());try{localStorage.removeItem('syncSha')}catch(e){}return true}catch(e){toast('設定連結無法讀取');return false}}
-async function autoPull(){if(!READY||RO||!autoOn()||syncBusy||!lsGet('syncSha')||Date.now()-_lp<30000)return;_lp=Date.now();
-  try{const {head}=await repoHead();if(!head||shaKnown(head))return;
+/* 雲端最新的版本，是不是「這支裝置上次同步的那一版」？
+   背景程式（Gmail／Track.TW 包裹通知）只會改 pkg-inbox.json，那不是別的裝置改了資料：上次同步之後如果只多了 pkg-inbox.json 的修改，
+   就當成同一版（把同步記號往前挪），不要跳「雲端有較新的資料」。只要動到 data.json 或圖片，就照舊當成雲端比較新 */
+async function headSame(head){if(shaKnown(head))return true;const base=lsGet('syncSha');if(!base||!head)return false;
+  try{const c=await ghj('/compare/'+base+'...'+head);
+    if(c&&c.status==='ahead'&&(+c.total_commits||0)<=200&&Array.isArray(c.files)&&c.files.length&&c.files.length<300&&c.files.every(f=>f&&f.filename==='pkg-inbox.json')){lsSet('syncSha',head);return true}}catch(e){}
+  return false}
+let _lpP=null;
+/* 同一時間只跑一個；別人（例如讀包裹通知）可以等它跑完再動手 */
+function autoPull(){if(_lpP)return _lpP;_lpP=autoPullIn().catch(()=>{}).then(()=>{_lpP=null});return _lpP}
+async function autoPullIn(){if(!READY||RO||!autoOn()||syncBusy||!lsGet('syncSha')||Date.now()-_lp<30000)return;_lp=Date.now();
+  try{const {head}=await repoHead();if(!head||await headSame(head))return;
     if(isDirty()){toast('雲端有較新的資料，但這支手機也有還沒上傳的修改。請到設定選「上傳」或「下載」',6000);return}
     await syncDown(true)}catch(e){}}
 /* 同步鎖在第一個 await 之前就拿到：連按兩次、上傳和下載同時按，第二個一定被擋下 */
@@ -2138,8 +2151,9 @@ async function syncUpIn(auto){
     tt('連線中…',0);let {br,head}=await repoHead(),base=null,have=new Set();const TSU=new Map();
     if(!head){const r=await ghj('/contents/README.md','PUT',{message:'init',content:b64('收藏櫃雲端資料')});head=r.commit.sha;base=r.commit.tree.sha;have.add('README.md')}
     else{const c=await ghj('/git/commits/'+head);base=c.tree.sha;const t=await ghj('/git/trees/'+base+'?recursive=1');if(t.truncated)throw new Error('雲端檔案清單太大，讀不完整，已停止上傳');(t.tree||[]).forEach(x=>{have.add(x.path);TSU.set(x.path,x.sha)})}
-    if(have.has('data.json')&&!shaKnown(head)&&auto){toast('雲端有較新的資料，請到設定選「上傳」或「下載」處理',6000);return}
-    if(have.has('data.json')&&!shaKnown(head)&&!confirm('雲端的資料比這支手機上次同步的更新（可能在別的裝置改過）。\n繼續上傳會蓋掉雲端那份，確定嗎？\n（想拿雲端的，請按取消，改用「從雲端下載」）')){toast('已取消');return}
+    const newer=have.has('data.json')&&!(await headSame(head));
+    if(newer&&auto){toast('雲端有較新的資料，請到設定選「上傳」或「下載」處理',6000);return}
+    if(newer&&!confirm('雲端的資料比這支手機上次同步的更新（可能在別的裝置改過）。\n繼續上傳會蓋掉雲端那份，確定嗎？\n（想拿雲端的，請按取消，改用「從雲端下載」）')){toast('已取消');return}
     if(!rescueUp&&(SAVEST!=='ok'||MUTREV!==COMMITREV)){if(!auto)toast('剛剛有新的修改還在存檔，等一下再上傳',4000);else schedAuto();return}
     {const m=await kvGetS(K.meta);if(((m&&m.rev)||0)!==BASEREV){tt('⚠ 另一個分頁剛改過資料，已停止上傳，請重新整理',8000);return}if(!(await actSame())){tt('⚠ 儲存方式在另一個分頁切換過，已停止上傳，請重新整理',8000);return}}
     const t0=Date.now(),rev0=MUTREV,base0=BASEREV,{json,imgs}=packData(),tree=[];let done=0;
@@ -3194,7 +3208,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&READY&&!R
 let PKI={t:0,busy:false};
 async function pkInbox(manual){if(PKI.busy)return 0;const g=GH();if(!g.t||!g.r){if(manual)toast('要先設定雲端同步，才能讀 Gmail 的包裹通知',5000);return 0}
   if(!manual&&(!S.pkGm||Date.now()-PKI.t<120000))return 0;PKI.busy=true;PKI.t=Date.now();
-  try{let L;try{L=JSON.parse(await (await gh('/contents/pkg-inbox.json',null,null,true)).text())}
+  try{if(!manual){try{await autoPull()}catch(e){}if(syncBusy)return 0}/* 先等「雲端有沒有別台裝置的新資料」查完（有就先下載），再套用通知；不然先改了本機、才發現雲端比較新，會卡在「請選上傳或下載」 */
+    let L;try{L=JSON.parse(await (await gh('/contents/pkg-inbox.json',null,null,true)).text())}
     catch(e){if(manual)toast(e&&e.status===404?'雲端還沒有包裹通知。Gmail 自動更新還沒設定好，或這幾天沒有收到通知信。':'讀取包裹通知失敗：'+String(e&&e.message||e).slice(0,60),6000);return 0}
     if(!Array.isArray(L)){if(manual)toast('包裹通知的格式不對');return 0}
     const first=!S.pkGm;S.pkGm=true;const n=await pkApply(L);if(first&&!n)save();if(manual&&!n)toast(first?'已連上 Gmail 包裹通知 ✓ 目前沒有新的通知':'沒有新的包裹通知',4500);return n}
@@ -3635,7 +3650,7 @@ $('bulkf').addEventListener('change',e=>{const fs=[...e.target.files];e.target.v
 
 /* ===== 合併訂單 / 平均分攤 ===== */
 function fillZero(o,T){ // 未填價格的品項，平均分掉「實際總額 − 已知價格」的剩餘
-  const r0=effRate(o),zi=o.items.filter(i=>!(+i.price>0)),zu=zi.reduce((a,i)=>a+(+i.qty||1),0);
+  const r0=effRate(o),zi=o.items.filter(i=>!(+i.price>0)&&!i.gf),zu=zi.reduce((a,i)=>a+(+i.qty||1),0);
   if(!zu||!(r0>0))return '沒有未填價格的品項';
   const rest=T/r0-sub(o)-shipX(o),av=T/r0-shipX(o);if(av<=0)return '實際總額太小，扣掉運費（和二補）後沒有金額可分';
   o.tw0=o.twPaid===undefined?'':o.twPaid;o.items.forEach(i=>{if(i.p0===undefined)i.p0=i.price});
@@ -3645,7 +3660,7 @@ function fillZero(o,T){ // 未填價格的品項，平均分掉「實際總額 �
     o.twPaid=Math.round(T*100)/100;o.feeLater='';o.even='f';o.shipBy='p';return ''}
   const per=Math.round(rest/zu*10000)/10000;zi.forEach(i=>{i.price=per});o.twPaid=Math.round(T*100)/100;o.feeLater='';o.even='f';o.shipBy='p';return ''}
 function setEven(o,on){
-  if(on){const u=units(o)||1,sb=sub(o);o.items.forEach(i=>{if(i.p0===undefined)i.p0=i.price;i.price=Math.round(sb/u*10000)/10000});o.even='1'}
+  if(on){const u=paidU(o)||1,sb=sub(o);o.items.forEach(i=>{if(isGF(i))return;if(i.p0===undefined)i.p0=i.price;i.price=Math.round(sb/u*10000)/10000});o.even='1'}
   else{o.items.forEach(i=>{if(i.p0!==undefined){i.price=i.p0;delete i.p0}});if(o._s0!==undefined){o.ship=o._s0;delete o._s0}o.even='';o.shipBy='p';if(o.tw0!==undefined){o.twPaid=o.tw0;delete o.tw0}}
 }
 let mgSel=[],mgQ='',mgEven=false,mgMode='',mgNoImg=false;
@@ -4083,7 +4098,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v538 6246f2e';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v540 6caf9b8';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
