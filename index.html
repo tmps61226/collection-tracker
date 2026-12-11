@@ -632,7 +632,8 @@ class ConflictErr extends Error{}
    判斷方式：手機裡的版本記錄，和這個畫面上一次要寫的那份一模一樣（版本號、時間、筆數、內容雜湊、設定雜湊全部相同）→ 那就是自己寫的，認回來繼續。
    不一樣才是真的被別的視窗改過，照舊擋下。 */
 let TRYW=null;
-const revMine=m=>{if(!TRYW||!m||typeof m!=='object'||JSON.stringify(m)!==TRYW.metaJ)return false;FP.clear();TRYW.fp.forEach((v,k)=>FP.set(k,v));BASEREV=m.rev;LOADMETA=TRYW.metaJ;COMMITREV=Math.max(COMMITREV,TRYW.mrev);sharded=true;try{console.warn('存檔：上一次的寫入其實已完成，已認回 rev '+m.rev)}catch(e){}return true};
+const revMine=m=>{if(!TRYW||!m||typeof m!=='object'||JSON.stringify(m)!==TRYW.metaJ)return false;FP.clear();TRYW.fp.forEach((v,k)=>FP.set(k,v));BASEREV=m.rev;LOADMETA=TRYW.metaJ;COMMITREV=Math.max(COMMITREV,TRYW.mrev);sharded=true;try{console.warn('存檔：上一次的寫入其實已完成，已認回 rev '+m.rev)}catch(e){}
+  if(MUTREV===COMMITREV&&!SAVING){try{SAVEST='ok';saveFail=0;lsSet('unsaved','0');lsSet('lastLocalOk',String(Date.now()));if(svfOn)saveFailUI(false)}catch(e){}}return true};
 /* 版本記錄：筆數、ID 清單雜湊、全部訂單內容雜湊（ch）、設定雜湊（sh）。舊版 v442 改了內容（就算筆數沒變）下次打開也查得出來 */
 const chOf=fps=>h64(fps.join('\n')),shOf=s=>h64(JSON.stringify(s===undefined?null:s));
 const metaOf=(rev,ids,ch,sh)=>({rev,t:Date.now(),n:ids.length,ih:idsHash(ids),ch,sh});
@@ -2260,7 +2261,7 @@ async function syncUpIn(auto){
   /* 這個分頁的內容是不是手機裡最新的版本？（別的分頁改過、或同步過，這邊就是舊的，不准上傳） */
   if(!(await actSame())){if(!auto)toast('⚠ 儲存方式已經在另一個分頁或視窗切換過，這個分頁的資料是舊的，已停止上傳。請重新整理',9000);return}
   if(lsGet('syncHold')==='1'){if(auto)return;if(!confirm('剛切換過儲存方式（或從異常狀態選了資料），自動同步已暫停。\n\n上傳會用這支手機「現在顯示的資料」取代雲端的資料。雲端如果有比較新的修改，請按取消，改用「從雲端下載」。\n\n確定上傳嗎？'))return}
-  {let m;try{m=await kvGetS(K.meta)}catch(e){if(!auto)toast('⚠ 讀不到手機裡的版本記錄，先不上傳',6000);return}if(((m&&m.rev)||0)!==BASEREV){if(!auto)toast('⚠ 另一個分頁或視窗已經改過資料，這個分頁的內容是舊的，為了不把舊資料傳上去已停止。請重新整理後再同步',9000);return}}
+  {let m;try{m=await kvGetS(K.meta)}catch(e){if(!auto)toast('⚠ 讀不到手機裡的版本記錄，先不上傳',6000);return}if(((m&&m.rev)||0)!==BASEREV&&!revMine(m)){if(!auto)toast('⚠ 另一個分頁或視窗已經改過資料，這個分頁的內容是舊的，為了不把舊資料傳上去已停止。請重新整理後再同步',9000);return}}
   let rescueUp=false;if(SAVEST==='fail'||MUTREV!==COMMITREV){if(auto)return;if(!confirm('手機存檔目前是失敗狀態。\n現在上傳的會是「畫面上、還沒存進手機」的資料，當作緊急救援用（雲端紀錄會標成救援）。\n確定要上傳嗎？'))return;rescueUp=true}if(!auto)grabCfg();const g=GH();if(!g.t){if(!auto)toast('請先貼上金鑰');return}
   const tt=(m,ms)=>{if(!auto)toast(m,ms)};clearTimeout(autoT);
   GHX={t:g.t,r:g.r};const rg0=REPGEN;try{
@@ -2271,7 +2272,7 @@ async function syncUpIn(auto){
     if(newer&&auto){toast('雲端有較新的資料，請到設定選「上傳」或「下載」處理',6000);return}
     if(newer&&!confirm('雲端的資料比這支手機上次同步的更新（可能在別的裝置改過）。\n繼續上傳會蓋掉雲端那份，確定嗎？\n（想拿雲端的，請按取消，改用「從雲端下載」）')){toast('已取消');return}
     if(!rescueUp&&(SAVEST!=='ok'||MUTREV!==COMMITREV)){if(!auto)toast('剛剛有新的修改還在存檔，等一下再上傳',4000);else schedAuto();return}
-    {const m=await kvGetS(K.meta);if(((m&&m.rev)||0)!==BASEREV){tt('⚠ 另一個分頁剛改過資料，已停止上傳，請重新整理',8000);return}if(!(await actSame())){tt('⚠ 儲存方式在另一個分頁切換過，已停止上傳，請重新整理',8000);return}}
+    {const m=await kvGetS(K.meta);if(((m&&m.rev)||0)!==BASEREV&&!revMine(m)){tt('⚠ 另一個分頁剛改過資料，已停止上傳，請重新整理',8000);return}if(!(await actSame())){tt('⚠ 儲存方式在另一個分頁切換過，已停止上傳，請重新整理',8000);return}}
     const t0=Date.now(),rev0=MUTREV,base0=BASEREV,{json,imgs}=packData(),tree=[];let done=0;
     /* 雲端已有同名圖片：核對 git blob SHA（內容），不只看檔名；內容不同就用手機裡核對過的原圖重新上傳（修補） */
     const need=[],chk=Object.keys(imgs).filter(n=>have.has('img/'+n));for(const n of Object.keys(imgs))if(!have.has('img/'+n))need.push(n);
@@ -2591,7 +2592,7 @@ function bkPlan(mode,src){const rep=bkRep(mode),set=String(Date.now())+Math.rand
   const st=src?src.st:stOf(),over=u8len(st)+900,ids=list.map(o=>o.id),fps=list.map(o=>fpRep(o,rep));
   list.forEach((o,i)=>{const n=bkSize(o,rep)+1;if(n+over>BK_LIM){if(cur.length){parts.push(cur);cur=[];sz=0}parts.push([o.id]);big.push(title(o).slice(0,16)+'（'+Math.ceil(n/1e6)+' MB）');return}if(cur.length&&sz+n+over>BK_LIM){parts.push(cur);cur=[];sz=0}cur.push(o.id);sz+=n});if(cur.length||!parts.length)parts.push(cur);
   return {mode,rep,set,parts,st,list,live:!src,ids,fps:new Map(ids.map((id,i)=>[id,fps[i]])),setHash:h64(fps.join('\n')+'\n'+st),ih:idsHash(ids),stHash:h64(st),n:list.length,t:Date.now(),mut:MUTREV,rev:BASEREV,big,incomplete:mode==='rescue',state:[]}}
-async function bkCheck(P){if(!P.live)return true;if(P.list!==items||MUTREV!==P.mut||items.length!==P.n||items.some((o,i)=>o.id!==P.ids[i]))return false;try{await putChain}catch(e){}if(MUTREV!==P.mut)return false;let m;try{m=await kvGetS(K.meta)}catch(e){return P.mode==='rescue'}if(((m&&m.rev)||0)!==BASEREV&&P.mode!=='rescue')return false;return true}
+async function bkCheck(P){if(!P.live)return true;if(P.list!==items||MUTREV!==P.mut||items.length!==P.n||items.some((o,i)=>o.id!==P.ids[i]))return false;try{await putChain}catch(e){}if(MUTREV!==P.mut)return false;let m;try{m=await kvGetS(K.meta)}catch(e){return P.mode==='rescue'}if(((m&&m.rev)||0)!==BASEREV&&P.mode!=='rescue'&&!revMine(m))return false;return true}
 async function bkPart(P,i){if(P.raw)return rawPart(P,i);if(!(await bkCheck(P))){P.void=true;throw new Error('資料在分卷途中改過，這一組備份已作廢，請重新匯出')}
   const ids=new Set(P.parts[i]),L=P.list.filter(o=>ids.has(o.id));for(const o of L)if(fpRep(o,P.rep)!==P.fps.get(o.id)){P.void=true;throw new Error('「'+title(o).slice(0,14)+'」在分卷途中改過，這一組備份已作廢，請重新匯出')}
   /* 只讀這一卷用到的圖片（還原成原本的 data URL），寫完就釋放 */
@@ -4237,7 +4238,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v552 47966d2';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v552 e59a534';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
