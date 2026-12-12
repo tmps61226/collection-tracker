@@ -4335,18 +4335,18 @@ function flRecs(){const D=S.fledger||{},q=fnorm(flQ);return flNewForm()+Object.k
    return `<div class="ffc${op?' open':''}">${fhead('r:'+f,f,op&&ne,pill,sub)}${op?`<div class="fren"><button data-fren="${esc(f)}">✏️ 改名字</button></div>`+E:''}</div>`}).join('')}
 /* 傳 LINE：先勾要列進去的商品（預設勾已到貨的），照「到貨明細」的格式組成文字，可以複製或直接傳到 LINE。
    只產生文字，不改任何資料（不會自動標成已付款）。
-   每一項後面：還沒付的寫金額；付了一部分的寫「還差多少（已付多少）」；付清的寫「已付清」；送禮寫「送你的」；還沒到貨的加「（未到貨）」。最後一行是勾選項目的待付款合計 */
+   有填角色的，品名前面加「角色｜」。每一項後面：還沒付的寫金額；付了一部分的寫「還差多少（已付多少）」；付清的寫「已付清」；送禮寫「送你的」；還沒到貨的加「（未到貨）」。最後一行是勾選項目的待付款合計 */
 let FLS=null;
 const flOwe=x=>x.p.k==='gift'?0:x.p.owe>0?Math.round(x.p.owe):(x.p.k==='unk'||x.p.k==='chk')?Math.max(0,Math.round(x.nt-(+x.p.rec||0))):0;
 function flLineTxt(){const {f,A,sel}=FLS,P=A.filter((x,k)=>sel.has(k)),t=today(),ow=P.reduce((a,x)=>a+flOwe(x),0);
   const st=x=>{const w=flOwe(x);return x.p.k==='gift'?'送你的':w>0?(x.p.k==='part'&&+x.p.rec>0?'還差 '+NTf(w)+'（已付 '+NTf(x.p.rec)+'）':NTf(w)):'已付清'};
-  return f+' 到貨明細（'+(+t.slice(5,7))+'/'+(+t.slice(8,10))+'）\n'+P.map((x,n)=>(n+1)+'. '+(x.it.name||'商品')+' ×'+(+x.q||1)+'　'+st(x)+(x.g?'':'（未到貨）')).join('\n')+'\n'+(ow>0?'待付款'+NTf(ow):'已全部付清')}
+  return f+' 到貨明細（'+(+t.slice(5,7))+'/'+(+t.slice(8,10))+'）\n'+P.map((x,n)=>(n+1)+'. '+(x.it.ch?x.it.ch+'｜':'')+(x.it.name||'商品')+' ×'+(+x.q||1)+'　'+st(x)+(x.g?'':'（未到貨）')).join('\n')+'\n'+(ow>0?'待付款'+NTf(ow):'已全部付清')}
 function flLine(f){const A=flSort(flList().filter(x=>!x.done&&x.fr===f));if(!A.length){toast('沒有待處理的商品');return}
   const sel=new Set();A.forEach((x,k)=>{if(x.g)sel.add(k)});if(!sel.size)A.forEach((x,k)=>sel.add(k));FLS={f,A,sel};MB=null;flLineDraw();$('mbsh').classList.add('show');$('mbbx').scrollTop=0}
 function flLineDraw(){if(!FLS)return;const {f,A,sel}=FLS,bx=$('mbbx'),y=bx.scrollTop,n=sel.size;
   bx.innerHTML=`<div style="font-weight:700;font-size:16px;margin:0 4px 4px">💬 傳給 ${esc(f)} 的到貨明細</div><div style="color:var(--mu);font-size:12.5px;line-height:1.6;margin:0 4px 10px">勾選要列進去的商品（預設勾已到貨的）。只是產生文字，不會改付款狀態。</div>
    <div style="display:flex;gap:8px;margin:0 2px 10px"><button data-flall="1" style="flex:1;margin:0;padding:9px 10px;text-align:center;font-size:13.5px;font-weight:600">全選</button><button data-flall="0" style="flex:1;margin:0;padding:9px 10px;text-align:center;font-size:13.5px;font-weight:600">全不選</button></div>`
-   +A.map((x,k)=>{const on=sel.has(k),w=flOwe(x),r=x.p.k==='gift'?'送禮':w>0?NTf(w):'已付清';return `<button data-flk="${k}" style="display:flex;gap:12px;align-items:center;padding:12px 14px${on?'':';opacity:.55'}"><span style="flex:none;width:24px;height:24px;border-radius:8px;border:2px solid ${on?'#2f7a66':'#c9c2b3'};background:${on?'#2f7a66':'transparent'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">${on?'✓':''}</span><span style="min-width:0;flex:1"><b style="font-size:15px;word-break:break-all">${esc(x.it.name||'商品')} ×${+x.q||1}</b><small style="display:block;line-height:1.5">${x.g?(x.gv?'已交貨':'已到貨'):'還沒到貨'}${x.p.k==='part'&&+x.p.rec>0?'・已付 '+NTf(x.p.rec):''}${x.p.k==='unk'||x.p.k==='chk'?'・付款狀態還沒確認，先當成還沒付':''}</small></span><span style="flex:none;text-align:right;font-size:13.5px;font-weight:700;color:${w>0?'#b05545':'#2f7a66'}">${r}</span></button>`}).join('')
+   +A.map((x,k)=>{const on=sel.has(k),w=flOwe(x),r=x.p.k==='gift'?'送禮':w>0?NTf(w):'已付清';return `<button data-flk="${k}" style="display:flex;gap:12px;align-items:center;padding:12px 14px${on?'':';opacity:.55'}"><span style="flex:none;width:24px;height:24px;border-radius:8px;border:2px solid ${on?'#2f7a66':'#c9c2b3'};background:${on?'#2f7a66':'transparent'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">${on?'✓':''}</span><span style="min-width:0;flex:1"><b style="font-size:15px;word-break:break-all">${esc(x.it.name||'商品')} ×${+x.q||1}</b><small style="display:block;line-height:1.5">${x.it.ch?esc(x.it.ch)+'・':''}${x.g?(x.gv?'已交貨':'已到貨'):'還沒到貨'}${x.p.k==='part'&&+x.p.rec>0?'・已付 '+NTf(x.p.rec):''}${x.p.k==='unk'||x.p.k==='chk'?'・付款狀態還沒確認，先當成還沒付':''}</small></span><span style="flex:none;text-align:right;font-size:13.5px;font-weight:700;color:${w>0?'#b05545':'#2f7a66'}">${r}</span></button>`}).join('')
    +`<div style="margin:12px 2px 6px;font-size:12.5px;color:var(--mu)">會傳出去的文字（${n} 項）</div><div id="fltx" style="white-space:pre-wrap;word-break:break-all;background:var(--card);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.7;margin:0 0 12px;user-select:text;-webkit-user-select:text">${n?esc(flLineTxt()):'<span style="color:var(--mu)">還沒勾任何商品</span>'}</div>
    <div style="display:flex;gap:8px"><button data-flcp="1" style="flex:1;margin:0 0 10px;text-align:center;font-weight:700${n?'':';opacity:.45'}">📋 複製文字</button><button data-flgo="1" style="flex:1;margin:0 0 10px;text-align:center;font-weight:700;background:#d9efe7;color:#2f7a66${n?'':';opacity:.45'}">💬 傳到 LINE</button></div><button data-mbx="1" style="text-align:center"><b>關閉</b></button>`;
   bx.scrollTop=y}
@@ -4457,7 +4457,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v568 ad87993';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v568 fa0ccb6';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
