@@ -1,5 +1,7 @@
 // 收藏櫃 LINE 查詢機器人（Cloudflare Worker）
 // 在官方帳號打關鍵字就回覆（回覆訊息不算 LINE 免費額度）。只回覆主人（LINE_USER），其他人傳訊息機器人不理，你仍可在官方帳號後台手動聊天。
+// 群組：把機器人邀進群組後，主人在群組打「到貨通知 朋友名字」，機器人會照收藏櫃 App 裡「傳 LINE → 給機器人」存的那份清單回一張卡片。
+//       群組裡只處理這一個關鍵字（其他查詢不會在群組回，免得把自己的資料貼到群組），別人打也不會回。
 // Cloudflare 變數（都設成 Secret）：LINE_TOKEN、LINE_SECRET、LINE_USER、DATA_TOKEN、DATA_REPO
 const APP = 'https://tmps61226.github.io/collection-tracker/';
 const QR = ['預購', '今天', '逾期', '尾款', '朋友', '說明'];
@@ -59,9 +61,9 @@ function card(c, link) {
     body: { type: 'box', layout: 'vertical', paddingAll: '14px', contents: body },
     ...(link ? { footer: { type: 'box', layout: 'vertical', paddingAll: '10px', contents: [{ type: 'button', style: 'link', height: 'sm', color: C.br, action: { type: 'uri', label: '查看全部', uri: link } }] } } : {}) } };
 }
-async function reply(env, token, ans, origin) {
+async function reply(env, token, ans, origin, noQR) {
   const msg = typeof ans === 'string' ? { type: 'text', text: noLink(ans).slice(0, 4900) } : card(ans, origin ? await makeLink(env, origin, ans.tab || '') : '');
-  msg.quickReply = { items: QR.map(t => ({ type: 'action', action: { type: 'message', label: t, text: t } })) };
+  if (!noQR) msg.quickReply = { items: QR.map(t => ({ type: 'action', action: { type: 'message', label: t, text: t } })) };
   const r = await fetch('https://api.line.me/v2/bot/message/reply', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.LINE_TOKEN },
     body: JSON.stringify({ replyToken: token, messages: [msg] })
@@ -80,9 +82,32 @@ async function loadData(env) {
 async function handle(e, env, origin) {
   if (e.type !== 'message' || !e.message || e.message.type !== 'text' || !e.replyToken) return;
   if (!e.source || e.source.userId !== env.LINE_USER) return; // 只回主人
+  const inGroup = e.source.type === 'group' || e.source.type === 'room', text = String(e.message.text || '').trim();
+  const nm = text.match(/^(?:到貨通知|到貨明細)\s*(.*)$/);
+  if (inGroup && !nm) return; // 群組裡只處理「到貨通知」，其他關鍵字不回（不把自己的資料貼到群組）
   let d;
-  try { d = await loadData(env); } catch (err) { return reply(env, e.replyToken, '⚠️ 讀不到收藏櫃的雲端資料，請確認 Cloudflare 的 DATA_TOKEN、DATA_REPO 有沒有設對，或 GitHub 鑰匙是不是到期了。'); }
-  return reply(env, e.replyToken, answer(String(e.message.text || '').trim(), d), origin);
+  try { d = await loadData(env); } catch (err) { return reply(env, e.replyToken, '⚠️ 讀不到收藏櫃的雲端資料，請確認 Cloudflare 的 DATA_TOKEN、DATA_REPO 有沒有設對，或 GitHub 鑰匙是不是到期了。', '', inGroup); }
+  // 到貨通知：不帶「查看全部」連結、不帶快捷按鈕（群組裡的人都看得到）
+  if (nm) {
+    // 群組裡一定要寫朋友名字，免得把另一位朋友的清單貼錯群組；一對一沒寫名字就用最近準備的那一份
+    if (inGroup && !nm[1].trim()) return reply(env, e.replyToken, '請打「到貨通知 朋友名字」，例如：到貨通知 小美', '', true);
+    return reply(env, e.replyToken, notice(nm[1].trim(), d), '', true);
+  }
+  return reply(env, e.replyToken, answer(text, d), origin);
+}
+
+// 到貨通知卡片：內容是收藏櫃 App「朋友 → 傳 LINE → 給機器人」當下存的那份清單（settings.botmsg），金額和 App 上看到的一樣
+function notice(name, d) {
+  const B = (d.settings && d.settings.botmsg && typeof d.settings.botmsg === 'object') ? d.settings.botmsg : {};
+  const fn = x => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), K = Object.keys(B).filter(k => B[k] && Array.isArray(B[k].rows) && B[k].rows.length);
+  const how = '請先到收藏櫃 App：朋友 → 點開朋友 → 傳 LINE → 勾選要通知的商品 → 按「給機器人」，等它顯示已同步再來打一次。';
+  let f = '';
+  if (name) { const n = fn(name); f = K.find(k => fn(k) === n) || K.find(k => n && (fn(k).includes(n) || n.includes(fn(k)))) || ''; if (!f) return '還沒有幫「' + name.slice(0, 20) + '」準備到貨通知。\n' + how; }
+  else { if (!K.length) return '還沒有準備任何到貨通知。\n' + how; f = K.slice().sort((a, b) => (B[b].t || 0) - (B[a].t || 0))[0]; }
+  const m = B[f], R = m.rows.slice(0, 40), owe = Math.round(+m.owe || 0), n = +m.n || m.rows.length;
+  const rows = R.map(r => ({ t: String(r.t || '').slice(0, 120), amt: String(r.a || '').slice(0, 40), amtColor: r.c === 'r' ? C.red : C.ok }));
+  if (m.rows.length > R.length) rows.push({ t: '…還有 ' + (m.rows.length - R.length) + ' 筆沒列出來' });
+  return { title: f + ' 到貨明細' + (m.d ? '（' + String(m.d).slice(0, 8) + '）' : ''), sub: '共 ' + n + ' 筆・' + (owe > 0 ? '待付款 NT$' + owe.toLocaleString('en-US') : '已全部付清'), sections: [{ label: '', rows }] };
 }
 
 // ===== 以下算法和收藏櫃 app 相同 =====
@@ -139,7 +164,7 @@ function answer(q, d) {
   const pre = items.filter(o => o.status === 'pre');
   const k = q.replace(/\s/g, '');
 
-  if (/^(說明|help|\?|？|指令|選單|你好|嗨|hi)$/i.test(k)) return '點下面的按鈕，或打：\n預購・今天・逾期・尾款・朋友\n朋友名字：看那位朋友的明細\n品名或角色：例如「漢頓」';
+  if (/^(說明|help|\?|？|指令|選單|你好|嗨|hi)$/i.test(k)) return '點下面的按鈕，或打：\n預購・今天・逾期・尾款・朋友\n朋友名字：看那位朋友的明細\n品名或角色：例如「漢頓」\n到貨通知 朋友名字：照 App「給機器人」存的清單發卡片（群組裡也能用）';
   if (/^(預購|到貨|預購清單)$/.test(k)) {
     if (!pre.length) return '目前沒有預購中的訂單 🎉';
     const od = pre.filter(o => o.eta && o.eta < T0).sort((a, b) => a.eta < b.eta ? -1 : 1), up = pre.filter(o => !(o.eta && o.eta < T0)).sort((a, b) => (a.eta || '9999') < (b.eta || '9999') ? -1 : 1);
