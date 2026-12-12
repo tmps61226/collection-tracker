@@ -480,7 +480,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v564・12/12';
+const APPV='v565・12/12';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1157,10 +1157,19 @@ function openGD(ids){
       return `<div class="glr go" data-oid="${o.id}" data-oix="${x.ix}"><span class="ow ${x.ow[0]}">${x.ow[1]}</span><span class="glq">${qq} 件</span>${sub2?`<em class="gln">${esc(sub2)}</em>`:'<em class="gln"></em>'}<span class="glp">${x.sp>0?`<b>賣出 NT$${x.sp.toLocaleString()}</b><small>${x.mg?'已併入買進商品':x.cu?'成本不明':'成本 NT$'+ntp.toLocaleString()}</small>`:`<b>NT$${ntp.toLocaleString()}</b>${o.cur!=='TWD'?'<small>'+money(o,p)+'</small>':''}`}</span></div>`}).join('')}</div>`}).join('');
   /* 整組都是賣出紀錄（成本不明）：上面那格不顯示沒意義的「單件成本 NT$0」，改顯示賣出合計 */
   const gRec=L.every(x=>dIsRec(x.o,x.it)&&(x.it.cu||isNP(x.it))),gSold=Math.round(L.reduce((a,x)=>a+(sq(x.it)>0?(+x.it.sp||0):0),0));
+  /* 版面跟單一商品頁統一：上面一張「分類／標籤／歸屬／角色」、一張「數量／單件成本／賣出或付款」。
+     這一頁是好幾個商品合在一起看，所以這四格只顯示、不能直接改（不一樣的寫「多種」） */
+  const one=(A,un)=>{const U=[...new Set(A)];return U.length>1?'多種':(U[0]||un||'')},gv=(lb,val,cls)=>`<div><small>${lb}</small><b class="${val?(cls||''):'un'}">${esc(val||'未設定')}</b></div>`;
+  const gMine=L.some(x=>ip(x.o,x.it)!=='1'),gFr=FR.length>0||L.some(x=>ip(x.o,x.it)==='1');
+  const gq4=`<div class="dcd dq4">${gv('分類',one(L.map(x=>ic(x.o,x.it)||'未分類')),'c')}${gv('標籤',one(L.map(x=>x.it.kind||'')))}${gv('歸屬',gMine&&gFr?'我的＋朋友':gFr?'幫朋友買':'我的')}${gv('角色',one(L.map(x=>x.it.ch||'')))}</div>`;
+  const gSo=L.filter(x=>ip(x.o,x.it)!=='1'&&!x.it.mg&&sq(x.it)>0&&+x.it.sp>0),gSU=gSo.reduce((a,x)=>a+sq(x.it),0),gSR=Math.round(gSo.reduce((a,x)=>a+(+x.it.sp||0),0)),gKn=gSo.length>0&&gSo.every(x=>!x.it.cu&&!isNP(x.it)),gPf=gKn?Math.round(gSR-gSo.reduce((a,x)=>a+unitCost(x.o,x.it)*sq(x.it),0)):0;
+  const gRU=L.reduce((a,x)=>a+(+x.it.sp>0?sq(x.it):0),0);
+  const g3=gRec&&gSold>0?['賣出 '+gRU+' 件','NT$'+gSold.toLocaleString(),'up']:gSU>0?(gKn?['賣出 '+gSU+' 件',(gPf>=0?'+':'−')+'NT$'+Math.abs(gPf).toLocaleString(),gPf>=0?'up':'dn']:['賣出 '+gSU+' 件','NT$'+gSR.toLocaleString(),'up']):['付款',gst[0],(gst[1]==='g'?'up':gst[1]==='r'?'dn':'wn')+' sm'];
+  const gs3=`<div class="dcd ds3"><div><small>數量</small><b>${q} 件</b></div><div><small>單件成本</small><b${gRec?' class="sm"':''}>${gRec?'不明':'NT$'+nt.toLocaleString()}</b></div><div><small>${g3[0]}</small><b class="${g3[2]}">${g3[1]}</b></div></div>`;
   DV.innerHTML=`<div class="mh">${dvNb()}<button id="dcx" aria-label="關閉"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
   <div class="dvp"><i class="tp"></i><span class="dch"><span>${f.o.cut&&f.o.status==='wish'?'被砍單':ST[f.o.status]||''}</span></span><div class="dvi">${im?`<img loading="lazy" decoding="async" ${IS(im,'f')} alt="">`:''}</div></div>
   <div class="dvb"><div class="dvn">${esc(base)}</div><div class="dvs"><span class="dvh">${dH(hv)}</span></div>
-  <div class="dst"><div class="m"><b>${q} 件</b>數量</div><div class="p"><b${cfs(ic(f.o,f.it)||'未分類',0)}>${esc(ic(f.o,f.it)||'未分類')}</b>分類</div><div class="y">${gpt}<b>NT$${(gRec?gSold:nt).toLocaleString()}</b><span>${gRec?'賣出合計':'單件成本'}</span></div></div>${gprog}${cards}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" id="gname" style="flex:1 1 40%">統一改名字</button><button class="btn" id="gimg" style="flex:1 1 40%">統一商品圖片</button><button class="btn" id="gcost" style="flex:1 1 100%">統一設定成本</button>${L.every(x=>dIsRec(x.o,x.it)&&!x.it.mg&&sq(x.it)>0&&+x.it.sp>0)?'<button class="btn" id="gmb" style="flex:1 1 100%;background:#d9efe7;color:#2f7a66;font-weight:700">🔗 這是我買進的商品賣掉的（併入、不重複算）</button>':''}</div></div>`;
+  ${gq4}${gs3}${gprog}${cards}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" id="gname" style="flex:1 1 40%">統一改名字</button><button class="btn" id="gimg" style="flex:1 1 40%">統一商品圖片</button><button class="btn" id="gcost" style="flex:1 1 100%">統一設定成本</button>${L.every(x=>dIsRec(x.o,x.it)&&!x.it.mg&&sq(x.it)>0&&+x.it.sp>0)?'<button class="btn" id="gmb" style="flex:1 1 100%;background:#d9efe7;color:#2f7a66;font-weight:700">🔗 這是我買進的商品賣掉的（併入、不重複算）</button>':''}</div></div>`;
   DV.classList.add('show');DV.scrollTop=0;fitGrid()}
 function openDetail(id,ix){
   if(!dvKeep)dvNav=-1;
