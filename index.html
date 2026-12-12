@@ -179,6 +179,7 @@ body.fm #chips,body.fm .bar,body.fm #fpt,body.fm #fpn,body.fm #ar,body.fm #stats
 .fren{display:flex;justify-content:flex-end;margin:6px 0 -2px}.fren button{border:0;background:transparent;color:var(--mu);font-size:13px;padding:4px 2px}
 .fre{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px}.fre b{display:block;font-size:14.5px}.fre small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
 
+.fchr{font-style:normal;display:inline-block;background:#e4efe9;color:#2f7a66;border-radius:999px;padding:1px 9px;margin-right:6px;font-size:12px;font-weight:600;line-height:1.6;vertical-align:1px;font-family:inherit;white-space:nowrap}
 .flc{display:flex;flex-wrap:nowrap;gap:5px;flex:0 0 100%;align-items:center}.flc .sg{display:flex;flex:1 1 0;min-width:0}.flc .sg button{flex:1;padding:6px 4px;font-size:13px;text-align:center;white-space:nowrap}.flc .fs{flex:none}.flc button{border:1.5px solid #2a2622;background:transparent;border-radius:16px;padding:6px 10px;font-size:13px;color:#2a2622;white-space:nowrap}.flc button.gh{border-color:#d6d0c2;color:#8a8473}.fs{font-style:normal;font-size:12.5px;border-radius:12px;padding:4px 9px;white-space:nowrap;background:#ebe6da}.fs.unpaid{background:#f6dcd6;color:#a24a3b}.fs.tohand{background:#fcefc9;color:#8a6a10}.fs.given{background:#dff0ea;color:#2d7a62}.fs.pre{background:#dde6f4;color:#3b5b8e}.fam{font-weight:700;font-size:14px;white-space:nowrap}.fpb{border:0;background:#cfeadd;color:#2c6b55;border-radius:14px;padding:7px 10px;font-size:13px;font-weight:700;flex:none}.mgq{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:14px;border:1.5px solid #e4dfd2;background:#fff;font-size:16px}.mgr{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:8px;border:1.5px solid transparent}.mgr.on{border-color:#7cc9b0;background:#eaf6f1}.mgr.dis{opacity:.4}.mgr input{width:20px;height:20px;accent-color:#5fb59a;flex:none}.mgt{flex:1;min-width:0}.mgt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mgt small{color:#8a8473;font-size:12.5px}.mgp{font-weight:700;font-size:14px;white-space:nowrap}.mgb{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 18px #0001}.mgv{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-bottom:6px}.mgv input{width:18px;height:18px;accent-color:#5fb59a;margin-top:2px}.mgg{width:100%;margin-top:6px}.mgg:disabled{opacity:.4}
 .note{background:var(--card);border-radius:20px;padding:14px 16px;margin-bottom:10px;box-shadow:0 2px 10px #3a2e1a0d}
 .note b{display:block;font-size:14px;margin-bottom:4px}.note small{display:block;color:var(--mu);font-size:12.5px;line-height:1.5}
@@ -481,7 +482,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 <script>(function(){const P='ctt:',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();
 
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v567・12/12';
+const APPV='v568・12/12';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -4228,10 +4229,12 @@ function flCard(x){const k=x.o.id+'|'+x.ix,p=x.p,im=(x.it.img&&x.it.img.s)||cove
   const amt=NTf(x.nt)+(p.pa!=null&&p.k!=='gift'?' · 朋友實付 '+NTf(p.pa)+(p.src==='o'?'（訂單分攤）':''):'');
   const dl=!x.g?'預購中'+(x.o.eta?'（預計 '+fmt(x.o.eta)+'）':''):x.gv?'已交貨':'已到貨・未交貨';
   const bad=p.k==='unpaid'||p.k==='part',warn=p.k==='chk'||p.k==='unk';
+  /* 角色（有填才顯示）：朋友代買常常同一批有好幾個角色，卡片上直接看得到是哪一個 */
+  const chT=x.it.ch?`<i class="fchr">${esc(x.it.ch)}</i>`:'';
   const segs=`<div class="flc">${!x.g?'<i class="fs pre">預購中</i>':''}<span class="sg"><button data-fp="${k}" data-v="0" class="u${p.st==='0'?' on':''}">未付款</button><button data-fp="${k}" data-v="1" class="${p.st==='1'||(p.st!=='0'&&p.st!=='g'&&fpOk(p))?'on':''}">已付款</button><button data-fp="${k}" data-v="g" class="${p.st==='g'?'on gf':''}">🎁送禮</button></span>${x.g?`<span class="sg"><button data-fg="${k}" data-v="0" class="u${x.gv?'':' on'}">未交貨</button><button data-fg="${k}" data-v="1" class="${x.gv?'on':''}">已交貨</button></span>`:''}</div>`;
-  if(x.done)return `<div class="flr fdone2" data-fo="${k}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${amt}</small><em class="fok">${fpLab(p)}・已交貨 ›</em></div><button class="fmo" data-fmo="${k}">${mo?'收起':'修改'}</button>${mo?segs:''}</div>`;
+  if(x.done)return `<div class="flr fdone2" data-fo="${k}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${chT}${amt}</small><em class="fok">${fpLab(p)}・已交貨 ›</em></div><button class="fmo" data-fmo="${k}">${mo?'收起':'修改'}</button>${mo?segs:''}</div>`;
   const note=p.k==='part'||p.k==='chk'||p.k==='unk'||p.k==='over'||p.k==='unpaid'&&p.pa===0?fpLab(p):'';
-  return `<div class="flr" data-fo="${k}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${!x.g&&x.o.eta?'預計 '+fmt(x.o.eta)+' · ':''}${amt}</small>${note?`<small class="${p.k==='part'?'fbad':'fwarn'}">${note}</small>`:''}</div>${segs}</div>`}
+  return `<div class="flr" data-fo="${k}"><div class="fli">${im?`<img loading="lazy" decoding="async" ${IS(im,'t')} alt="">`:''}</div><div class="flb"><b>${esc(x.it.name||'（未命名）')}${x.q>1?' ×'+x.q:''}</b><small>${chT}${!x.g&&x.o.eta?'預計 '+fmt(x.o.eta)+' · ':''}${amt}</small>${note?`<small class="${p.k==='part'?'fbad':'fwarn'}">${note}</small>`:''}</div>${segs}</div>`}
 /* 朋友頭像：名字第一個字＋固定的粉彩底色 */
 /* 朋友頭像：用月曆拼貼的貼紙小插圖（DDS）＋粉彩底色；依名字排序分配，前 14 位朋友的底色、前 26 位的插圖都不重複（同一個人在三個分頁長得一樣） */
 const FAVC=['#fde2e4','#d8f0e6','#fdf0c7','#e3e8f8','#f1e3f6','#ffe3cc','#dff3f5','#e9f5d0','#fbe2f0','#e6e0f8','#ffeed6','#d9ecfb','#f6e7d8','#e2f4ec'];
@@ -4454,7 +4457,7 @@ try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forE
 <script>
 /* ===== 測試版專用：測試資料產生器與量測面板（不在正式版裡） ===== */
 (function(){
-const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v567 8050a35';
+const T0=performance.now();const LOGK='tlog',STK='tstep';const BUILD='v568 ad87993';
 const tlog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return []}};
 const tadd=(s)=>{const L=tlog();L.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+' '+s);while(L.length>200)L.shift();try{localStorage.setItem(LOGK,JSON.stringify(L))}catch(e){}const b=document.getElementById('tplog');if(b)b.textContent=L.slice().reverse().join('\n')};
 const step=(s)=>{try{s?localStorage.setItem(STK,s):localStorage.removeItem(STK)}catch(e){}};
