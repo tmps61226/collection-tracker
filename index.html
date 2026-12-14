@@ -484,7 +484,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v571・12/13';
+const APPV='v572・12/15';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3663,12 +3663,14 @@ function pkList(){const el=$('pkl');if(!el)return;const q=PKV.q.trim().toLowerCa
 /* 改狀態：改成「已取件」時，連動的預購訂單一起變成已到貨（可復原） */
 function pkSet(p,n,after){n=Math.max(0,Math.min(3,+n||0));if(n===(+p.st||0)){after&&after();return false}
   const L=n===3?(p.links||[]).map(id=>items.find(o=>o.id===id)).filter(o=>o&&o.status==='pre'):[];
+  const B=(+p.st||0)===3&&n<3?(p.links||[]).map(id=>items.find(o=>o.id===id)).filter(o=>o&&o.status==='have'&&!soldUnits(o)&&(!p.doneAt||!o.recvDate||o.recvDate===p.doneAt)):[];let rb=false;
+  if(B.length)rb=confirm('「'+(p.name||'')+'」改回「'+PK_ST[n]+'」。\n\n連動的 '+B.length+' 筆也要改回「預購中」嗎？\n'+B.slice(0,6).map(o=>'・'+title(o)).join('\n')+(B.length>6?'\n…':'')+'\n\n按「確定」一起改回（收貨日會清掉）；按「取消」只改包裹。');
   if(n===3&&!L.length&&p.kind!=='cus'&&!(p.links||[]).length){const g=pkGuess(p.name,p.shop,pkAm(p).n,p.id,0,0,p.od);
     if(g&&confirm('收藏櫃裡有一筆預購中的「'+title(g.o)+'」'+(g.o.seller?'（'+g.o.seller+'）':'')+'，看起來就是這個包裹。\n\n要一起改成「已到貨」嗎？\n按「確定」一起改；按「取消」只把包裹標成已取件。')){p.links=[g.o.id];L.push(g.o)}}
   else if(L.length&&!confirm('「'+(p.name||'')+'」取件了嗎？\n\n連動的 '+L.length+' 筆預購會改成「已到貨」，收貨日是今天：\n'+L.slice(0,6).map(o=>'・'+title(o)).join('\n')+(L.length>6?'\n…':'')))return false;
-  const go=sid=>{p.st=n;p.ts=Date.now();if(n===3){p.doneAt=today();L.forEach(o=>{o.status='have';o.recvDate=o.recvDate||today();o.items.forEach(i=>delete i.got)})}else delete p.doneAt;
-    save(sid?{undo:sid,undoMsg:'已取件，'+L.length+' 筆預購改成已到貨'}:{}).then(ok=>{if(ok&&!sid)toast(n===3?'已取件 ✓':'已改為「'+PK_ST[n]+'」')});render();after?after():pkList()};
-  if(!writable(true))return false;if(L.length)putPrev().then(sid=>{if(!sid)return snapFail();go(sid)});else go(null);return true}
+  const go=sid=>{p.st=n;p.ts=Date.now();if(n===3){p.doneAt=today();L.forEach(o=>{o.status='have';o.recvDate=today();o.items.forEach(i=>delete i.got)})}else{delete p.doneAt;if(rb)B.forEach(o=>{o.status='pre';delete o.recvDate})}
+    save(sid?{undo:sid,undoMsg:n===3?'已取件，'+L.length+' 筆預購改成已到貨':'已改回「'+PK_ST[n]+'」，'+B.length+' 筆改回預購中'}:{}).then(ok=>{if(ok&&!sid)toast(n===3?'已取件 ✓':'已改為「'+PK_ST[n]+'」')});render();after?after():pkList()};
+  if(!writable(true))return false;if(L.length||rb)putPrev().then(sid=>{if(!sid)return snapFail();go(sid)});else go(null);return true}
 function pkForm(id){const p=id?PKS().find(x=>x.id===id):null,v=p||{carrier:'7-11',st:0,kind:'mine',links:[]};PKV.ed=id||'new';PKV.sel=new Set(v.links||[]);PKV.lq='';PKV.lall=false;
   const P=$('pk'),F=(l,h,full)=>`<label class="pkf${full?' full':''}"><span>${l}</span>${h}</label>`;
   P.innerHTML=`<div class="mh"><button id="pkback">取消</button><span></span><button id="pksave" class="sv">儲存</button></div><div style="padding:0 14px 40px">
@@ -3724,6 +3726,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&READY&&!R
    寫到私人倉庫的 pkg-inbox.json；這裡讀進來套用到 S.pkgs。事件：{id,src,no,ev:'new'|'ship'|'arrive'|'picked'|'unclaimed',side:'buy'|'sell',at,shop,amt,pay,place,due,code,d,rc,items:[{n,q,p}]}
    套用規則：進度只往前、不往回；已套用過的事件（S.pkSeen）不重做；使用者刪掉的包裹（S.pkDel 記訂單編號）不再自動建回來 ---- */
 let PKI={t:0,busy:false};
+/* Track.TW 說「已取件」時再看一次文字（跟 Gmail 小程式的 trackSt_ 同一套）：「寄件門市已收件」「已集貨」是包裹剛交給物流，不是你取件。
+   超商要寫出「取件／取貨完成」才算已取件，寫「到店／配達」算到店；宅配要「送達／簽收」；其他都算運送中 */
+function pkTTst(t,car){const s=String(t||''),st=/店到店|超商|7-?eleven|7-?11|交貨便|全家|萊爾富|OK|蝦皮/i.test(car||'');
+  if(/退回|未取|逾期|異常|失敗/.test(s))return 'ship';if(/寄件|已收件|收件完成|攬收|攬件|集貨/.test(s))return 'ship';
+  if(/順利送達|配送完成|投遞成功|已簽收|簽收完成/.test(s)&&!/尚未|未完成/.test(s))return 'picked';
+  if(/成功取件|完成取件|取件完成|已取件|已取貨|完成取貨|取貨完成|已領取/.test(s)&&!/尚未|未完成/.test(s))return st?'picked':'ship';
+  if(/配達|已送達|已到店|到店待取|可取件|待取件/.test(s)&&!/即將|前往|物流中心|預計/.test(s))return st?'arrive':'picked';
+  return 'ship'}
 async function pkInbox(manual){if(PKI.busy)return 0;const g=GH();if(!g.t||!g.r){if(manual)toast('要先設定雲端同步，才能讀 Gmail 的包裹通知',5000);return 0}
   if(!manual&&(!S.pkGm||Date.now()-PKI.t<120000))return 0;PKI.busy=true;PKI.t=Date.now();
   try{if(!manual){try{await autoPull()}catch(e){}if(syncBusy)return 0}/* 先等「雲端有沒有別台裝置的新資料」查完（有就先下載），再套用通知；不然先改了本機、才發現雲端比較新，會卡在「請選上傳或下載」 */
@@ -3739,6 +3749,7 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
   const A=PKS().map(p=>Object.assign({},p)),str=(v,n)=>String(v==null?'':v).slice(0,n),ymd=v=>/^\d{4}-\d{2}-\d{2}/.test(String(v||''))?String(v).slice(0,10):'';let nNew=0,nArr=0,nGot=0,nUp=0;const got=[];
   const lastUp=(p,e)=>{if(!e.last)return;const lt=str(e.last,80),la=str(e.lastAt,16);if(la>=(p.lastAt||'')&&(p.last!==lt||p.lastAt!==la)){p.last=lt;p.lastAt=la;p.lsrc=e.src==='tracktw'?'Track.TW':'';nUp++}};
 ;ev.forEach(e=>{seen.add(e.id);if(!opt.shot&&del.has(e.no))return;let p=(e.src==='tracktw'&&e.pid&&A.find(x=>x.id===e.pid))||pkFind(A,e);
+    if(e.src==='tracktw'&&e.ev==='picked'){const v=pkTTst(e.last,(e.carrier||'')+' '+(p&&p.carrier||''));if(v!=='picked')e=Object.assign({},e,{ev:v})}
     if(e.src==='tracktw'){if(!p)return;if(RK[e.ev]===undefined){lastUp(p,e);return}}/* Track.TW 的貨態只更新已有的包裹（用包裹 id 或單號對），對不到就不管；異常／退回之類只更新文字、不動進度 */
     if(e.ev==='unclaimed'){if(p&&!/還沒取貨/.test(p.note||'')){p.note=((p.note||'')+' ⚠ 買家還沒取貨').trim();nUp++}return}
     const st=RK[e.ev];if(st===undefined)return;
@@ -3759,7 +3770,7 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
     if(st>(+p.st||0)){p.st=st;p.ts=Date.now();if(st===2)nArr++;if(st===3){p.doneAt=ymd(e.d)||ymd(e.at)||today();nGot++;got.push(p)}else if(nNew===0||st>0)nUp++}});
   const LO=[];got.forEach(p=>(p.links||[]).forEach(id=>{const o=items.find(x=>x.id===id);if(o&&o.status==='pre')LO.push([o,p])}));
   const keep=new Set(L.map(e=>e&&e.id)),sid=LO.length?await putPrev():null;if(LO.length&&!sid)return snapFail()?0:0;
-  S.pkgs=A;if(!opt.shot)S.pkSeen=[...seen].filter(id=>keep.has(id));LO.forEach(([o,p])=>{o.status='have';o.recvDate=o.recvDate||p.doneAt||today();o.items.forEach(i=>delete i.got)});
+  S.pkgs=A;if(!opt.shot)S.pkSeen=[...seen].filter(id=>keep.has(id));LO.forEach(([o,p])=>{o.status='have';o.recvDate=p.doneAt||today();o.items.forEach(i=>delete i.got)});/* 預購中看不到收貨日，留著的都是舊的（例如之前誤判取件又改回來），用這次取件的日子 */
   const msg=(opt.shot?'📦 包裹截圖：':'📦 Gmail 包裹通知：')+[nNew?'新增 '+nNew+' 個':'',nArr?nArr+' 個到店':'',nGot?nGot+' 個已取件':'',LO.length?LO.length+' 筆預購改成已到貨':''].filter(Boolean).join('、');
   const any=nNew||nArr||nGot||nUp;await save(sid?{undo:sid,undoMsg:msg}:{});render();if($('pk').classList.contains('show')&&!PKV.ed)pkDraw();if(any&&!sid)toast(/：$/.test(msg)?'📦 包裹資料已更新':msg,5000);return any?Math.max(1,nNew+nArr+nGot+nUp):0}
 /* ---- 截圖新增／更新包裹：訂單列表、到店簡訊、LINE 到貨通知、物流查詢頁…的截圖 → 辨識 → 核對 → 確認後才存。

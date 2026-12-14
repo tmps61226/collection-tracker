@@ -212,7 +212,7 @@ function parseShopee_(sub, t) {
   return ev;
 }
 
-if (typeof module !== 'undefined') module.exports = { norm: norm, parseMail: parseMail };
+if (typeof module !== 'undefined') module.exports = { norm: norm, parseMail: parseMail, trackSt_: function (s, c) { return trackSt_(s, c); } };
 
 /** Track.TW 的「包裹狀態更新」信：用託運單號對到「我的包裹」裡已有的包裹，更新進度和最新貨態（資料來源：Track.TW） */
 function parseTrackTw_(sub, t) {
@@ -223,12 +223,17 @@ function parseTrackTw_(sub, t) {
   var carrier = h[1].trim(), txt = l[2].trim().slice(0, 80);
   return { src: 'tracktw', no: h[2].toUpperCase(), carrier: carrier.slice(0, 30), ev: trackSt_(txt, carrier), last: txt, lastAt: l[1] };
 }
-/** 貨態文字 → 進度。拿不準的一律算「運送中」（進度只會往前，寧可慢一步也不要誤判成已到店／已取件） */
+/** 貨態文字 → 進度。拿不準的一律算「運送中」（進度只會往前，寧可慢一步也不要誤判成已到店／已取件）
+    「寄件門市已收件」「已集貨」這類是包裹剛交給物流，不是你取件；超商的「取件」才是買家取走，宅配要「送達／簽收」才算 */
+var TT_STORE = /店到店|超商|7-?eleven|7-?11|交貨便|全家|萊爾富|OK|蝦皮/i;
 function trackSt_(s, carrier) {
   s = String(s || '');
+  var store = TT_STORE.test(carrier || '');
   if (/退回|未取|逾期|異常|失敗/.test(s)) return 'ship';
-  if (/成功取件|完成取件|取件完成|已取件|已取貨|完成取貨|取貨完成|已領取|已簽收|簽收完成|順利送達|配送完成|投遞成功/.test(s) && !/尚未|未完成/.test(s)) return 'picked';
-  if (/配達|已到店|到店待取|可取件|待取件/.test(s) && !/即將|前往|物流中心|預計/.test(s)) return /店到店|超商|7-?eleven|7-11|全家|萊爾富|OK/i.test(carrier || '') ? 'arrive' : 'picked';
+  if (/寄件|已收件|收件完成|攬收|攬件|集貨/.test(s)) return /待寄件|尚未寄件/.test(s) ? 'new' : 'ship';
+  if (/順利送達|配送完成|投遞成功|已簽收|簽收完成/.test(s) && !/尚未|未完成/.test(s)) return 'picked';
+  if (/成功取件|完成取件|取件完成|已取件|已取貨|完成取貨|取貨完成|已領取/.test(s) && !/尚未|未完成/.test(s)) return store ? 'picked' : 'ship';
+  if (/配達|已送達|已到店|到店待取|可取件|待取件/.test(s) && !/即將|前往|物流中心|預計/.test(s)) return store ? 'arrive' : 'picked';
   if (/尚未|訂單已成立|待寄件|待出貨/.test(s)) return 'new';
   return 'ship';
 }
@@ -362,6 +367,7 @@ function trackRun_() {
   Object.keys(st).forEach(function (pid) { if (!ids[pid]) { var s = st[pid]; if (s.u && !s.done) arch(s.u); del.push('tt:' + pid); } });
   open.forEach(function (x) {
     var s = st[x.id], key = x.n.join(',');
+    if (s && s.done === 1) s = null;   /* 舊版把「寄件門市已收件」誤判成已取件、停止追蹤了；包裹還沒取件就重新登記、繼續查 */
     if (s && s.x && s.k === key && now - s.t < TT.retry) return;   /* 上次判斷不出物流：單號沒變就 12 小時後再試 */
     if (!s || s.x) {
       if (nNew >= TT.maxNew) return;
@@ -381,14 +387,18 @@ function trackRun_() {
     var h = ttLatest_(r.json);
     if (!h) return;
     var stage = h.stage, ev = TT_EV[stage] || 'info';
-    /* 超商店到店的「delivered」保守處理：字面上看得出已經取走才算已取件，否則只算到店 */
-    if (stage === 'delivered' && /店到店|超商|7-?eleven|7-11|全家|萊爾富|OK|蝦皮/i.test(s.c || '') && !/(取件|取貨|領取).*(完成|成功)|(完成|成功).*(取件|取貨)|已取件|已取貨/.test(h.txt)) { ev = 'arrive'; stage = 'arrived'; }
+    /* Track.TW 的 picked_up／delivered 不一定是你取件了：賣家寄件時（「寄件門市已收件」）也會是 picked_up。
+       要看文字：看得出已經取走／送達才算已取件，看得出到店算到店，其他都算運送中，而且繼續追蹤 */
+    if (stage === 'picked_up' || stage === 'delivered') {
+      var tv = trackSt_(h.txt, s.c);
+      if (tv !== 'picked') { ev = tv === 'arrive' ? 'arrive' : 'ship'; stage = ev === 'arrive' ? 'arrived' : 'in_transit'; }
+    }
     var sig = h.ts + '|' + stage + '|' + h.txt;
     if (sig !== s.s) {
       s.s = sig;
       evs.push({ id: 'tt:' + x.id + ':' + h.ts + ':' + stage, at: new Date(now).toISOString(), src: 'tracktw', pid: x.id, no: s.n, carrier: s.c, ev: ev, last: h.txt, lastAt: h.at });
     }
-    if (TT_END[stage]) { s.done = 1; arch(s.u); }
+    if (TT_END[stage]) { s.done = 2; arch(s.u); }
   });
   return { evs: evs, commit: function () { del.forEach(function (k) { P.deleteProperty(k); }); Object.keys(set).forEach(function (k) { P.setProperty(k, JSON.stringify(set[k])); }); } };
 }
