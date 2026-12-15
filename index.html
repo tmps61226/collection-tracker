@@ -428,7 +428,7 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 .chips{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s1,0px));z-index:29;background:var(--bg)}
 .bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s2,0px));z-index:28;background:var(--bg);padding:0 0 6px;margin-bottom:6px}
 #fpn{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s3,0px));z-index:27}
-body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#fpn){z-index:auto}
+body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,.bar,#fpn){z-index:auto}
 
 /* ===== 跟著螢幕大小排版：手機（<700）完全不變；平板、電腦內容變寬、一排放更多 =====
    --mw 首頁那幾頁的寬度；全螢幕頁面（明細、編輯、我的包裹…）一律置中、最寬 720，字才不會拉太長 */
@@ -487,7 +487,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v573・12/15';
+const APPV='v574・12/15';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
