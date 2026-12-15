@@ -422,6 +422,9 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 .dtr{display:flex;align-items:center;justify-content:center;gap:6px}.hcol{flex:none;border:0;background:#3a2e1a0f;color:var(--mu);border-radius:999px;width:30px;height:22px;font-size:11px;line-height:22px;cursor:pointer;padding:0}
 .w.col #stats,.w.col #jb,.w.col #bk{display:none}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--bg);padding:2px 0 8px;margin:18px 0 0}
+/* 預購、包裹兩個提醒：往下滑時固定在標題下面；兩個都有時並排成一列、字短一點，免得固定區太高 */
+#arpk{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s0,0px));z-index:29;background:var(--bg);display:flex;gap:8px;align-items:stretch}#arpk>div{flex:1 1 0;min-width:0;display:flex}#arpk>div:empty{display:none}#arpk .arl{margin:0 0 8px;height:auto}#arpk .arl>span:first-child{text-align:left;line-height:1.3}
+#arpk .arl i{font-style:normal}#arpk .ls{display:none}#arpk.two .ls{display:inline}#arpk.two .lf{display:none}#arpk.two .arl{padding:9px 11px;font-size:13px}
 .chips{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s1,0px));z-index:29;background:var(--bg)}
 .bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s2,0px));z-index:28;background:var(--bg);padding:0 0 6px;margin-bottom:6px}
 #fpn{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s3,0px));z-index:27}
@@ -461,7 +464,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
   <div class="top"><button class="circ" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button><div><div class="ttl" id="ttl">收藏櫃</div><div class="dtr"><div class="dt" id="dt"></div><button type="button" class="hcol" id="hcol" aria-label="收起或展開上方資訊">▴</button></div></div><button class="circ" id="eye" aria-label="隱藏金額"></button></div>
   <div id="stats"></div>
   <div class="srw"><input class="sr" id="q" placeholder="搜尋品名、賣家、備註（同義詞也找得到）"><button id="isbtn" type="button" aria-label="以圖搜尋"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.3-2h6.4l1.3 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.3"/></svg></button><input type="file" id="isf" accept="image/*" hidden></div><div id="isb"></div>
-  <div id="jb"></div><div id="bk"></div><div id="ar"></div><div id="pkb"></div>
+  <div id="jb"></div><div id="bk"></div><div id="arpk"><div id="ar"></div><div id="pkb"></div></div>
   <div class="chips" id="chips"></div>
   <select id="fs" hidden><option value="all">全部</option><option value="pre">預購中</option><option value="have">已到貨</option><option value="sell">要賣的</option><option value="sold">已售出</option></select>
   <div class="bar">
@@ -484,7 +487,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,.chips,.bar,#
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v572・12/15';
+const APPV='v573・12/15';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3011,8 +3014,8 @@ $('bk').addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b
 function arList(){const now=new Date(today()+'T00:00');return items.filter(o=>o.status==='pre').map(o=>{const t=o.eta&&/^\d{4}-\d{2}-\d{2}$/.test(o.eta)?new Date(o.eta+'T00:00'):null,d=t&&!isNaN(t)?Math.round((t-now)/864e5):null,n=o.items.length,left=o.items.filter(i=>!i.got).length;return{o,d,n,left}})}
 function renderAr(st){
   const el=$('ar');if(!el)return;const A=arList(),late=A.filter(x=>x.d!==null&&x.d<0).length,soon=A.filter(x=>x.d!==null&&x.d>=0&&x.d<=7).length;
-  if(!A.length){el.innerHTML='';return}
-  el.innerHTML=`<button class="arl" data-arp="1" style="${late?'':'background:var(--chip);color:var(--tx)'}"><span>⏰ ${late?late+' 筆預購超過預計到貨日':soon?soon+' 筆預購 7 天內會到':A.length+' 筆預購中'}</span><span>›</span></button>`}
+  if(!A.length){el.innerHTML='';arpkSync();return}
+  el.innerHTML=`<button class="arl" data-arp="1" style="${late?'':'background:var(--chip);color:var(--tx)'}"><span>⏰ <i class="lf">${late?late+' 筆預購超過預計到貨日':soon?soon+' 筆預購 7 天內會到':A.length+' 筆預購中'}</i><i class="ls">${late?late+' 筆預購逾期':soon?soon+' 筆 7 天內到':A.length+' 筆預購中'}</i></span><span>›</span></button>`;arpkSync()}
 /* 預購動態的小圖：先用商品圖；沒有商品圖才用訂單明細圖（封面） */
 function arThumbI(o,it){const s=(it&&it.img&&it.img.s)||cover(o)||'';return s?`<img ${IS(s,'t')} alt="">`:''}
 function arThumb(o){const s=(o.items.find(i=>i.img&&i.img.s)||{img:{}}).img.s||cover(o)||'';return s?`<img ${IS(s,'t')} alt="">`:''}
@@ -3634,9 +3637,11 @@ const pkAm=p=>{const s=String(p.note||''),m=s.match(/^\s*(\S{0,6}?)\s*NT\$\s*([\
 let PKV={tab:'open',q:'',ed:null,lq:''};
 /* 「我要去取件」的包裹：到店了、而且是自己的。幫客人寄的到店是買家去取，不算我的待取件 */
 const pkMy2=p=>+p.st===2&&p.kind!=='cus';
-function renderPk(){const el=$('pkb');if(!el)return;const O=PKS().filter(p=>(+p.st||0)<3);if(!O.length){el.innerHTML='';return}
+function arpkSync(){const w=$('arpk');if(w)w.classList.toggle('two',!!($('ar').innerHTML&&$('pkb').innerHTML&&getComputedStyle($('ar')).display!=='none'))}
+function renderPk(){const el=$('pkb');if(!el)return;const O=PKS().filter(p=>(+p.st||0)<3);if(!O.length){el.innerHTML='';arpkSync();return}
   const pick=O.filter(pkMy2),dd=pick.map(p=>pkDays(p.due)).filter(d=>d!==null).sort((a,b)=>a-b)[0];
-  el.innerHTML=`<button class="arl" data-pko="1" style="${pick.length?'background:#ffe4d6;color:#b8400f':'background:var(--chip);color:var(--tx)'}"><span>📦 ${pick.length?pick.length+' 個包裹可以取件'+(dd!==undefined&&dd<=2?(dd<0?'（已過期）':dd===0?'（今天截止）':'（剩 '+dd+' 天）'):''):O.length+' 個包裹在路上'}</span><span>›</span></button>`}
+  const urg=dd!==undefined&&dd<=2?(dd<0?'已過期':dd===0?'今天截止':'剩 '+dd+' 天'):'';
+  el.innerHTML=`<button class="arl" data-pko="1" style="${pick.length?'background:#ffe4d6;color:#b8400f':'background:var(--chip);color:var(--tx)'}"><span>📦 <i class="lf">${pick.length?pick.length+' 個包裹可以取件'+(urg?'（'+urg+'）':''):O.length+' 個包裹在路上'}</i><i class="ls">${pick.length?pick.length+' 個可取件'+(urg?'・'+urg:''):O.length+' 個包裹在路上'}</i></span><span>›</span></button>`;arpkSync()}
 function pkOpen(){PKV.ed=null;PKV.q='';pkDraw();$('pk').classList.add('show');window.scrollTo(0,0);pkInbox(false).catch(()=>{})}
 function pkDraw(){const P=$('pk'),A=PKS(),open=A.filter(p=>(+p.st||0)<3);
   P.innerHTML=`<div class="mh"><button id="pkx">關閉</button><span></span><button id="pkgm">✉️ 讀取 Gmail 通知</button></div><div style="padding:0 14px 120px">
@@ -3916,7 +3921,7 @@ $('fpt').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(!
   try{localStorage.setItem('ct_hsw',$('hsw').checked?'1':'0')}catch(x){}render()});
 {const W0=document.querySelector('.w'),hb=$('hcol'),ap=()=>{hb.textContent=W0.classList.contains('col')?'▾':'▴'};try{if(localStorage.getItem('ct_col')!=='0')W0.classList.add('col')}catch(e){}ap();hb.addEventListener('click',()=>{W0.classList.toggle('col');ap();try{localStorage.setItem('ct_col',W0.classList.contains('col')?'1':'0')}catch(e){}})}
 {const SW=document.querySelector('.srw'),sb=$('sbtn'),qq=$('q');const sy=()=>{sb.classList.toggle('on',!!qq.value);if(qq.value)SW.classList.add('on')};sb.addEventListener('click',()=>{if(SW.classList.contains('on')&&!qq.value)SW.classList.remove('on');else{SW.classList.add('on');qq.focus()}sy()});qq.addEventListener('input',sy);qq.addEventListener('blur',()=>setTimeout(()=>{if(!qq.value){SW.classList.remove('on');sb.classList.remove('on')}},250))}
-{const tp=document.querySelector('.top'),ch=$('chips'),br=document.querySelector('.bar'),rt=document.documentElement.style,H=e=>e.getBoundingClientRect().height,sS=()=>{const a=H(tp),b=H(ch),c=H(br);rt.setProperty('--s1',a+'px');rt.setProperty('--s2',(a+b)+'px');rt.setProperty('--s3',(a+b+c)+'px')};sS();if(window.ResizeObserver){const ro=new ResizeObserver(sS);[tp,ch,br].forEach(e=>ro.observe(e))}addEventListener('resize',sS);addEventListener('load',sS);setTimeout(sS,600)}
+{const tp=document.querySelector('.top'),ak=$('arpk'),ch=$('chips'),br=document.querySelector('.bar'),rt=document.documentElement.style,H=e=>e.getBoundingClientRect().height,sS=()=>{const a=H(tp),k=H(ak),b=H(ch),c=H(br);rt.setProperty('--s0',a+'px');rt.setProperty('--s1',(a+k)+'px');rt.setProperty('--s2',(a+k+b)+'px');rt.setProperty('--s3',(a+k+b+c)+'px')};sS();if(window.ResizeObserver){const ro=new ResizeObserver(sS);[tp,ak,ch,br].forEach(e=>ro.observe(e))}addEventListener('resize',sS);addEventListener('load',sS);setTimeout(sS,600)}
 $('hsl').addEventListener('change',()=>{if($('hsl').checked)$('hsw').checked=false});$('hsw').addEventListener('change',()=>{if($('hsw').checked)$('hsl').checked=false});
 try{$('hsw').checked=localStorage.getItem('ct_hsw')!=='0'}catch(e){$('hsw').checked=true}
 $('hsw').addEventListener('change',()=>{try{localStorage.setItem('ct_hsw',$('hsw').checked?'1':'0')}catch(e){}});
