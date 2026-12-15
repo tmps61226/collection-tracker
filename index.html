@@ -277,6 +277,7 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .seg button.on{background:var(--tx);color:var(--bg);font-weight:600}
 .lead summary{color:var(--mu);font-size:15px;padding:8px 2px;cursor:pointer}
 .hint{color:var(--mu);text-align:right;font:14px var(--num);padding:2px 0 8px}
+.cwb{margin:10px 0 8px}.cwh{font-size:13.5px;color:var(--mu);margin:2px 2px 0}#cwsum .ok{color:#3c8a5a;font-weight:700}#cwsum button{margin-top:6px}.cwr input{max-width:45%}
 .frs{display:block;font-size:12px;color:var(--mu);margin-top:2px}
 .dtb{flex:none;border:0;background:var(--chip);border-radius:12px;padding:5px 11px;font:inherit;font-size:12.5px;color:var(--tx);margin-left:2px;white-space:nowrap}
 
@@ -488,7 +489,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v578・12/16';
+const APPV='v579・12/16';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -971,7 +972,13 @@ const unitCost=(o,i)=>{if(i.avg&&i.name){const a=avgMap().get(nkey(i.name));if(a
 /* 折扣照「金額比例」分給每個品項（打對折就是每件都半價）；運費、二補才是每件平分。以前折扣也是每件平分，便宜的品項會被扣到不合理 */
 const discOf=o=>Math.max(0,+o.disc||0),shipPos=o=>shipX(o)+discOf(o);
 const discLine=(o,i)=>{const d=discOf(o);if(!(d>0)||i.mg||isGF(i))return 0;const sb=sub(o);return sb>0?d*(+i.qty||0)*(+i.price||0)/sb:d*(+i.qty||1)/(paidU(o)||1)};
-const rawUnit=(o,i)=>giftO(o)||isGF(i)?0:Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipPos(o))/(paidU(o)||1)-tw(o,discLine(o,i))/(+i.qty||1));
+const rawUnit0=(o,i)=>giftO(o)||isGF(i)?0:Math.max(0,tw(o,+i.price||0)+tw(o,bagLine(o,i))/(+i.qty||1)-tw(o,txI(o,i))/(+i.qty||1))+(o.shipBy==='p'&&sub(o)>0?tw(o,shipX(o))*(+i.price||0)/sub(o):tw(o,shipPos(o))/(paidU(o)||1)-tw(o,discLine(o,i))/(+i.qty||1));
+/* 自訂每件成本（費用分攤選「自訂」，o.shipBy==='m'）：品項的 cw 是她自己指定的單件成本（台幣）。
+   整筆的總成本（含運費、服務費、關稅、手續費、折扣、退稅）不變，用 cw 當比例分下去：全部加起來剛好等於總成本時，每件就是她填的數字；
+   對不起來（例如之後改了運費）就照比例調整。沒填的品項用「每件平分」算出來的成本當比例 */
+const mBase=o=>{let T=0,W=0;for(const x of o.items){if(isGF(x))continue;const q=+x.qty||1,b=rawUnit0(o,x);T+=b*q;W+=(+x.cw>0?+x.cw:b)*q}return {T,W}};
+const isM=o=>o.shipBy==='m'&&!giftO(o);
+const rawUnit=(o,i)=>{if(!isM(o)||isGF(i))return rawUnit0(o,i);const {T,W}=mBase(o),w=+i.cw>0?+i.cw:rawUnit0(o,i);return W>0?T*w/W:rawUnit0(o,i)};
 const soldCost=o=>o.items.reduce((a,i)=>a+(i.mg?0:sq(i)*unitCost(o,i)),0);
 const profitTW=o=>soldRev(o)-soldCost(o);
 function derive(o){if(o.status!=='have'&&o.status!=='sold')return;o.status=soldUnits(o)>=units(o)?'sold':'have';if(soldUnits(o)>0&&!o.soldDate&&!o.nsd)o.soldDate=today()}
@@ -1078,10 +1085,12 @@ function render(){
       const q=+it.qty||1,n=sq(it),r=q-n;
       const u=(fs==='sold'&&n>0&&r>0)?n:(n>0&&r>0?r:q);
       /* 運費、服務費、關稅等：和商品頁的「單件成本」一樣每件平分（選了「照價格分」就照價格分），這一格有幾件就算幾件。以前是每個品項平分，一個品項有好幾件時，卡片上的金額會和商品頁對不起來 */
+      /* 自訂每件成本：卡片金額直接用單件成本換回訂單幣別（紅字台幣＝單件成本×件數） */
+      const mP=isM(o)&&!isGF(it)?rawUnit(o,it)*u/(effRate(o)||1)+txI(o,it)*(u/q):null;
       const shu=isGF(it)?0:o.shipBy==='p'&&sub(o)>0?shipX(o)*(+it.price||0)*u/sub(o):shipPos(o)*u/(paidU(o)||1)-discLine(o,it)*(u/q);
       const gt=o.status==='pre'&&!!it.got;if(o.status==='pre'&&((fs==='have'&&!gt)||(fs==='pre'&&gt)))return;
       if(!vis(o,it,fc))return;if(fs==='have'&&r<=0)return;if(fs==='sold'&&(n<=0||r>0))return;if(HSE()&&r<=0)return;
-      cells.push({o,ix:o.items.indexOf(it),rec:dIsRec(o,it),sl:!!it.sell,sn:n,rn:r,q:u,base:it.name||'未命名',hid:!!(it.hide||it.mg),cat:ic(o,it),name:(it.sell&&r>0?'💰 ':'')+(it.name||'未命名')+(n>0&&r>0?' ×'+u:q>1&&n===0?' ×'+q:''),img:it.img?it.img.s:cover(o),price:giftO(o)?(+it.price||0)*u:isGF(it)?0:(+it.price||0)*u+shu+bagLine(o,it)*(u/q),gift:giftO(o)?giftL(o):isGF(it)?GFL:null,tag:n>=q?'已售出':n>0?'已售 '+n+'/'+q:'',cu:!!it.cu,np:isNP(it),sp:+it.sp||0,st:gt?'have':undefined,ch:it.ch||'',avgNT:it.avg?unitCost(o,it)*u:null});
+      cells.push({o,ix:o.items.indexOf(it),rec:dIsRec(o,it),sl:!!it.sell,sn:n,rn:r,q:u,base:it.name||'未命名',hid:!!(it.hide||it.mg),cat:ic(o,it),name:(it.sell&&r>0?'💰 ':'')+(it.name||'未命名')+(n>0&&r>0?' ×'+u:q>1&&n===0?' ×'+q:''),img:it.img?it.img.s:cover(o),price:giftO(o)?(+it.price||0)*u:isGF(it)?0:mP!=null?mP:(+it.price||0)*u+shu+bagLine(o,it)*(u/q),gift:giftO(o)?giftL(o):isGF(it)?GFL:null,tag:n>=q?'已售出':n>0?'已售 '+n+'/'+q:'',cu:!!it.cu,np:isNP(it),sp:+it.sp||0,st:gt?'have':undefined,ch:it.ch||'',avgNT:it.avg?unitCost(o,it)*u:null});
     });
     else cells.push({o,ix:-1,q:o.items.length===1?(+o.items[0].qty||1):0,base:o.items.length===1?(o.items[0].name||''):'',hid:o.items.every(i=>i.hide||i.mg),cat:ic(o,o.items[0]),name:(o.items.some(i=>i.sell&&sq(i)<(+i.qty||1))?'💰 ':'')+title(o),img:(o.items.length===1&&o.items[0].img)?o.items[0].img.s:cover(o),price:giftO(o)?sub(o):total(o),gift:giftO(o)?giftL(o):o.items.every(isGF)?GFL:null,np:o.items.every(isNP),ch:o.items.length===1?(o.items[0].ch||''):'',avgNT:(o.items.length===1&&o.items[0].avg)?unitCost(o,o.items[0])*(+o.items[0].qty||1):null});
   };
@@ -1194,7 +1203,7 @@ function openDetail(id,ix){
   else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${i.cu&&sq(i)>0?'<small style="color:var(--mu);font-weight:400">'+(i.mg?'已併入・':'')+'賣出 </small>NT$'+Math.round(+i.sp||0).toLocaleString():isGF(i)&&!giftO(o)?'<span style="color:var(--mu)">🎁 送的</span>':isNP(i)?'<span style="color:var(--mu)">忘記價格</span>':pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
   /* E 版型：明細只放資料（有值才出現），可以改的功能都收在最下面「⋯」的清單裡 */
   if(o.fsc)rows+=R('運費','🎫 免運券'+(+o.fsc.ship>0?'(<span class="nt0">'+money(o,+o.fsc.ship)+'</span>)':''));else if(shipP(o)&&o.status!=='wish'&&!giftO(o))rows+=R('運費',money(o,shipP(o)));
-  if(o.status!=='wish'&&!giftO(o)){if(+o.svc>0)rows+=R('服務費',money(o,+o.svc));if(+o.duty>0)rows+=R('關稅',money(o,+o.duty))}
+  if(o.status!=='wish'&&!giftO(o)){if(+o.svc>0)rows+=R('服務費',money(o,+o.svc));if(+o.duty>0)rows+=R('關稅',money(o,+o.duty));if(o.feeLater==='1'&&+o.twPaid>0){const fa=+o.feeAmt>0?+o.feeAmt:o.twPaid*feeOf(o)/100;if(fa>0)rows+=R('刷卡手續費','NT$'+Math.round(fa).toLocaleString())}}
   if(discP(o)&&o.status!=='wish'&&!giftO(o))rows+=R('折扣','<span style="color:#c0605a">−'+money(o,discP(o))+'</span>');
   if(!giftO(o)&&!(o.items.length===1&&!+o.ship&&!+o.disc&&!+o.svc&&!+o.duty))rows+=R('訂單總額','NT$'+Math.round(tw(o,total(o))).toLocaleString());
   if(+o.twPaid>0){let ta=+o.twPaid;if(o.feeLater==='1')ta+=(+o.feeAmt>0?+o.feeAmt:o.twPaid*feeOf(o)/100);rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');rows+=R('訂單總額','NT$'+Math.round(ta).toLocaleString())}
@@ -1327,7 +1336,12 @@ DV.addEventListener('click',e=>{
   /* 商品頁直接換照片、改單價、填原價（都只在看單一品項時） */
   if(e.target.closest('#dph')){dvImgMenu();return}
   if((e.target.closest('[data-dpr]')||e.target.closest('[data-dop]'))&&dvState){const isP=!!e.target.closest('[data-dpr]'),o=items.find(x=>x.id===dvState.id);if(!o)return;const ix=dvState.ix,it=o.items[ix>=0?ix:0];if(!it)return;let job,msg;
-    if(isP){const a=prompt('單價（'+(CURN[o.cur||'TWD']||o.cur)+'）\n一件多少錢？只填數字',it.price===''||it.price==null?'':it.price);if(a===null)return;const v=parseFloat(String(a).replace(/[,\s]/g,''));if(!(v>=0)){toast('請輸入數字');return}
+    /* 費用分攤選了「自訂」：點「單件成本」改的是她指定的成本（不是收據單價），這件就是她填的數字，其他件照比例調整，整筆總成本不變 */
+     if(isP&&isM(o)&&!isGF(it)){const a=prompt('單件成本（自訂，台幣）\n這件要算多少？其他件會照比例調整，整筆總成本不變',Math.round(unitCost(o,it)));if(a===null)return;const v=parseFloat(String(a).replace(/[,\s]/g,''));if(!(v>=0)){toast('請輸入數字');return}
+       const {T}=mBase(o),q=+it.qty||1,oth=o.items.filter(x=>x!==it&&!isGF(x)),cwOf=x=>+x.cw>0?+x.cw:Math.round(rawUnit(o,x)),So=oth.reduce((s2,x)=>s2+cwOf(x)*(+x.qty||1),0),rest=Math.round(T)-v*q;
+       if(rest<0||(!oth.length&&Math.round(v*q)!==Math.round(T))){toast('超過整筆的總成本 NT$'+Math.round(T).toLocaleString()+'，請填小一點',5000);return}
+       job=()=>{const base=oth.map(cwOf);oth.forEach((x,k)=>{x.cw=So>0?Math.max(0,Math.round(base[k]*rest/So)):0});it.cw=v;const d=rest-oth.reduce((s2,x)=>s2+x.cw*(+x.qty||1),0),one=oth.filter(x=>(+x.qty||1)===1).sort((x,y)=>y.cw-x.cw);if(d&&one.length)one[0].cw=Math.max(0,one[0].cw+d)};msg='單件成本改成 NT$'+v.toLocaleString()+'（其他件照比例調整）'}
+     else if(isP){const a=prompt('單價（'+(CURN[o.cur||'TWD']||o.cur)+'）\n一件多少錢？只填數字',it.price===''||it.price==null?'':it.price);if(a===null)return;const v=parseFloat(String(a).replace(/[,\s]/g,''));if(!(v>=0)){toast('請輸入數字');return}
       job=()=>{it.price=v;delete it.cu;delete it.np;if(v>0)delete it.gf;if(o.even){o.even='';delete o.tw0;delete o._s0;o.items.forEach(x=>delete x.p0)}};msg='單價改成 '+money(o,v)}
     else{const c0=opCur(o,it),a=prompt('原價（定價）多少？純參考，不算成本\n現在的幣別：'+CURN[c0]+'。要換幣別就在數字後面加字，例如「5000韓」「1320日」「12美」「300台」\n要清掉就留空',+it.op>0?it.op:'');if(a===null)return;const t=String(a).trim();
       if(!t){if(!(+it.op>0))return;job=()=>{delete it.op;delete it.oc};msg='已清掉原價'}
@@ -1486,11 +1500,11 @@ ${it.img?`<div class="itools">${it.img.o?`<button class="btn" data-iun="${i}">�
       <div class="fr" style="padding:6px 0"><span>角色</span><select data-i="${i}" data-k="ch"><option value="">未設定</option>${(CH().includes(it.ch)||!it.ch?CH():[...CH(),it.ch]).map(k=>`<option ${it.ch===k?'selected':''}>${esc(k)}</option>`).join('')}<option value="__new">＋ 新增角色…</option></select></div>
       ${(it.kind==='扭蛋'||/扭蛋|轉蛋|盲|盒玩|一番賞/.test(it.name||'')||(+it.qty||1)>1)?`<div style="margin:4px 0 6px"><button class="btn" data-chs="${i}">＋ 一次輸入多個角色（自動拆成多個品項）</button></div>`:''}
       <div class="fr love" style="padding:6px 0"><span>喜愛</span><span>${[1,2,3,4,5].map(n=>`<span data-hi="${i}|${n}">${n<=lv(cur,it)?'♥':'♡'}</span>`).join('')}</span></div>
-      ${(+it.qty||1)>1?`<div style="margin:4px 0 6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-split="${i}">＋ 拆出一款（盲盒不同款式）</button><button class="btn" data-spc="${i}">＋ 一次分成多款（例如顏色）</button></div>`:''}<div class="two"><input data-i="${i}" data-k="qty" type="number" inputmode="numeric" placeholder="數量" value="${esc(it.qty)}"><input data-i="${i}" data-k="price" type="number" inputmode="decimal" placeholder="${isGF(it)?'送的':isNP(it)?'忘記了':'單價'}" value="${isNP(it)||isGF(it)?'':esc(it.price)}"${isNP(it)||isGF(it)?' disabled':''}></div><div class="npr" style="gap:8px;flex-wrap:wrap"><button type="button" data-gf="${i}" class="${isGF(it)?'on':''}">${isGF(it)?'✓ 送的（再按取消）':'🎁 送的'}</button><button type="button" data-np="${i}" class="${isNP(it)?'on':''}">${isNP(it)?'✓ 忘記價格（再按取消）':'🤔 忘記價格'}</button></div><div class="fr" style="padding:6px 0"><span>原價<small style="color:var(--mu);font-size:12px">（定價，選填）</small></span><span style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:1;min-width:0"><select data-i="${i}" data-k="oc" style="width:auto;max-width:6.5em">${OPC.map(c=>`<option value="${c}"${opCur(cur,it)===c?' selected':''}>${CURN[c]}</option>`).join('')}</select><input data-i="${i}" data-k="op" type="number" inputmode="decimal" placeholder="例如 1320" value="${esc(it.op||'')}" style="text-align:right;width:6.5em;min-width:0"></span></div>${cur.taxf?`<input data-i="${i}" data-k="tx" type="number" inputmode="decimal" placeholder="（選填）這個品項的退稅金額（${CURN[cur.cur]||cur.cur}，合計）" value="${esc(it.tx||'')}" style="margin-top:6px">`:''}
+      ${(+it.qty||1)>1?`<div style="margin:4px 0 6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-split="${i}">＋ 拆出一款（盲盒不同款式）</button><button class="btn" data-spc="${i}">＋ 一次分成多款（例如顏色）</button></div>`:''}<div class="two"><input data-i="${i}" data-k="qty" type="number" inputmode="numeric" placeholder="數量" value="${esc(it.qty)}"><input data-i="${i}" data-k="price" type="number" inputmode="decimal" placeholder="${isGF(it)?'送的':isNP(it)?'忘記了':'單價'}" value="${isNP(it)||isGF(it)?'':esc(it.price)}"${isNP(it)||isGF(it)?' disabled':''}></div>${isM(cur)&&!isGF(it)?`<div class="fr cwr" style="padding:6px 0"><span>單件成本<small style="color:var(--mu);font-size:12px">（自訂，台幣）</small></span><input data-i="${i}" data-k="cw" type="number" inputmode="decimal" value="${esc(it.cw??'')}" placeholder="${Math.round(rawUnit0(cur,it))}"></div>`:''}<div class="npr" style="gap:8px;flex-wrap:wrap"><button type="button" data-gf="${i}" class="${isGF(it)?'on':''}">${isGF(it)?'✓ 送的（再按取消）':'🎁 送的'}</button><button type="button" data-np="${i}" class="${isNP(it)?'on':''}">${isNP(it)?'✓ 忘記價格（再按取消）':'🤔 忘記價格'}</button></div><div class="fr" style="padding:6px 0"><span>原價<small style="color:var(--mu);font-size:12px">（定價，選填）</small></span><span style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:1;min-width:0"><select data-i="${i}" data-k="oc" style="width:auto;max-width:6.5em">${OPC.map(c=>`<option value="${c}"${opCur(cur,it)===c?' selected':''}>${CURN[c]}</option>`).join('')}</select><input data-i="${i}" data-k="op" type="number" inputmode="decimal" placeholder="例如 1320" value="${esc(it.op||'')}" style="text-align:right;width:6.5em;min-width:0"></span></div>${cur.taxf?`<input data-i="${i}" data-k="tx" type="number" inputmode="decimal" placeholder="（選填）這個品項的退稅金額（${CURN[cur.cur]||cur.cur}，合計）" value="${esc(it.tx||'')}" style="margin-top:6px">`:''}
       ${cur.status==='have'||cur.status==='sold'?`<div class="sell"><span>已售出</span><button data-sq="${i}" data-d="-1">−</button><b>${sq(it)} / ${+it.qty||1}</b><button data-sq="${i}" data-d="1">＋</button>${sq(it)?`<input data-i="${i}" data-k="sp" type="number" inputmode="decimal" placeholder="賣了多少（台幣總額）" value="${esc(it.sp||'')}">`:''}</div>`:''}
 </div>`).join('')}
     <input type="file" id="itf" accept="image/*" hidden>
-    <button class="btn" id="addit">＋ 新增品項</button>${units(cur)>1?(cur.even?'<button class="btn" id="evn">↩ 還原各自價格（目前已平均分攤）</button>':'<button class="btn" id="evn">⚖ 整筆總價平均分給每件</button>'+(cur.items.some(i=>+i.price>0)&&cur.items.some(i=>!(+i.price>0)&&!i.gf)?'<button class="btn" id="fil">🧮 沒填價格的品項，平均分剩下的金額</button>':'')):''}${cur.items.filter(i=>i.img&&!i.img.o).length?`<button class="btn" id="bgord">✂️ 全部品項去背（${cur.items.filter(i=>i.img&&!i.img.o).length} 張）</button>`:''}${dupGroups(cur).length?`<button class="btn" id="mrg">合併相同品項（${dupGroups(cur).length} 組）</button>`:''}</div>
+    ${paidU(cur)>1&&!giftO(cur)?`<div class="cwb"><div class="cwh">運費、服務費等怎麼分到每件</div><div class="seg">${[['','每件平分'],['p','照價格'],['m','自訂']].map(x=>`<button type="button" data-sbm="${x[0]}" class="${(cur.shipBy==='p'||cur.shipBy==='m'?cur.shipBy:'')===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>${isM(cur)?'<div class="msg" id="cwsum"></div>':''}</div>`:''}<button class="btn" id="addit">＋ 新增品項</button>${units(cur)>1?(cur.even?'<button class="btn" id="evn">↩ 還原各自價格（目前已平均分攤）</button>':'<button class="btn" id="evn">⚖ 整筆總價平均分給每件</button>'+(cur.items.some(i=>+i.price>0)&&cur.items.some(i=>!(+i.price>0)&&!i.gf)?'<button class="btn" id="fil">🧮 沒填價格的品項，平均分剩下的金額</button>':'')):''}${cur.items.filter(i=>i.img&&!i.img.o).length?`<button class="btn" id="bgord">✂️ 全部品項去背（${cur.items.filter(i=>i.img&&!i.img.o).length} 張）</button>`:''}${dupGroups(cur).length?`<button class="btn" id="mrg">合併相同品項（${dupGroups(cur).length} 組）</button>`:''}</div>
   ${cur.items.some(i=>ip(cur,i)==='1')?`<div class="cd"><h3>朋友付款狀態</h3>${seg('fpd',[['0','朋友還沒付錢'],['1','朋友已付錢'],['g','🎁 送禮']])}${cur.fpd==null?'<div class="msg" style="color:#9a6a1f">還沒選付款狀態：朋友頁會先看品項的「朋友實付」，有付足就算已付清；沒填實付的會列在「付款待確認」。</div>':''}<div class="msg">到貨後，「朋友還沒付錢」的商品會繼續顯示在收藏櫃，提醒你跟朋友收錢；選「已付錢」才會自動隱藏。</div></div>`:''}
   ${cur.items.some(i=>ip(cur,i)==='1')&&cur.items.some(i=>ip(cur,i)!=='1')?`<div class="cd"><h3>朋友分攤</h3>${fr('朋友付你的金額','fpaid','number','例如 189')}<div class="msg" id="fph" style="margin-top:6px"></div></div>`:''}
   ${cur.status==='pre'||cur.status==='wish'?`<div class="cd"><h3>${cur.status==='wish'?'發售狀態':'預購貨況'}</h3>${cur.status==='pre'?`<div style="display:flex;gap:8px"><div style="flex:1;min-width:0">${seg('fs',Object.keys(FS).map(p=>[p,FS[p]]))}</div><div style="flex:1.5;min-width:0">${seg('tg',[['1','未成團'],['2','已成團'],['3','已買到']])}</div></div>`:seg('fs',Object.keys(FS).map(p=>[p,FS[p]]))}</div>`:''}
@@ -1506,12 +1520,20 @@ ${it.img?`<div class="itools">${it.img.o?`<button class="btn" data-iun="${i}">�
   <div class="cd"><div class="fr"><textarea data-f="note" placeholder="備註（可選）">${esc(cur.note)}</textarea></div></div>`;
   chipify();upd();updGu();
 }
+/* 自訂每件成本：讓每件加起來剛好等於總成本。onlyRound：只把四捨五入的差額補在最貴的那件（剛切換成自訂時） */
+function cwFit(onlyRound){const L=cur.items.filter(x=>!isGF(x));if(!L.length)return;const sh=cur.shipBy;cur.shipBy='';const {T}=mBase(cur);cur.shipBy=sh;
+  const q=x=>+x.qty||1,cw=x=>+x.cw>0?+x.cw:Math.round(rawUnit0(cur,x)),S=L.reduce((a,x)=>a+cw(x)*q(x),0),TT=Math.round(T);
+  if(!onlyRound&&S>0)L.forEach(x=>{x.cw=Math.max(0,Math.round(cw(x)*TT/S))});else L.forEach(x=>{x.cw=cw(x)});
+  let d=TT-L.reduce((a,x)=>a+x.cw*q(x),0);const one=L.filter(x=>q(x)===1).sort((a,b)=>b.cw-a.cw);
+  if(d&&one.length)one[0].cw=Math.max(0,one[0].cw+d);else if(d){const k=L.slice().sort((a,b)=>b.cw-a.cw).find(x=>d%q(x)===0);if(k)k.cw=Math.max(0,k.cw+d/q(k))}}
+function cwSum(){const e=$('cwsum');if(!e||!isM(cur))return;const L=cur.items.filter(x=>!isGF(x)),{T}=mBase(cur),S=L.reduce((a,x)=>a+(+x.cw>0?+x.cw:rawUnit0(cur,x))*(+x.qty||1),0),d=Math.round(T)-Math.round(S);
+  e.innerHTML=d===0?`<span class="ok">✓ 每件加起來 NT$${Math.round(S).toLocaleString()}，剛好等於總成本</span>`:`每件加起來 NT$${Math.round(S).toLocaleString()}，總成本 NT$${Math.round(T).toLocaleString()}，${d>0?'還少 NT$'+d.toLocaleString():'多了 NT$'+(-d).toLocaleString()}。<br>不調也可以存，會照比例分（每件跟填的數字差一點）。<br><button type="button" class="btn" id="cwfit">🧮 照總成本自動調整</button>`}
 function upd(){
   const t=$('tot');if(!t)return;
   {const w=document.querySelector('#mo .cd>.warn');if(w){const h=chkWarn(cur);if(!h)w.remove();else w.outerHTML=h}}
   if(giftO(cur)){t.textContent=giftL(cur)[0]+' '+(sub(cur)>0?'價值 '+money(cur,sub(cur))+'・':'')+'不算成本';$('bal').textContent=money(cur,0);return}
   t.textContent=money(cur,total(cur))+(cur.cur!=='TWD'||effRate(cur)!==1?`（約 NT$${Math.round(tw(cur,total(cur))).toLocaleString()}）`:'');
-  $('bal').textContent=money(cur,bal(cur));
+  $('bal').textContent=money(cur,bal(cur));cwSum();
   const fh2=$('fph');if(fh2){const f=friendNet(cur);fh2.textContent=f?`朋友的品項成本 ${money(cur,f.fair)}（含分攤運費），朋友付你 ${money(cur,f.fp)}，${f.net>=0?'多收 '+money(cur,f.net):'少收 '+money(cur,-f.net)}。收藏櫃與統計裡，這筆你自己的實際成本 = ${money(cur,f.mineSub+(+cur.ship||0)*f.mineSub/sub(cur)-f.net)}。`:'填入朋友實際付給你的總額（含運費分攤），app 會自動算出你多收或少收多少，並從你的成本裡扣掉。'}
   const h=$('hint');if(h){if(cur.eta){const r=Math.round((new Date(cur.eta+'T00:00')-new Date(today()+'T00:00'))/864e5),w=cur.start?Math.max(0,Math.round((new Date(today()+'T00:00')-new Date(cur.start+'T00:00'))/864e5)):0;h.textContent=`已等待 ${w} 天，${r>=0?'剩餘 '+r+' 天':'已逾期 '+(-r)+' 天'}`}else h.textContent=''}
   const fh=$('fxh');if(fh){const r=effRate(cur);fh.textContent='目前算法：1 '+CURN[cur.cur]+' ≈ NT$'+(Math.round(r*10000)/10000)+(+cur.twPaid>0?(cur.feeLater==='1'?'（實際扣款＋手續費）':'（依實際扣款）'):cur.pm==='card'&&!(+cur.rate>0)?'（'+(fxAuto(cur)?'今日匯率':'預設匯率')+'＋手續費 '+feeOf(cur)+'%）':+cur.rate>0?'（'+(cur.rateA?fxMD(cur.rateA)+' 的匯率，自動帶入':'你填的匯率')+(cur.pm==='card'&&feeOf(cur)?'＋手續費 '+feeOf(cur)+'%':'')+'）':fxAuto(cur)?'（今日匯率，'+fxMD(fxLive().d)+' 更新）':'（設定裡的預設匯率）')}
@@ -1591,6 +1613,10 @@ MO.addEventListener('click',ev=>{
   if(b.dataset.gf!=null){const it=cur.items[+b.dataset.gf];if(it){if(isGF(it))delete it.gf;else{it.gf=1;it.price='';delete it.np;delete it.cu;delete it.p0}}drawEd();return}
   if(b.id==='efsc'){delete cur._sd;(ADV.ex=ADV.ex||{}).ship=true;if(cur.fsc){cur.ship=+cur.fsc.ship||0;if(cur.fsc.tot!==undefined)cur.tot=cur.fsc.tot;delete cur.fsc}else{cur.fsc={ship:+cur.ship||0};if(cur.tot!==undefined)cur.fsc.tot=cur.tot;cur.ship=0;delete cur.tot}drawEd();return}
   if(b.dataset.ex){const k=b.dataset.ex,on=xon(k);if(k==='ship')delete cur._sd;(ADV.ex=ADV.ex||{})[k]=!on;if(on){if(k==='ship')cur.ship=0;else if(k==='deposit'){cur.deposit=0;if(cur.pay==='deposit')cur.pay='unpaid'}else cur[k]=''}else if(k==='deposit')cur.pay='deposit';drawEd();return}
+  if(b.dataset.sbm!==undefined){const v=b.dataset.sbm,prev=cur.shipBy==='p'||cur.shipBy==='m'?cur.shipBy:'';if(v===prev)return;
+    if(v==='m'){const L=cur.items.filter(x=>!isGF(x));if(L.some(x=>!(+x.cw>0))){const c0=rawUnit;L.forEach(x=>{if(!(+x.cw>0))x.cw=Math.round(c0(cur,x))});cwFit(true)}}
+    cur.shipBy=v;drawEd();if(v==='m')toast('每個品項多了「單件成本（自訂）」，改成妳想要的數字就好；下面會顯示加起來跟總成本差多少',6000);return}
+  if(b.id==='cwfit'){cwFit(false);drawEd();toast('已照總成本調整每件的數字');return}
   if(b.dataset.k){let v=b.dataset.v;const prev=cur[b.dataset.k];if(b.dataset.k==='pay'){if(v===prev)v='unpaid';if(ADV.ex)delete ADV.ex.deposit}if((b.dataset.k==='fs'||b.dataset.k==='tg')&&v===prev)v='';if(b.dataset.k==='proxy'&&v==='1'&&cur.fpd==null)cur.fpd='0';
     if(b.dataset.k==='status'){
       if(v==='have'&&soldUnits(cur)>0){if(!confirm('改回「已到貨」會清除出售紀錄，確定嗎？'))return;cur.items.forEach(it=>{it.sq=0;it.sp=''})}
@@ -2833,7 +2859,7 @@ function vOrder(o,k,lvl,ext){ext=ext||{n:0};const P={hard:[],full:[]},lab='第 '
   o.items.forEach((it,j)=>{const E=t=>F('的第 '+(j+1)+' 個品項'+t);if(it.name!=null&&typeof it.name!=='string')E('名稱格式錯誤');
     if(!intOk(it.qty,1,99999,true))E('數量不正確（'+it.qty+'，必須是 1 以上的整數）');const q=+it.qty||1;
     if(it.sq!=null&&it.sq!==''&&!(intOk(it.sq,0,99999)&&+it.sq<=q))E('售出數量不正確（'+it.sq+'）');
-    if(!numOk(it.price,-1e9,1e9,true))E('價格不正確');if(!numOk(it.sp,0,1e9,true))E('賣出金額不正確');if(!numOk(it.tx,-1e9,1e9,true))E('退稅金額不正確');if(!numOk(it.fpa,0,1e9,true))E('朋友實付金額不正確');
+    if(!numOk(it.price,-1e9,1e9,true))E('價格不正確');if(!numOk(it.sp,0,1e9,true))E('賣出金額不正確');if(!numOk(it.tx,-1e9,1e9,true))E('退稅金額不正確');if(!numOk(it.fpa,0,1e9,true))E('朋友實付金額不正確');if(!numOk(it.cw,0,1e9,true))E('自訂單件成本不正確');
     if(it.fpd!=null&&!['','0','1','g'].includes(String(it.fpd)))E('朋友付款狀態不正確');
     if(it.img!=null)vImg(it.img,E,ext)});
   if(o.imgs!=null){if(!Array.isArray(o.imgs))F('的圖片清單格式錯誤');else o.imgs.forEach((m,j)=>vImg(m,t=>F('的第 '+(j+1)+' 張明細圖片'+t.replace(/^的圖片/,'')),ext))}
