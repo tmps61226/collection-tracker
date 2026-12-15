@@ -487,7 +487,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v575・12/16';
+const APPV='v576・12/16';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -850,18 +850,19 @@ function calcEta(start,dur,unit){
   const d=new Date(s);if(unit==='day'){d.setDate(d.getDate()+n);return iso(d)}
   let k=0;while(k<n){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)k++}return iso(d);
 }
-const chkWarn=o=>{if(!(+o.tot>0)||(o.cur&&o.cur!=='TWD')||(+o.ship<0))return'';const sm=sub(o),sh=(+o.ship||0)-(+o.disc||0),df=sm+sh-o.tot;return Math.abs(df)<1?'':`<div class="warn">⚠ 品項加總 ${sm.toLocaleString()} ＋ 運費 ${sh.toLocaleString()} ＝ ${(sm+sh).toLocaleString()}，和圖上總額 ${Math.round(o.tot).toLocaleString()} ${df>0?'多':'少'}了 ${Math.abs(Math.round(df)).toLocaleString()}。可能有折扣，或有品項價格抓錯，請核對。<br><button class="wok" data-wok="1">我確認過了，不用提醒</button></div>`};
+const chkWarn=o=>{if(!(+o.tot>0)||(o.cur&&o.cur!=='TWD')||(+o.ship<0))return'';const sm=sub(o),sh=(+o.ship||0)+(+o.svc||0)+(+o.duty||0)-(+o.disc||0),df=sm+sh-o.tot;return Math.abs(df)<1?'':`<div class="warn">⚠ 品項加總 ${sm.toLocaleString()} ＋ 運費 ${sh.toLocaleString()} ＝ ${(sm+sh).toLocaleString()}，和圖上總額 ${Math.round(o.tot).toLocaleString()} ${df>0?'多':'少'}了 ${Math.abs(Math.round(df)).toLocaleString()}。可能有折扣，或有品項價格抓錯，請核對。<br><button class="wok" data-wok="1">我確認過了，不用提醒</button></div>`};
 const lv=(o,it)=>it&&it.love!=null&&it.love!==''?+it.love:(+o.love||0);
 const sub=o=>o.items.reduce((a,i)=>a+(i.mg?0:(+i.qty||0)*(+i.price||0)),0);
 /* 二補（supAmt）是整筆訂單後來補的錢：算進總額，和運費一樣分攤到每件成本 */
 /* 折扣 o.disc（正數，折多少填多少）和運費分開記；舊資料的負運費視為折扣 */
-const shipX=o=>(+o.ship||0)+(+o.supAmt||0)-(+o.disc||0);
+/* 服務費 o.svc、關稅 o.duty（v576）：跟運費一樣算進總額、平均分到每件（運費照價格分攤時也一樣照價格） */
+const shipX=o=>(+o.ship||0)+(+o.supAmt||0)+(+o.svc||0)+(+o.duty||0)-(+o.disc||0);
 const shipP=o=>Math.max(0,+o.ship||0),discP=o=>(+o.disc||0)+Math.max(0,-(+o.ship||0));
 /* 想買的每個品項都是獨立的一筆：想買訂單有多個品項時拆成多筆（第一個品項留在原訂單，其餘各開一筆）。被砍單紀錄不拆，保留原訂單 */
 const wishMulti=o=>!!o&&o.status==='wish'&&!o.cut&&Array.isArray(o.items)&&o.items.length>1;
 const newOid=(()=>{let q=0;return()=>{let id;do{id='o'+(Date.now()+(q++))}while(items.some(x=>x.id===id));return id}})();
 function wishExplode(o){return o.items.map((it,k)=>{const n=JSON.parse(JSON.stringify(o)),i2=n.items[k],wid=i2._wid;delete i2._wid;n.items=[i2];
-  if(k>0){n.id=wid||newOid();['ship','deposit','supAmt','disc','twPaid','feeAmt'].forEach(f=>{if(+n[f])n[f]=typeof n[f]==='string'?'':0});delete n.fsc;delete n.tot;if(i2.img&&i2.img.s){n.imgs=[];n.cover=0}}
+  if(k>0){n.id=wid||newOid();['ship','deposit','supAmt','svc','duty','disc','twPaid','feeAmt'].forEach(f=>{if(+n[f])n[f]=typeof n[f]==='string'?'':0});delete n.fsc;delete n.tot;if(i2.img&&i2.img.s){n.imgs=[];n.cover=0}}
   return n})}
 function wishSplitAll(){let n=0;const out=[];items.forEach(o=>{if(wishMulti(o)){out.push(...wishExplode(o));n++}else out.push(o)});if(n)items=out;return n}
 /* 發售時間 o.rel：只填年份「2025」，或年月「2025-03」（舊資料）。relNorm 看不懂回傳 null，空白回傳 '' */
@@ -1000,7 +1001,7 @@ function scoped(fc){
   const out=[];items.forEach(o=>{const f=o.items.filter(i=>vis(o,i,fc));if(!f.length)return;if(f.length===o.items.length){out.push(o);return}
     const r=sub(o)?f.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0)/sub(o):0;
     let adj=0;const fn=friendNet(o);if(fn&&fn.mineSub&&o.items.filter(i=>ip(o,i)==='1').every(i=>!f.includes(i))){const fsub=f.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);adj=fn.net*Math.min(1,fsub/fn.mineSub)}
-    out.push(Object.assign({},o,{items:f,ship:(+o.ship||0)*r-adj,supAmt:(+o.supAmt||0)*r,deposit:(+o.deposit||0)*r,twPaid:o.twPaid?+o.twPaid*r:o.twPaid,feeAmt:o.feeAmt?+o.feeAmt*r:o.feeAmt}))});
+    out.push(Object.assign({},o,{items:f,ship:(+o.ship||0)*r-adj,supAmt:(+o.supAmt||0)*r,svc:(+o.svc||0)*r,duty:(+o.duty||0)*r,deposit:(+o.deposit||0)*r,twPaid:o.twPaid?+o.twPaid*r:o.twPaid,feeAmt:o.feeAmt?+o.feeAmt*r:o.feeAmt}))});
   return out}
 /* 櫃子一排放幾個：手機 4、平板 5、橫放的平板／小電腦 6、大螢幕 8；螢幕轉向或視窗大小改變時重畫 */
 const shelfN=()=>{const w=window.innerWidth||0;return w>=1300?8:w>=1000?6:w>=700?5:4};let SHN=0;
@@ -1191,8 +1192,9 @@ function openDetail(id,ix){
   else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${i.cu&&sq(i)>0?'<small style="color:var(--mu);font-weight:400">'+(i.mg?'已併入・':'')+'賣出 </small>NT$'+Math.round(+i.sp||0).toLocaleString():isGF(i)&&!giftO(o)?'<span style="color:var(--mu)">🎁 送的</span>':isNP(i)?'<span style="color:var(--mu)">忘記價格</span>':pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
   /* E 版型：明細只放資料（有值才出現），可以改的功能都收在最下面「⋯」的清單裡 */
   if(o.fsc)rows+=R('運費','🎫 免運券'+(+o.fsc.ship>0?'(<span class="nt0">'+money(o,+o.fsc.ship)+'</span>)':''));else if(shipP(o)&&o.status!=='wish'&&!giftO(o))rows+=R('運費',money(o,shipP(o)));
+  if(o.status!=='wish'&&!giftO(o)){if(+o.svc>0)rows+=R('服務費',money(o,+o.svc));if(+o.duty>0)rows+=R('關稅',money(o,+o.duty))}
   if(discP(o)&&o.status!=='wish'&&!giftO(o))rows+=R('折扣','<span style="color:#c0605a">−'+money(o,discP(o))+'</span>');
-  if(!giftO(o)&&!(o.items.length===1&&!+o.ship&&!+o.disc))rows+=R('訂單總額','NT$'+Math.round(tw(o,total(o))).toLocaleString());
+  if(!giftO(o)&&!(o.items.length===1&&!+o.ship&&!+o.disc&&!+o.svc&&!+o.duty))rows+=R('訂單總額','NT$'+Math.round(tw(o,total(o))).toLocaleString());
   if(+o.twPaid>0){let ta=+o.twPaid;if(o.feeLater==='1')ta+=(+o.feeAmt>0?+o.feeAmt:o.twPaid*feeOf(o)/100);rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');rows+=R('訂單總額','NT$'+Math.round(ta).toLocaleString())}
   if(o.taxf==='done'&&(single?txI(o,it)>0:txO(o)>0))rows+=R('已退稅','−'+pp(o,single?txI(o,it):txO(o)));else if(o.taxf==='can')rows+=R('退稅','可退稅・還沒領');
   if(single&&+it.op>0)rows+=R('原價',opShow(o,it));
@@ -1255,7 +1257,7 @@ function openDetail(id,ix){
   /* 功能區：跟資料在同一頁，兩欄排開（圖示＋名稱＋目前的值） */
   const PA=paList(o,single?[it]:o.items),li=(attr,ic,lb,val,tag)=>`<${tag||'button type="button"'} class="dli" ${attr}><i>${ic}</i><span>${lb}</span>${val?`<b>${val}</b>`:''}</${tag?'a':'button'}>`;
   let shH='';
-  {if(o.status!=='wish'&&!giftO(o)){const df=!shipP(o)&&shipDefOk(o);if(!o.fsc){shH+=li('data-dsh="ed"','🚚','運費',shipP(o)?money(o,shipP(o)):'未填');if(df)shH+=li('data-dsh="def"','➕','加運費 '+money(o,SHIPDEF),'')}shH+=li('data-dsh="dc"','🏷️','折扣',discP(o)?'−'+money(o,discP(o)):'未填')+li('id="dfc"','🎫','免運券',o.fsc?'已使用':'')}
+  {if(o.status!=='wish'&&!giftO(o)){const df=!shipP(o)&&shipDefOk(o);if(!o.fsc){shH+=li('data-dsh="ed"','🚚','運費',shipP(o)?money(o,shipP(o)):'未填');if(df)shH+=li('data-dsh="def"','➕','加運費 '+money(o,SHIPDEF),'')}shH+=li('data-dsh="dc"','🏷️','折扣',discP(o)?'−'+money(o,discP(o)):'未填')+li('id="dfc"','🎫','免運券',o.fsc?'已使用':'');if(+o.svc>0)shH+=li('data-dfx="svc"','🧾','服務費',money(o,+o.svc));if(+o.duty>0)shH+=li('data-dfx="duty"','🛃','關稅',money(o,+o.duty))}
     if(single){if(!giftO(o))shH+=li('data-dpr="1"','💰','單價',isGF(it)?'送的':isNP(it)?'忘記價格':+it.price>0?money(o,+it.price):'未填');shH+=li('data-dop="1"','💴','原價',+it.op>0?(()=>{const c=opCur(o,it),v=+it.op,r=opRate(c);return (CUR[c]||'')+v.toLocaleString()+(c!=='TWD'&&r>0?'<br>NT$'+Math.round(v*r).toLocaleString():'')})():'未填')}
     shH+=li('data-drel="1"','📅','發售年份',relShow(o.rel)||'未填')+li('target="_blank" rel="noopener" href="'+relQ+'"','🔎','查發售日','','a')+li('id="dfs"','📷','拍照搜','')+li('id="dav"','🧮','均價',(single?it:o.items[0]).avg?'已開':'');
     if(single&&dIsRec(o,it)&&!it.mg&&sq(it)>0&&+it.sp>0)shH+=li('id="dmbuy"','🔗','併入買進商品','');
@@ -1332,6 +1334,11 @@ DV.addEventListener('click',e=>{
   /* 商品頁直接填發售年份 */
   if(e.target.closest('[data-drel]')&&dvState){const o=items.find(x=>x.id===dvState.id);if(!o)return;const a=prompt('發售年份（例如 2025）\n知道月份也可以填 2025/3；要清掉就留空',relShow(o.rel));if(a===null)return;const v=relNorm(a);if(v===null){toast('看不懂這個年份，請填像 2025 或 2025/3');return}if(v===(o.rel||''))return;
     putPrev().then(sid=>{if(!sid)return snapFail();if(v)o.rel=v;else delete o.rel;const id1=dvState.id,ix1=dvState.ix;save({undo:sid,undoMsg:v?'發售 '+relShow(v):'已清掉發售年份'});render();reopenKeep(id1,ix1)});return}
+  /* 商品頁直接改服務費／關稅（v576）：可復原 */
+  {const fb=e.target.closest('[data-dfx]');if(fb&&dvState){const o=items.find(x=>x.id===dvState.id);if(!o)return;const k=fb.dataset.dfx,lb=k==='svc'?'服務費':'關稅',old=+o[k]||0;
+    const a=prompt('這筆訂單的'+lb+'（'+(o.cur&&o.cur!=='TWD'?o.cur:'台幣')+'，沒有填 0）',old||'');if(a===null)return;const v=Math.abs(parseFloat(String(a).replace(/[,，\s]/g,''))||0);if(v===old)return;
+    if(o.items.some(i=>ip(o,i)==='1')&&!confirm('這筆有幫朋友買的品項，'+lb+'改了以後，朋友應收也會跟著變。要改嗎？'))return;
+    putPrev().then(sid=>{if(!sid)return snapFail();if(v)o[k]=v;else delete o[k];if(o.tot!==undefined)delete o.tot;const id1=dvState.id,ix1=dvState.ix;save({undo:sid,undoMsg:lb+' '+money(o,old)+' → '+money(o,v)});render();reopenKeep(id1,ix1)});return}}
   /* 商品頁直接改運費：＋NT$38 一鍵補上，「改」輸入金額；可復原 */
   {const sb=e.target.closest('[data-dsh]');if(sb&&dvState){const o=items.find(x=>x.id===dvState.id);if(!o)return;let v;
     if(sb.dataset.dsh==='dc'){const a=prompt('這筆訂單的折扣（'+(o.cur&&o.cur!=='TWD'?o.cur:'台幣')+'，折多少就填多少，例如折 50 填 50；沒有折扣填 0）',discP(o)||'');if(a===null)return;const d=Math.abs(parseFloat(String(a).replace(/[,，\s−-]/g,''))||0);if(d===discP(o))return;
@@ -1401,7 +1408,7 @@ const h=e.target.closest('[data-dh]');if(h&&dvState){const o=items.find(x=>x.id=
   if(b.id==='ded'){DV.classList.remove('show');openEd(dvState.id)}
   if(b.id==='ddl'&&confirm('確定要刪除這筆訂單？')){const id=dvState.id;dvState=null;DV.classList.remove('show');delOrder(id)}});
 let ADV={};
-const XF=[['deposit','已付訂金','number','0'],['ship','運費','number','免運填 0'],['disc','折扣','number','折多少填多少'],['supAmt','二補','number','金額']];
+const XF=[['deposit','已付訂金','number','0'],['ship','運費','number','免運填 0'],['svc','服務費','number','平台、代購的服務費'],['duty','關稅','number','進口關稅、稅金'],['disc','折扣','number','折多少填多少'],['supAmt','二補','number','金額']];
 const xon=k=>{const x=ADV.ex||{};if(k in x)return x[k];return k==='ship'?((+cur.ship||0)!==0||!!cur.fsc):k==='deposit'?cur.pay==='deposit':(+cur[k]||0)>0};
 const xfields=()=>`<div class="xch">${XF.map(f=>`<button data-ex="${f[0]}" class="${xon(f[0])?'on':''}">${f[1]}</button>`).join('')}</div>`+XF.filter(f=>xon(f[0])).map(f=>`<div class="fr big"><span>${f[1]}</span><input data-f="${f[0]}" type="${f[2]}" ${f[2]==='number'?'inputmode="decimal"':''} value="${esc(cur[f[0]])}" placeholder="${f[3]}"></div>`+(f[0]==='ship'?`<div class="fscr"><button type="button" id="efsc" class="${cur.fsc?'on':''}">${cur.fsc?'🎫 免運券'+(+cur.fsc.ship>0?'(<span class="nt0">'+money(cur,+cur.fsc.ship)+'</span>)':''):'🎫 免運券'}</button></div>`:'')).join('');
 /* 台灣（台幣）網購新訂單：運費預設 NT$38，可以改或按「🎫 免運券」；門市、日本現場、朋友幫買不預設。
@@ -2781,7 +2788,7 @@ function vOrder(o,k,lvl,ext){ext=ext||{n:0};const P={hard:[],full:[]},lab='第 '
   if(o.pay!=null&&!PAYV.includes(o.pay))F('的付款狀態不正確（'+String(o.pay).slice(0,10)+'）');
   if(o.cur!=null&&o.cur!==''&&!(typeof o.cur==='string'&&/^[A-Z]{3}$/.test(o.cur)))F('的幣別不正確');
   if(!numOk(o.rate,0,1e6,true))F('的匯率不正確（'+String(o.rate).slice(0,10)+'）');
-  ['ship','disc','deposit','twPaid','fee','feeAmt','fpaid','soldPrice'].forEach(f=>{if(!numOk(o[f],-1e9,1e9,true))F('的金額欄位 '+f+' 不正確')});
+  ['ship','svc','duty','disc','deposit','twPaid','fee','feeAmt','fpaid','soldPrice'].forEach(f=>{if(!numOk(o[f],-1e9,1e9,true))F('的金額欄位 '+f+' 不正確')});
   DATEK.forEach(f=>{if(o[f]!=null&&o[f]!==''&&!dateOk(o[f]))F('的日期 '+f+' 不正確（'+String(o[f]).slice(0,12)+'）')});
   DATETXT.forEach(f=>{if(o[f]!=null&&o[f]!==''&&(typeof o[f]!=='string'||o[f].length>60))F('的日期 '+f+' 不正確（'+String(o[f]).slice(0,12)+'）')});
   o.items.forEach((it,j)=>{const E=t=>F('的第 '+(j+1)+' 個品項'+t);if(it.name!=null&&typeof it.name!=='string')E('名稱格式錯誤');
@@ -3364,7 +3371,7 @@ function svAll(){if(!SV)return;const L=[];SV.orders.forEach(O=>{if(!O.dupe)O.its
 const recNo=o=>(String(o.note||'').match(/^訂單 ([^・\s]{6,})/)||[])[1]||'';
 function recGroups(){const G=new Map(),pk=new Set();PKS().forEach(p=>(p.links||[]).forEach(id=>pk.add(id)));
   items.forEach(o=>{if(!o||o.status!=='sold'||!/[（(]賣出[）)]$/.test(o.src||''))return;const no=recNo(o);if(!no||pk.has(o.id))return;
-    if(!o.items.length||!o.items.every(i=>sq(i)>0&&!(i.sl||[]).length&&!(i.mgi||[]).length&&ip(o,i)!=='1'))return;if(+o.ship>0||+o.disc>0||+o.twPaid>0||o.fsc)return;
+    if(!o.items.length||!o.items.every(i=>sq(i)>0&&!(i.sl||[]).length&&!(i.mgi||[]).length&&ip(o,i)!=='1'))return;if(+o.ship>0||+o.svc>0||+o.duty>0||+o.disc>0||+o.twPaid>0||o.fsc)return;
     const k=(o.src||'')+'|'+no+'|'+(o.cur||'TWD');if(!G.has(k))G.set(k,{no,L:[]});G.get(k).L.push(o)});
   const out=[];G.forEach(g=>{if(g.L.length<2)return;const nid=o=>+String(o.id).slice(1)||0;g.L.sort((a,b)=>nid(a)-nid(b)||items.indexOf(b)-items.indexOf(a));out.push(g)});return out}
 /* 把 o 的商品搬進 T 之前，先把 o 這筆訂單自己的設定寫到商品上（T 的設定不一樣的才寫） */
@@ -4331,7 +4338,7 @@ function drawMg(){
   const qi=$('mgq');if(qi&&mgQ&&mgTyp){mgTyp=false;qi.focus();const l=qi.value.length;qi.setSelectionRange(l,l)}
 }
 /* 合併：先在副本上算出結果（不動現有資料），快照成功、存檔成功才算數；不同幣別不合併；保留每筆來源明細 m.mf */
-const MFK=['id','src','seller','buyDate','recvDate','soldDate','eta','status','pay','deposit','twPaid','ship','cur','rate','pm','fee','feeAmt','feeLater','taxf','fpaid','fpd','link'];
+const MFK=['id','src','seller','buyDate','recvDate','soldDate','eta','status','pay','deposit','twPaid','ship','svc','duty','cur','rate','pm','fee','feeAmt','feeLater','taxf','fpaid','fpd','link'];
 /* 合併前後的財務核對：每一件的台幣成本、退稅、售出數與金額、到貨、歸屬、朋友付款，以及整體總成本、已付、待付、賣出回血 */
 function finRows(orders){AVC=null;const R=[];orders.forEach(o=>o.items.forEach(i=>R.push({c:unitCost(o,i),tx:tw(o,txI(o,i)),q:+i.qty||1,sq:sq(i),sp:+i.sp||0,g:got(o,i),p:ip(o,i),f:fpdOf(o,i)||'',fn:i.fn||'',n:i.name||'未命名',fr:ip(o,i)==='1'?(p=>[p.k,p.due,p.rec,p.owe,p.over,p.self].map(v=>typeof v==='number'?Math.round(v):v).join('|'))(fpay(o,i)):''})));
   const T={cost:orders.reduce((a,o)=>a+tw(o,total(o)),0),paid:orders.reduce((a,o)=>a+tw(o,paidAmt(o)),0),bal:orders.reduce((a,o)=>a+tw(o,bal(o)),0),rev:orders.reduce((a,o)=>a+soldRev(o),0),tx:orders.reduce((a,o)=>a+tw(o,txO(o)),0)};return {R,T}}
@@ -4353,7 +4360,7 @@ const ccTxt=cc=>cc.slice(0,8).map(c=>'・'+String(c.n).slice(0,16)+(c.fn?'（幫
 function buildMerge(ch,ev){const f=ch[0];if(new Set(ch.map(o=>o.cur||'TWD')).size>1)return null;
   const m=JSON.parse(JSON.stringify(f));m.id='o'+Date.now();
   m.items=[];ch.forEach(o=>JSON.parse(JSON.stringify(o.items)).forEach(i=>{if(i.p0!==undefined){i.price=i.p0;delete i.p0}m.items.push(i)}));
-  m.ship=ch.reduce((a,o)=>a+(+o.ship||0),0);{const sa=ch.reduce((a,o)=>a+(+o.supAmt||0),0);if(sa)m.supAmt=sa;else delete m.supAmt}delete m.fsc;if(ch.some(o=>o.fsc))m.fsc={ship:ch.reduce((a,o)=>a+(o.fsc?+o.fsc.ship||0:0),0)};
+  m.ship=ch.reduce((a,o)=>a+(+o.ship||0),0);{const sa=ch.reduce((a,o)=>a+(+o.supAmt||0),0);if(sa)m.supAmt=sa;else delete m.supAmt}for(const k of ['svc','duty']){const v=ch.reduce((a,o)=>a+(+o[k]||0),0);if(v)m[k]=v;else delete m[k]}delete m.fsc;if(ch.some(o=>o.fsc))m.fsc={ship:ch.reduce((a,o)=>a+(o.fsc?+o.fsc.ship||0:0),0)};
   const tt=ch.reduce((a,o)=>a+total(o),0),pd=ch.reduce((a,o)=>a+paidAmt(o),0);
   m.pay=pd>=tt-0.005?'paid':pd>0?'deposit':(ch.every(o=>o.pay==='cod')?'cod':'unpaid');m.deposit=m.pay==='deposit'?pd:0;
   m.twPaid=Math.round(ch.reduce((a,o)=>a+tw(o,total(o)),0)*100)/100;m.feeLater='';m.feeAmt='';delete m.tot;delete m.rate;m.pm='cash';m.fee='';
