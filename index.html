@@ -487,7 +487,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v576・12/16';
+const APPV='v577・12/16';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2368,11 +2368,40 @@ async function headSame(head){if(shaKnown(head))return true;const base=lsGet('sy
   return false}
 let _lpP=null;
 /* 同一時間只跑一個；別人（例如讀包裹通知）可以等它跑完再動手 */
-function autoPull(){if(_lpP)return _lpP;_lpP=autoPullIn().catch(()=>{}).then(()=>{_lpP=null});return _lpP}
-async function autoPullIn(){if(!READY||RO||!autoOn()||syncBusy||!lsGet('syncSha')||Date.now()-_lp<30000)return;_lp=Date.now();
+function autoPull(quiet){if(_lpP)return _lpP;_lpP=autoPullIn(quiet).catch(()=>{}).then(()=>{_lpP=null});return _lpP}
+/* 正在看或改東西（商品頁、編輯、設定、裁切…）：先不套用雲端的修改，等關掉再說 */
+const uiBusy=()=>!!document.querySelector('.mo.show,.sheet.show,#arp.show,#cr[style*=flex],#migov,#bootsafe');
+let _mcH='';
+async function autoPullIn(quiet){if(!READY||RO||!autoOn()||syncBusy||!lsGet('syncSha')||uiBusy()||Date.now()-_lp<30000)return;_lp=Date.now();
   try{const {head}=await repoHead();if(!head||await headSame(head))return;
-    if(isDirty()){toast('雲端有較新的資料，但這支手機也有還沒上傳的修改。請到設定選「上傳」或「下載」',6000);return}
-    await syncDown(true)}catch(e){}}
+    if(isDirty()){if(uiBusy()||WLOCK||SAVEST!=='ok'||MUTREV!==COMMITREV){_lp=0;return}
+      const say=m=>{if(!quiet||_mcH!==head)toast(m,7000);_mcH=head};
+      let p=null;try{p=await mergePlan(head)}catch(e){console.error(e)}
+      if(!p){say('雲端有較新的資料，但這支手機也有還沒上傳的修改。請到設定選「上傳」或「下載」');return}
+      if(p.conf.length){const n=p.conf.map(p.nm);say((n.length>1?'「'+n[0]+'」等 '+n.length+' 筆':'「'+n[0]+'」')+'在這支手機和雲端都改過，沒辦法自動合併。請到設定選「上傳」或「下載」');return}
+      if(!p.rw){lsSet('syncSha',head);schedAuto();return}
+      await syncDown(true,p);return}
+    if(uiBusy()){_lp=0;return}await syncDown(true)}catch(e){}}
+/* 逐筆合併的計畫：拿「上次同步的那一版」當基準，比對手機現在的資料和雲端最新的資料。
+   只有一邊改過的訂單（或設定的某一項）就用那一邊的；兩邊都改了同一筆、而且改得不一樣，才算衝突（不合併，照舊請使用者選）。
+   比對用和上傳一樣的格式（packData），欄位順序不影響 */
+const cjs=v=>JSON.stringify(v,(k,x)=>isRec(x)?Object.keys(x).sort().reduce((a,y)=>(a[y]=x[y],a),{}):x);
+async function mergePlan(head){const base=lsGet('syncSha');if(!base||!head||base===head)return null;
+  const get=async ref=>{try{return await(await gh('/contents/data.json?ref='+ref,'GET',null,true)).text()}catch(e){if(e.status===404)return null;throw e}};
+  const bt=await get(base),rt=await get(head);if(bt==null||rt==null)return null;
+  if(syncBusy||WLOCK||SAVEST!=='ok'||MUTREV!==COMMITREV)return null;
+  const rev=MUTREV,B=JSON.parse(bt),R=JSON.parse(rt),P=JSON.parse(packData().json);
+  if(![B,R,P].every(d=>isRec(d)&&Array.isArray(d.items)))return null;
+  const mp=d=>{const m=new Map();for(const o of d.items){if(!isRec(o)||!o.id||m.has(o.id))return null;m.set(o.id,cjs(o))}return m};
+  const Bm=mp(B),Rm=mp(R),Lm=mp(P);if(!Bm||!Rm||!Lm)return null;
+  const dec=new Map(),conf=[],sdec=new Map();let rw=0,lw=0;
+  for(const id of new Set([...Bm.keys(),...Rm.keys(),...Lm.keys()])){const b=Bm.get(id),r=Rm.get(id),l=Lm.get(id);
+    if(l===r)dec.set(id,'S');else if(l===b){dec.set(id,'R');rw++}else if(r===b){dec.set(id,'L');lw++}else conf.push(id)}
+  const ob=x=>isRec(x)?x:{},bs=ob(B.settings),rs=ob(R.settings),ls=ob(P.settings);
+  for(const k of new Set([...Object.keys(bs),...Object.keys(rs),...Object.keys(ls)])){const b=cjs(bs[k]),r=cjs(rs[k]),l=cjs(ls[k]);
+    if(l===r)continue;if(l===b){sdec.set(k,'R');rw++}else if(r===b)lw++;else conf.push('#'+k)}
+  const nm=id=>{if(id[0]==='#')return '設定';const o=items.find(x=>x.id===id)||R.items.find(x=>isRec(x)&&x.id===id),it=o&&Array.isArray(o.items)&&o.items[0];return String((it&&it.name)||(o&&o.seller)||'其中一筆').slice(0,20)};
+  return {head,text:rt,rev,dec,sdec,conf,nm,rw,lw,up:lw>0}}
 /* 同步鎖在第一個 await 之前就拿到：連按兩次、上傳和下載同時按，第二個一定被擋下 */
 async function syncUp(auto){
   if(auto!==true)auto=false;if(RO||!READY){if(!auto)roBlock();return}if(syncBusy){if(auto)schedAuto();else toast('正在同步中，請等一下再按');return}if(WLOCK){if(!auto)roBlock();return}
@@ -2390,7 +2419,7 @@ async function syncUpIn(auto){
     if(!head){const r=await ghj('/contents/README.md','PUT',{message:'init',content:b64('收藏櫃雲端資料')});head=r.commit.sha;base=r.commit.tree.sha;have.add('README.md')}
     else{const c=await ghj('/git/commits/'+head);base=c.tree.sha;const t=await ghj('/git/trees/'+base+'?recursive=1');if(t.truncated)throw new Error('雲端檔案清單太大，讀不完整，已停止上傳');(t.tree||[]).forEach(x=>{have.add(x.path);TSU.set(x.path,x.sha)})}
     const newer=have.has('data.json')&&!(await headSame(head));
-    if(newer&&auto){toast('雲端有較新的資料，請到設定選「上傳」或「下載」處理',6000);return}
+    if(newer&&auto){_lp=0;setTimeout(()=>autoPull(),300);return}
     if(newer&&!confirm('雲端的資料比這支手機上次同步的更新（可能在別的裝置改過）。\n繼續上傳會蓋掉雲端那份，確定嗎？\n（想拿雲端的，請按取消，改用「從雲端下載」）')){toast('已取消');return}
     if(!rescueUp&&(SAVEST!=='ok'||MUTREV!==COMMITREV)){if(!auto)toast('剛剛有新的修改還在存檔，等一下再上傳',4000);else schedAuto();return}
     {const m=await kvGetS(K.meta);if(((m&&m.rev)||0)!==BASEREV&&!revMine(m)){tt('⚠ 另一個分頁剛改過資料，已停止上傳，請重新整理',8000);return}if(!(await actSame())){tt('⚠ 儲存方式在另一個分頁切換過，已停止上傳，請重新整理',8000);return}}
@@ -2425,16 +2454,18 @@ async function replaceAll(L,S2,rescueWhy,okMsg,keep){if(WLOCK){roBlock();return 
   try{const o={};if(rescueWhy)o.rescue=rescueWhy;if(keep)o.keep=keep;await commitAll(L,S2,o);REPGEN++}catch(e){console.error(e);WLOCK='';toast('⚠ 沒有寫進手機（'+((e&&e.message)||'錯誤')+'），原本的資料和設定都沒有改變',9000);return false}
   WLOCK='';items=L;S=S2;if(IMGON)MISSN=imgMissCount(items);COMMITREV=MUTREV;SAVEST='ok';lsSet('unsaved','0');lsSet('dirty','1');lsSet('lastSave',String(Date.now()));if(svfOn)saveFailUI(false);
   const wasRO=RO;RO=false;ROWHY='';ROMETA=false;roBanner();renderCats();render();if(SO.classList.contains('show'))drawSet();if(okMsg)toast(okMsg,5000);if(wasRO)setTimeout(()=>{autoPull()},1500);return true}
-async function syncDown(auto){
-  if(auto!==true)auto=false;if(syncBusy){if(!auto)toast('正在同步中，請等一下再按');return}if(!auto)grabCfg();const g=GH();if(!g.t){if(!auto)toast('請先貼上金鑰');return}
-  if(!READY||(RO&&auto))return;if(WLOCK){if(!auto)roBlock();return}syncBusy=true;GHX={t:g.t,r:g.r};const rev0=MUTREV;try{
+async function syncDown(auto,plan){
+  if(auto!==true)auto=false;if(!auto)plan=null;if(syncBusy){if(!auto)toast('正在同步中，請等一下再按');return}if(!auto)grabCfg();const g=GH();if(!g.t){if(!auto)toast('請先貼上金鑰');return}
+  if(!READY||(RO&&auto))return;if(WLOCK){if(!auto)roBlock();return}syncBusy=true;GHX={t:g.t,r:g.r};const rev0=plan?plan.rev:MUTREV;try{
     if(RO&&!confirm('這支手機的資料沒有完整讀進來。從雲端下載可以救回資料（讀不完整的舊資料會留在手機裡，不會被刪除），要繼續嗎？'))return;
-    if(!auto)toast('連線中…',0);const {head}=await repoHead();if(!head){toast('雲端還沒有資料，請先在主要的手機按「上傳」',4500);return}
-    let text;try{text=await(await gh('/contents/data.json?ref='+head,'GET',null,true)).text()}catch(e){if(e.status===404){toast('雲端還沒有資料，請先在主要的手機按「上傳」',4500);return}throw e}
+    if(!auto)toast('連線中…',0);const head=plan?plan.head:(await repoHead()).head;if(!head){toast('雲端還沒有資料，請先在主要的手機按「上傳」',4500);return}
+    let text=plan?plan.text:null;if(text==null)try{text=await(await gh('/contents/data.json?ref='+head,'GET',null,true)).text()}catch(e){if(e.status===404){toast('雲端還沒有資料，請先在主要的手機按「上傳」',4500);return}throw e}
     const d=JSON.parse(text);if(!Array.isArray(d.items))throw new Error('雲端資料格式不對');
     if(!auto&&!confirm('雲端有 '+d.items.length+' 筆資料，下載會取代這支手機現有的 '+items.length+' 筆，確定嗎？')){toast('已取消');return}
     if(!RO&&!(await putPrev('sync'))){toast('⚠ 下載前的備份快照建立失敗，為了安全已取消下載，現有資料沒有被動到',8000);return}
     const full=JSON.parse(text);if(!isRec(full)||!Array.isArray(full.items))throw new Error('雲端資料格式不對');
+    /* 合併：只下載、套用雲端改過的那幾筆（沒改的和手機自己改的都留手機的） */
+    if(plan)full.items=full.items.filter(o=>isRec(o)&&plan.dec.get(o.id)==='R');
     const v2=full.v===2,IM=isRec(full.imgMeta)?full.imgMeta:{},nm=new Set();imgSlots(full,m=>{['s','o'].forEach(k=>{const v=m[k];if(typeof v==='string'&&v.startsWith('@img:'))nm.add(v.slice(5))})});
     const names=[...nm];if(names.some(n=>!/^[\w.-]{3,80}$/.test(n)))throw new Error('雲端資料的圖片引用格式不對');
     /* 固定這個版本的檔案清單：每張引用的圖都必須在雲端，而且 v2 必須有完整的圖片記錄（MIME、雜湊、長度） */
@@ -2465,17 +2496,23 @@ async function syncDown(auto){
     if(MUTREV!==rev0){toast('下載期間這支手機有新的修改，為了不蓋掉它，已取消套用雲端資料。兩邊的資料都還在，請先上傳或稍後再下載。',9000);return}
     const oldItems=items,oldS=S;let L=V.ok.map(mig);
     /* 雲端不存去背前原圖：用圖片內容配對，把這支手機的原圖接回去；對不上的原圖另外保存，不丟 */
-    const KO=keepOrig(items,L);if(KO.lost.length){if(auto){toast('雲端資料裡有 '+KO.lost.length+' 張這支手機的去背前原圖對不上（可能換過圖，或分不出是哪一張），為了不弄丟原圖，沒有自動下載。請到設定按「從雲端下載」',9000);return}
+    const KO=keepOrig(plan?items.filter(o=>plan.dec.get(o.id)==='R'):items,L);if(KO.lost.length){if(auto){toast('雲端資料裡有 '+KO.lost.length+' 張這支手機的去背前原圖對不上（可能換過圖，或分不出是哪一張），為了不弄丟原圖，沒有自動下載。請到設定按「從雲端下載」',9000);return}
       if(!confirm('這支手機有 '+KO.lost.length+' 張去背前原圖，在雲端版本裡找不到對應的商品圖（可能已經換圖或刪除）。\n下載後這些原圖會原樣保存到「保存下來的舊資料」，不會刪掉。要繼續嗎？'))return;
       KO.lost.forEach((x,i)=>keepE.push(['orig:'+i,x]))}
     let S2=stApply(S,se.length?undefined:full.settings);
+    if(plan){const ro=new Map(L.map(o=>[o.id,o])),seen=new Set(),M=[];
+      for(const o of items){seen.add(o.id);if(plan.dec.get(o.id)==='R'){const x=ro.get(o.id);if(x)M.push(x)}else M.push(JSON.parse(JSON.stringify(o)))}
+      L=L.filter(o=>!seen.has(o.id)).concat(M);
+      S2=JSON.parse(JSON.stringify(S));const rs=isRec(full.settings)?full.settings:{};plan.sdec.forEach((d,k)=>{if(k in rs)S2[k]=JSON.parse(JSON.stringify(rs[k]));else delete S2[k]});
+      if(vSettings(S2,'legacy').length)throw new Error('合併後的設定格式不對，已停止')}
     items=L;S=S2;try{dedupChars();dedupChars();L=items;S2=S}finally{items=oldItems;S=oldS}
     const seen=new Set();L.forEach(o=>{if(!o.id||seen.has(o.id))o.id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);seen.add(o.id)});
     if(MUTREV!==rev0||MUTREV!==COMMITREV){toast('這支手機有還沒存好或剛改的資料，為了不蓋掉它，已取消套用雲端資料。',9000);return}
     {const gn=GH();if(gn.r!==g.r||gn.t!==g.t){toast('下載途中雲端倉庫或金鑰被改過，為了不套用錯的資料，已取消（資料沒有改動，同步記號也沒更新）',9000);return}}
+    if(auto&&uiBusy()){_lp=0;return}/* 下載途中她打開了編輯或商品頁：先不套用，關掉後再自動檢查 */
     WLOCK='套用雲端資料';try{const co=RO?{rescue:'從雲端下載救回'}:{};if(keepE.length)co.keep={why:'雲端下載時另外保存（原圖或有問題的資料）',entries:keepE};await commitAll(L,S2,co)}catch(e){throw new Error('下載的資料沒有寫進手機（'+((e&&e.message)||'錯誤')+'），原本的資料和設定都沒有改變，也沒有更新同步記號')}finally{WLOCK=''}
     items=L;S=S2;REPGEN++;if(IMGON)MISSN=imgMissCount(items);COMMITREV=MUTREV;lsSet('unsaved','0');const wasRO=RO;RO=false;ROWHY='';ROMETA=false;roBanner();if(svfOn)saveFailUI(false);SAVEST='ok';lsSet('lastLocalOk',String(Date.now()));
-    {const gn=GH();if(gn.r===g.r&&gn.t===g.t){lsSet('syncSha',head);lsSet('lastSync',String(Date.now()+1));lsSet('dirty','0');lsSet('syncHold','')}else lsSet('dirty','1')}clearTimeout(autoT);renderCats();render();renderBk();if(SO.classList.contains('show'))drawSet();toast(auto?'☁️ 已更新成雲端最新資料':'✓ 已從雲端下載 '+items.length+' 筆（下載前的資料有留一份，可在設定還原）',auto?2500:4500)
+    {const gn=GH();if(gn.r===g.r&&gn.t===g.t){lsSet('syncSha',head);lsSet('lastSync',String(Date.now()+1));lsSet('dirty',plan&&plan.up?'1':'0');lsSet('syncHold','')}else lsSet('dirty','1')}clearTimeout(autoT);if(plan&&plan.up)schedAuto();renderCats();render();renderBk();if(SO.classList.contains('show'))drawSet();toast(plan?'☁️ 已把雲端的修改合併進來':auto?'☁️ 已更新成雲端最新資料':'✓ 已從雲端下載 '+items.length+' 筆（下載前的資料有留一份，可在設定還原）',auto?2500:4500)
   }catch(e){if(!auto)toast('下載失敗：'+e.message,5000)}finally{syncBusy=false;GHX=null}}
 /* 原圖配對（不靠位置）：
    1. 雲端記有原圖內容識別碼 oh（v470 起上傳都會記）→ 找本機內容完全相同的原圖接回去（重排、搬到別的訂單都對得上）。
@@ -4669,6 +4706,7 @@ async function autoTrimAll(){
   }
   if(ch&&writable()&&REPGEN===rg){await save();render()}
 }
+setInterval(()=>{if(document.visibilityState==='visible'&&!uiBusy())autoPull(true)},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){autoPull();fxPull();}else if(autoOn()&&isDirty()&&lsGet('syncSha'))syncUp(true)});
 (async()=>{await initStore();if(MIGREQ&&!RO&&(await migCore(MIGREQ)))return;
   const legBoot=!RO&&K===K0&&!IMGON;if(legBoot){if(lsGet(BOOTK)&&!(await bootBusy())){const a=await bootSafe();if(a==='mig'){try{await migRequestNow()}catch(e){alert('⚠ 沒辦法開始升級：'+((e&&e.message)||'錯誤'))}return}}lsSet(BOOTK,String(Date.now()));try{if(navigator.locks)navigator.locks.request('ct-legboot',()=>new Promise(r=>BOOTREL=r)).catch(()=>{})}catch(e){}}
