@@ -278,7 +278,7 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .lead summary{color:var(--mu);font-size:15px;padding:8px 2px;cursor:pointer}
 .hint{color:var(--mu);text-align:right;font:14px var(--num);padding:2px 0 8px}
 .cwb{margin:10px 0 8px}.cwh{font-size:13.5px;color:var(--mu);margin:2px 2px 0}#cwsum .ok{color:#3c8a5a;font-weight:700}#cwsum button{margin-top:6px}.cwr input{max-width:45%}
-.edt{display:inline-block;font-size:.72em;line-height:1.35;padding:0 .42em;margin-right:.3em;border-radius:.5em;background:var(--chip);color:var(--ac);font-weight:700;vertical-align:.12em;letter-spacing:0}
+.edt{display:inline-block;font-size:.72em;line-height:1.4;padding:0 .45em;margin-right:.32em;border-radius:.5em;background:var(--ac);color:#fff;font-weight:700;vertical-align:.12em;letter-spacing:0}
 .frs{display:block;font-size:12px;color:var(--mu);margin-top:2px}
 .dtb{flex:none;border:0;background:var(--chip);border-radius:12px;padding:5px 11px;font:inherit;font-size:12.5px;color:var(--tx);margin-left:2px;white-space:nowrap}
 
@@ -498,7 +498,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v581・12/16';
+const APPV='v582・12/16';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1011,7 +1011,10 @@ function dedupChars(){const L=Array.isArray(S.chars)?S.chars:[],seen=new Map(),o
 /* v581 版本（哪裡出的）：預設 日版／韓版／台版／陸版，可以在品項的「版本」按「＋ 新增」加自己的 */
 const ED=()=>Array.isArray(S.eds)?S.eds:['日版','韓版','台版','陸版'];
 /* 名字前面的版本小標籤；名字開頭已經寫了一樣的字（例如「韓版 白色小熊」）就不重複顯示 */
-const edH=(ed,name)=>{name=String(name||'');if(!ed)return esc(name);let n=name,pre='';if(n.startsWith('💰 ')){pre='💰 ';n=n.slice(3)}if(n.startsWith(ed))n=n.slice(ed.length).replace(/^\s+/,'');return esc(pre)+'<span class="edt">'+esc(ed)+'</span>'+esc(n||name)};
+/* v582：每個版本一個顏色（白字），一眼就看得出來；自己新增的版本照名字自動配一個顏色 */
+const EDC={'日版':'#c0574a','韓版':'#4f6fa6','台版':'#5a8a4c','陸版':'#c4792f','港版':'#8a5fa0','美版':'#3d7480'},EDP=['#c06688','#3f8f75','#a8902e','#5f6b7a','#7a4f7a','#9a5a3c'];
+const edC=ed=>EDC[ed]||EDP[[...String(ed)].reduce((a,c)=>a+c.codePointAt(0),0)%EDP.length];
+const edH=(ed,name)=>{name=String(name||'');if(!ed)return esc(name);let n=name,pre='';if(n.startsWith('💰 ')){pre='💰 ';n=n.slice(3)}if(n.startsWith(ed))n=n.slice(ed.length).replace(/^\s+/,'');return esc(pre)+'<span class="edt" style="background:'+edC(ed)+'">'+esc(ed)+'</span>'+esc(n||name)};
 let VISX=0;
 const HT=()=>view==='shelf'&&!fMode&&S.cats.includes('漢頓');
 const HSE=()=>$('hs').checked&&$('fs').value!=='sold';
