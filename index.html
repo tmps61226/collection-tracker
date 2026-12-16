@@ -526,7 +526,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v584・12/17';
+const APPV='v585・12/17';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2082,6 +2082,10 @@ async function doShot(files,re,O,quiet){
       try{const d2=await callShot(k,p2,true,on);if(d2.items.some(i=>i&&i.name))d=Object.assign({},d,{items:d2.items,currency:d.currency||d2.currency,twTotal:d.twTotal||d2.twTotal})}catch(e2){if(isQuota(e2.message))throw e2}
     }
     const w0=O.status==='wish',bd0=O.buyDate;
+    /* v585：已經有品項的訂單再上傳截圖＝「加在後面」：原本的品項、照片、賣家、日期、運費、總額都不動，只把新辨識到、而且原本沒有的品項加到最後面
+       （同名同價當成同一個，不重複加；清單越記越長、整張重拍也不會變兩份）。「🔄 重新辨識」照舊是整筆重來 */
+    const app=!re&&Array.isArray(O.items)&&O.items.some(i=>String(i&&i.name||'').trim()||+(i&&i.price)>0);
+    const keep=app?JSON.parse(JSON.stringify(Object.assign({},O,{items:null,imgs:null}))):null,oldIt=app?O.items:null;let idx=null,dup=[],added=0;
     {const nd=v=>{const m=String(v||'').match(/(\d{4})\s*[-\/.年]\s*(\d{1,2})\s*[-\/.月]\s*(\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):''};d.eta=nd(d.eta);d.buyDate=nd(d.buyDate);d.recvDate=nd(d.recvDate)}
     if(d.sourceType&&SRC.includes(d.sourceType))O.src=d.sourceType;
     if(d.seller)O.seller=d.seller;if(d.link)O.link=d.link;if(/^\d{4}-\d{2}-\d{2}$/.test(d.buyDate||''))O.buyDate=d.buyDate;
@@ -2089,7 +2093,11 @@ async function doShot(files,re,O,quiet){
     if(PAY[d.pay]){O.pay=d.pay;if(d.pay==='deposit'&&+d.deposit)O.deposit=+d.deposit}
     if(d.category&&S.cats.includes(d.category))O.cat=d.category;
     const good=d.items.filter(i=>i&&(i.name||+i.price));
-    if(good.length)O.items=good.map(i=>{const o={name:String(i.name||''),qty:+i.qty||1,price:+i.price||''};if(isBag(o.name)&&good.length>1)o.ap=1;if(i.category&&S.cats.includes(i.category)&&i.category!==O.cat)o.cat=i.category;return o});
+    const mkI=i=>{const o={name:String(i.name||''),qty:+i.qty||1,price:+i.price||''};if(isBag(o.name)&&good.length>1)o.ap=1;if(i.category&&S.cats.includes(i.category)&&i.category!==O.cat)o.cat=i.category;return o};
+    if(good.length&&!app)O.items=good.map(mkI);
+    if(good.length&&app){const nn=v=>String(v||'').normalize('NFKC').replace(/[\u2460-\u2473]/g,c=>String(c.charCodeAt(0)-0x245f)).replace(/[\u2776-\u277f]/g,c=>String(c.charCodeAt(0)-0x2775)).replace(/[\u2780-\u2789]/g,c=>String(c.charCodeAt(0)-0x277f)).replace(/[\u278a-\u2793]/g,c=>String(c.charCodeAt(0)-0x2789)).replace(/[\s\u3000·・\-_~～]/g,'').toLowerCase(),used=new Set(),L=oldIt.slice();idx=[];
+      const same=(a,b)=>{const x=nn(a.name),y=nn(b.name);if(!x||!y||(+a.price||0)!==(+b.price||0))return false;return x===y||(Math.min(x.length,y.length)>=4&&(x.includes(y)||y.includes(x)))};
+      good.forEach(g=>{const n=mkI(g),k=oldIt.findIndex((o,j)=>!used.has(j)&&same(o,n));if(k>=0){used.add(k);idx.push(-1);dup.push(n.name)}else{idx.push(L.length);L.push(n);added++}});O.items=L}
     {const sum=(good.length?good:O.items).reduce((x,i)=>x+(+i.qty||0)*(+i.price||0),0);let sh=Math.max(0,+d.ship||0),dc=Math.abs(+d.disc||0);if(+d.ship<0)dc+=-d.ship;if(+d.total>0&&good.length){const r=Math.round((+d.total-sum-sh+dc)*100)/100;if(Math.abs(r)>=1&&Math.abs(r)<=Math.max(500,sum*.5)){if(r>0)sh+=r;else dc+=-r}}if(dc>=1)O.disc=Math.round(dc*100)/100;if(sh)O.ship=sh;else if(O._sd&&(!shipDefOk(O)||(d.ship!=null&&d.ship!=='')||+d.total>0))O.ship=0;delete O._sd;if(d.shipCoupon===true&&!(+O.ship>0)){O.fsc={ship:Math.max(0,+d.shipOff||0)};O.ship=0}if(+d.total>0)O.tot=+d.total}
     /* 截圖上的台幣如果剛好是「外幣 × 預設匯率／圖上匯率」算出來的參考價，不是刷卡實際扣款，就不填 */
     if(O.cur!=='TWD'&&+d.twTotal>0&&good.length){const T=total(O),calc=[+S.rates[O.cur]||0,+d.rate||0,fxRate(O.cur)].some(r=>r>0&&Math.abs(T*r-d.twTotal)<1);if(calc){d.twTotal=0;d.feeAmt=0}else O.twPaid=+d.twTotal}
@@ -2099,11 +2107,15 @@ async function doShot(files,re,O,quiet){
     if(/^\d{4}-\d{2}-\d{2}$/.test(d.recvDate||'')&&!/^\d{4}-\d{2}-\d{2}$/.test(d.buyDate||''))O.buyDate=d.recvDate;
     if(O.status==='have'&&!O.recvDate)O.recvDate=today();
     if(w0&&O.status==='wish')O.buyDate=bd0||today();/* v582：想買的加入日期不被截圖上的日期（例如貼文時間）蓋掉 */
+    let curWarn='';
+    if(app){const got={seller:O.seller,link:O.link,src:O.src,cat:O.cat,buyDate:O.buyDate},nc0=O.cur;Object.keys(O).forEach(k=>{if(k!=='items'&&k!=='imgs'&&!(k in keep))delete O[k]});Object.keys(keep).forEach(k=>{if(k!=='items'&&k!=='imgs')O[k]=keep[k]});
+      ['seller','link','src','cat','buyDate'].forEach(k=>{if(!String(O[k]||'').trim()&&got[k])O[k]=got[k]});if(CUR[d.currency]&&d.currency!==O.cur&&added)curWarn='；截圖上是'+(CURN[d.currency]||d.currency)+'，這筆是用'+(CURN[O.cur]||O.cur)+'記的，新品項的價格請確認'}
     let nc=0;
-    if(good.length&&!re)for(let q=0;q<good.length&&q<O.items.length;q++){const it=good[q];let bx=it.box;if(bx&&!Array.isArray(bx)&&typeof bx==='object')bx=[bx.ymin,bx.xmin,bx.ymax,bx.xmax];if(typeof bx==='string')bx=bx.match(/-?\d+(?:\.\d+)?/g);if(Array.isArray(bx)&&bx.length===4){bx=bx.map(Number);let u=await cropImg(files[+it.img||0]||files[0],bx);if(u)u=await trimImg(u);if(u){O.items[q].img={s:u};if(!nc){O.imgs.unshift({s:u});O.cover=0}nc++}}}
+    if(good.length&&!re)for(let q=0;q<good.length&&q<O.items.length;q++){const it=good[q],ti=app?idx[q]:q;if(ti<0||ti==null)continue;let bx=it.box;if(bx&&!Array.isArray(bx)&&typeof bx==='object')bx=[bx.ymin,bx.xmin,bx.ymax,bx.xmax];if(typeof bx==='string')bx=bx.match(/-?\d+(?:\.\d+)?/g);if(Array.isArray(bx)&&bx.length===4){bx=bx.map(Number);let u=await cropImg(files[+it.img||0]||files[0],bx);if(u)u=await trimImg(u);if(u){O.items[ti].img={s:u};if(!nc&&!app){O.imgs.unshift({s:u});O.cover=0}nc++}}}
     if(!re)for(const u of small){if(O.imgs.length<10)O.imgs.push({s:u,sh:1})}
     DE();
     if(!good.length)M('沒辨識出品項（Gemini 回傳：'+d._raw.slice(0,90).replace(/\s+/g,' ')+'…）。請手動填，或換更清楚的截圖再試。');
+    else if(app)M('（這次用了 '+(gReq-g0)+' 次請求）'+(added?'已在後面加上 '+added+' 個新品項（原本的 '+oldIt.length+' 個都沒動）':'沒有新的品項，原本的 '+oldIt.length+' 個都沒動')+(dup.length?'；有 '+dup.length+' 個跟原本的一樣（同名同價），沒有重複加：'+dup.slice(0,3).join('、')+(dup.length>3?'…':''):'')+(nc?'；自動截取 '+nc+' 張商品圖':'')+curWarn+'。運費、總額、日期沒有改，請檢查一下再儲存');
     else M('（這次用了 '+(gReq-g0)+' 次請求）已填入 '+good.length+' 個品項'+(nc?'，自動截取 '+nc+' 張商品圖':'，沒偵測到商品圖，可點縮圖手動加圖')+'；原截圖已保留，請檢查一下再儲存');
   return{ok:good.length>0}
   }catch(e){M('辨識失敗：'+nice(e));return{ok:false,err:nice(e),quota:isQuota(e&&e.message)}}
