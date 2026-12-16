@@ -441,6 +441,8 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 .top>.tr{display:flex;gap:6px;justify-content:flex-end;align-items:center}
 #cloud{position:relative}#cloud[hidden]{display:none}
 #cloud.ok{color:var(--mu)}
+/* v584：賣出紀錄的編輯頁，賣出總額是主要金額 */
+.fr.tt input[data-f="_sold"]{font:700 22px var(--num);text-align:right;color:var(--tx)}
 /* v582：想買比價（商品頁「各家價格」卡片、清單上的「N 家・最低」、加一家的小表單） */
 .dqs .dqh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.dqs .dqh b{font-size:15px}.dqs .dqh span{font-size:12px;color:var(--mu)}
 .dqr{padding:10px 0;border-top:1px solid var(--ln)}.dqh+.dqr{border-top:0}
@@ -522,7 +524,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v583・12/16';
+const APPV='v584・12/16';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -533,6 +535,8 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const iso=d=>{const z=new Date(d);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')};
 const today=()=>iso(new Date());
 /* v582：訂單編號 o＋13 位數字是建立的時間；想買沒填加入日期時拿來排序、顯示 */
+/* v584：賣出紀錄（匯入賣貨便等賣出明細產生的「○○（賣出）」訂單）：主要金額是賣出總額，不是買進成本 */
+const saleRecO=o=>!!o&&o.status==='sold'&&o.items.length>0&&(/[（(]賣出[）)]$/.test(o.src||'')||/[（(]賣出[）)]$/.test(o.seller||''));
 const idD=o=>{const m=/^o(\d{13})/.exec((o&&o.id)||'');return m?iso(new Date(+m[1])):''};
 /* v582：想買的「加入日期」存在 buyDate；改成預購／已到貨時，購買日期換成今天（原本的加入日期先記著，改回想買時還原） */
 function wishBuy(c){if(c.status!=='wish'||c.cut)return;c._wb=c.buyDate||'';c.buyDate=today();if(!c.start||c.start===c._wb)c.start=today()}
@@ -1312,6 +1316,9 @@ function openDetail(id,ix){
   if(discP(o)&&o.status!=='wish'&&!giftO(o))rows+=R('折扣','<span style="color:#c0605a">−'+money(o,discP(o))+'</span>');
   if(!giftO(o)&&!(o.items.length===1&&!+o.ship&&!+o.disc&&!+o.svc&&!+o.duty))rows+=R('訂單總額','NT$'+Math.round(tw(o,total(o))).toLocaleString());
   if(+o.twPaid>0){let ta=+o.twPaid;if(o.feeLater==='1')ta+=(+o.feeAmt>0?+o.feeAmt:o.twPaid*feeOf(o)/100);rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');rows+=R('訂單總額','NT$'+Math.round(ta).toLocaleString())}
+  if(saleRecO(o)&&!giftO(o)){rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');const sT=o.items.reduce((a,i)=>a+(+i.sp||0),0),cT=total(o),nu=o.items.filter(i=>i.cu||(!(+i.price>0)&&sq(i)>0)).length,many=o.items.length>1;
+    if(many||!single)rows+=R(single&&many?'整筆賣出總額':'賣出總額','NT$'+Math.round(sT).toLocaleString());
+    if(!(single&&many)&&cT>0)rows+=R('買進成本',money(o,cT)+(nu?'<small style="font-weight:400;color:var(--mu)">（另有 '+nu+' 件不明）</small>':''))}
   if(o.taxf==='done'&&(single?txI(o,it)>0:txO(o)>0))rows+=R('已退稅','−'+pp(o,single?txI(o,it):txO(o)));else if(o.taxf==='can')rows+=R('退稅','可退稅・還沒領');
   if(single&&+it.op>0)rows+=R('原價',opShow(o,it));
   rows+=R('發售',relShow(o.rel));
@@ -1623,10 +1630,11 @@ ${it.img?`<div class="itools">${it.img.o?`<button class="btn" data-iun="${i}">�
   ${cur.items.some(i=>ip(cur,i)==='1')&&cur.items.some(i=>ip(cur,i)!=='1')?`<div class="cd"><h3>朋友分攤</h3>${fr('朋友付你的金額','fpaid','number','例如 189')}<div class="msg" id="fph" style="margin-top:6px"></div></div>`:''}
   ${cur.status==='pre'||cur.status==='wish'?`<div class="cd"><h3>${cur.status==='wish'?'發售狀態':'預購貨況'}</h3>${cur.status==='pre'?`<div style="display:flex;gap:8px"><div style="flex:1;min-width:0">${seg('fs',Object.keys(FS).map(p=>[p,FS[p]]))}</div><div style="flex:1.5;min-width:0">${seg('tg',[['1','未成團'],['2','已成團'],['3','已買到']])}</div></div>`:seg('fs',Object.keys(FS).map(p=>[p,FS[p]]))}</div>`:''}
   <div class="cd"><h3>金額・付款</h3>${chkWarn(cur)}${sel('幣別','cur',Object.keys(CUR).map(c=>[c,CURN[c]+' '+CUR[c]]))}${xfields()}
-    <div class="fr tt"><span>總金額</span><b id="tot"></b></div>
+    ${saleRecO(cur)&&soldUnits(cur)>0?`<div class="fr tt"><span>賣出總額（台幣）</span><input data-f="_sold" type="number" inputmode="decimal" placeholder="整筆賣了多少" value="${esc(cur.items.reduce((a,i)=>a+(+i.sp||0),0)||'')}"></div>`:''}
+    <div class="fr${saleRecO(cur)?'':' tt'}"><span>${saleRecO(cur)?'買進成本':'總金額'}</span><b id="tot"></b></div>
     ${seg('pay',['deposit','paid','cod'].map(p=>[p,PAY[p]]))}
         <div class="fr"><span>待付金額</span><b id="bal"></b></div>
-    ${soldUnits(cur)>0?`<div class="fr"><span>賣出總額（台幣）</span><input data-f="_sold" type="number" inputmode="decimal" placeholder="整筆賣了多少" value="${esc(cur.items.reduce((a,i)=>a+(+i.sp||0),0)||'')}"></div>`:''}
+    ${!saleRecO(cur)&&soldUnits(cur)>0?`<div class="fr"><span>賣出總額（台幣）</span><input data-f="_sold" type="number" inputmode="decimal" placeholder="整筆賣了多少" value="${esc(cur.items.reduce((a,i)=>a+(+i.sp||0),0)||'')}"></div>`:''}
     <details class="adv" data-adv="paid" ${ADV.paid?'open':''}><summary>只知道總額？</summary><div class="fr"><span>實際付款總額（${CURN[cur.cur]||cur.cur}）</span><input data-f="_paid" type="number" inputmode="decimal" placeholder="例如 60"></div><div class="hint">沒填價格的品項會平分差額；都有價格就把差額算進運費。</div></details>
     <details class="adv" data-adv="pm" ${(ADV.pm||cur.pm==='card'||cur.pm==='ali'||cur.pm==='other'||+cur.twPaid>0||cur.cur!=='TWD')?'open':''}><summary>${cur.cur==='TWD'?'付款方式／刷卡':'換匯／刷卡（算成台幣用）'}</summary>${seg('pm',cur.cur==='TWD'?[['cash','現金／一般'],['card','刷卡（國外手續費）']]:[['cash','現金換匯'],['card','刷卡']].concat(cur.cur==='CNY'?[['ali','支付寶／微信']]:[]).concat([['other','其他']]))}${cur.cur==='TWD'?'':fr('實際匯率（1 '+CURN[cur.cur]+' = 台幣）','rate','number',String(fbRate(cur)||''))+(fxRate(cur.cur)&&(+cur.rate>0?+cur.rate:fbRate(cur))!==fxRate(cur.cur)?'<button class="btn" id="fxuse">套用今日匯率（1 '+CURN[cur.cur]+' = '+fxRate(cur.cur)+'）</button>':'')}${cur.pm==='ali'?fr('支付寶／微信手續費 %（沒有就留空）','fee','number','0'):''}${cur.pm==='card'?fr('國外手續費 %','fee','number','預設 '+(+S.cardFee||0)+'（可改）'):''}${fr('實際扣款（台幣，選填）','twPaid','number','刷卡帳單的金額')}${cur.pm==='card'||+cur.twPaid>0?`<div class="seg">${[['','帳單已含手續費'],['1','手續費後來才入帳']].map(([v,n])=>`<button data-k="feeLater" data-v="${v}" class="${(cur.feeLater||'')===v?'on':''}">${n}</button>`).join('')}</div>${fr('手續費金額（台幣，選填）','feeAmt','number','另外入帳才填')}`:''}<div class="hint" id="fxh"></div></details>
     <details class="adv" data-adv="tax" ${(ADV.tax||cur.taxf)?'open':''}><summary>退稅</summary>${seg('taxf',[['','沒有退稅'],['can','可退稅・還沒領'],['done','已退稅']])}${cur.taxf?fr('退稅總金額（'+(CURN[cur.cur]||cur.cur)+'）','taxT','number','收據上的退稅總額')+`<div class="msg">${cur.taxf==='done'?'已退稅：只要填總額，會依各品項金額比例分攤，從成本和總投入扣掉。':'可退稅：只是提醒，還沒領到，不影響成本。領到後改成「已退稅」。'}要精準指定某個品項，可以在上面該品項下面另外填；只要有填任何一個品項，就以品項填的為準。</div>`:''}</details></div>
@@ -1647,6 +1655,7 @@ function upd(){
   {const w=document.querySelector('#mo .cd>.warn');if(w){const h=chkWarn(cur);if(!h)w.remove();else w.outerHTML=h}}
   if(giftO(cur)){t.textContent=giftL(cur)[0]+' '+(sub(cur)>0?'價值 '+money(cur,sub(cur))+'・':'')+'不算成本';$('bal').textContent=money(cur,0);return}
   t.textContent=money(cur,total(cur))+(cur.cur!=='TWD'||effRate(cur)!==1?`（約 NT$${Math.round(tw(cur,total(cur))).toLocaleString()}）`:'');
+  if(saleRecO(cur)){const nu=cur.items.filter(i=>i.cu||(!(+i.price>0)&&sq(i)>0)).length;t.textContent=total(cur)>0?t.textContent+(nu?'（另有 '+nu+' 件不明）':''):'不明'}
   $('bal').textContent=money(cur,bal(cur));cwSum();
   const fh2=$('fph');if(fh2){const f=friendNet(cur);fh2.textContent=f?`朋友的品項成本 ${money(cur,f.fair)}（含分攤運費），朋友付你 ${money(cur,f.fp)}，${f.net>=0?'多收 '+money(cur,f.net):'少收 '+money(cur,-f.net)}。收藏櫃與統計裡，這筆你自己的實際成本 = ${money(cur,f.mineSub+(+cur.ship||0)*f.mineSub/sub(cur)-f.net)}。`:'填入朋友實際付給你的總額（含運費分攤），app 會自動算出你多收或少收多少，並從你的成本裡扣掉。'}
   const h=$('hint');if(h){if(cur.eta){const r=Math.round((new Date(cur.eta+'T00:00')-new Date(today()+'T00:00'))/864e5),w=cur.start?Math.max(0,Math.round((new Date(today()+'T00:00')-new Date(cur.start+'T00:00'))/864e5)):0;h.textContent=`已等待 ${w} 天，${r>=0?'剩餘 '+r+' 天':'已逾期 '+(-r)+' 天'}`}else h.textContent=''}
@@ -1683,7 +1692,7 @@ function onField(ev){
       if(zu>0&&diff>0){const per=Math.round(diff/zu*10000)/10000;zi.forEach(i=>{i.price=per})}else cur.ship=Math.round((cur._s0+diff)*100)/100;
       cur.even='f';cur.shipBy='p';if(+cur.tot>0)cur.tot=n;
       const q=MO.querySelector('[data-f="ship"]');if(q)q.value=cur.ship;MO.querySelectorAll('[data-i][data-k="price"]').forEach(el=>{const it=cur.items[+el.dataset.i];if(it)el.value=it.price})}upd();return}
-  if(f==='_sold'){const n=parseFloat(e.value);if(n>=0){const L=cur.items.filter(i=>sq(i)>0),w=i=>sq(i)*(+i.price>0?+i.price:1),W=L.reduce((a,i)=>a+w(i),0);if(L.length&&W>0){let left=Math.round(n);L.forEach((i,k)=>{const v=k===L.length-1?left:Math.round(n*w(i)/W);i.sp=v;left-=v});MO.querySelectorAll('[data-i][data-k="sp"]').forEach(el=>{const it=cur.items[+el.dataset.i];if(it)el.value=it.sp||''})}}upd();return}
+  if(f==='_sold'){const n=parseFloat(e.value);if(n>=0){const L=cur.items.filter(i=>sq(i)>0);/* v584：已經有各件賣價時，照原本各件賣價的比例分（開始改的那一刻記下來，打字途中不會跑掉）；都沒有賣價才照成本分 */if(!e._w)e._w=new Map(L.map(i=>[i,+i.sp||0]));const sw=L.every(i=>e._w.get(i)>0),w=sw?i=>e._w.get(i):i=>sq(i)*(+i.price>0?+i.price:1),W=L.reduce((a,i)=>a+w(i),0);if(L.length&&W>0){let left=Math.round(n);L.forEach((i,k)=>{const v=k===L.length-1?left:Math.round(n*w(i)/W);i.sp=v;left-=v});MO.querySelectorAll('[data-i][data-k="sp"]').forEach(el=>{const it=cur.items[+el.dataset.i];if(it)el.value=it.sp||''})}}upd();return}
   if(f==='_days'){const n=parseInt(e.value,10);if(n>=0){const d=new Date(today()+'T00:00');d.setDate(d.getDate()+n);const x=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');cur.eta=x;const q=MO.querySelector('[data-f="eta"]');if(q)q.value=x}else{cur.eta='';const q=MO.querySelector('[data-f="eta"]');if(q)q.value=''}upd();return}
   cur[f]=e.value;
   if(f==='soldDate'){cur.sdm=1;if(e.value)delete cur.nsd}
