@@ -321,7 +321,15 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .th i{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#000a;color:#fff;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center}
 .th b{position:absolute;left:4px;bottom:3px;font-size:10px;background:var(--tx);color:var(--bg);border-radius:6px;padding:0 5px}
 .th .zm{pointer-events:none;position:absolute;right:3px;bottom:3px;width:26px;height:26px;border-radius:50%;background:#fffe;box-shadow:0 1px 4px #0003;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
-#zmv{position:fixed;inset:0;z-index:9990;background:#000;display:flex;flex-direction:column}#zmv .zb{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;color:#fff;font-size:13px}#zmv .zb button{border:0;border-radius:18px;padding:8px 14px;background:#fff;color:#222;font-size:15px}#zmv .zs{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}#zmv .zs img{display:block;width:100%;height:auto;margin:0 auto}#zmv .zf{display:flex;justify-content:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}#zmv .zf button{border:0;border-radius:22px;padding:12px 28px;background:#fff;color:#222;font-size:16px;font-weight:600}#zmv .zf button:disabled{background:#555;color:#ddd}
+#zmv{position:fixed;inset:0;z-index:9990;background:var(--bg);display:flex;flex-direction:column}
+#zmv .zb{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;color:var(--mu);font-size:13px}
+#zmv .zb button{border:0;border-radius:18px;padding:8px 14px;background:var(--card);color:var(--tx);font-size:15px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#zmv .zs{flex:1;position:relative;overflow:hidden;touch-action:none}
+#zmv .zs img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:50% 50%;will-change:transform;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+#zmv .zs img.za{transition:transform .25s ease}
+#zmv .zf{display:flex;justify-content:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+#zmv .zf button{border:0;border-radius:22px;padding:12px 28px;background:var(--tx);color:#fff;font-size:16px;font-weight:600}
+#zmv .zf button:disabled{background:var(--chip);color:var(--mu)}
 .it{background:var(--tile);border-radius:16px;padding:10px;margin:8px 0;position:relative}
 .it input{border:0;background:var(--card);border-radius:12px;padding:9px 12px;width:100%;margin-bottom:6px}
 .it .two{display:flex;gap:6px}.it .two input{margin:0}
@@ -489,7 +497,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v579・12/16';
+const APPV='v580・12/16';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2602,16 +2610,40 @@ function migUI(msg,pct,canStop){let e=$('migov');if(!msg){if(e)e.remove();return
    啟動前先記一筆「正在讀入舊資料」，順利開好才清掉；下次啟動還看到這筆，就先不讀入，讓使用者選擇直接升級（一筆一筆處理）或再試一次 */
 /* 放大看訂單明細圖：點圖全螢幕顯示完整的圖；兩指縮放或雙擊放大；下方「設為封面」；「關閉」回編輯 */
 async function zoomView(v,k){let u=v;try{if(isRef(v))u=await imgURL(v,'f')}catch(e){}if(!u){toast('這張圖讀不到');return}
-  const e=document.createElement('div');e.id='zmv';e.innerHTML='<div class="zb"><span>兩指縮放・雙擊放大</span><button id="zmx">關閉</button></div><div class="zs"><img alt=""></div>'+(k!=null?'<div class="zf"><button id="zmc"></button></div>':'');document.body.appendChild(e);
+  const e=document.createElement('div');e.id='zmv';e.innerHTML='<div class="zb"><span>兩指縮放・雙擊放大</span><button id="zmx">關閉</button></div><div class="zs"><img alt="" draggable="false"></div>'+(k!=null?'<div class="zf"><button id="zmc"></button></div>':'');document.body.appendChild(e);
   const cb=e.querySelector('#zmc'),cv=()=>{if(!cb)return;const on=cur&&cur.cover===k;cb.textContent=on?'✓ 這張是封面':'設為封面';cb.disabled=on};cv();
   if(cb)cb.onclick=()=>{if(!cur||!cur.imgs[k])return;cur.cover=k;drawEd();cv();toast('已設為封面')};
-  const im=e.querySelector('img'),sc=e.querySelector('.zs');im.src=u;let w=100,w0=100;
-  /* 以手指位置為中心放大，放大後那個位置還在手指下面 */
-  const set=(x,cx,cy)=>{const r=sc.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}const px=cx-r.left,py=cy-r.top,fx=(sc.scrollLeft+px-im.offsetLeft)/(im.offsetWidth||1),fy=(sc.scrollTop+py-im.offsetTop)/(im.offsetHeight||1);
-    w=Math.max(100,Math.min(300,x));im.style.width=w+'%';sc.scrollLeft=im.offsetLeft+fx*im.offsetWidth-px;sc.scrollTop=im.offsetTop+fy*im.offsetHeight-py};
-  e.querySelector('#zmx').onclick=()=>e.remove();
-  let lt=0;im.addEventListener('touchend',ev=>{const t=Date.now();if(t-lt<300){ev.preventDefault();const p=ev.changedTouches&&ev.changedTouches[0];set(w>100?100:160,p&&p.clientX,p&&p.clientY);lt=0;return}lt=t});im.addEventListener('dblclick',ev=>set(w>100?100:160,ev.clientX,ev.clientY));
-  let gx,gy;sc.addEventListener('gesturestart',ev=>{ev.preventDefault();w0=w;gx=ev.clientX;gy=ev.clientY});sc.addEventListener('gesturechange',ev=>{ev.preventDefault();set(w0*ev.scale,gx,gy)});sc.addEventListener('gestureend',ev=>ev.preventDefault())}
+  /* v580：圖片在畫面中間（一般的圖整張放進畫面；比畫面長很多的截圖寬度貼齊、從最上面開始，可以往下滑）。
+     縮放、拖曳都用 transform 自己算：兩指中間那一點縮放後還在手指下面，邊緣不會拉出空白，也不會跟瀏覽器的捲動搶 */
+  const im=e.querySelector('img'),sc=e.querySelector('.zs');let W=0,H=0,s=1,tx=0,ty=0,g=null,lastTap=0,lastTouch=0,md=null;
+  const box=()=>sc.getBoundingClientRect(),ctr=()=>{const r=box();return {r,cx:r.left+r.width/2,cy:r.top+r.height/2}};
+  /* free：兩指縮放途中不限制位置（圖跟著手指走），放開後再滑回不會露出空白的位置 */
+  const apply=(anim,free)=>{const r=box(),mx=Math.max(0,(W*s-r.width)/2),my=Math.max(0,(H*s-r.height)/2);if(!free){tx=Math.max(-mx,Math.min(mx,tx));ty=Math.max(-my,Math.min(my,ty))}im.classList.toggle('za',!!anim);im.style.transform='translate('+tx+'px,'+ty+'px) scale('+s+')'};
+  const lay=()=>{const r=box(),nw=im.naturalWidth,nh=im.naturalHeight;if(!r.width||!nw||!nh)return;const ar=nh/nw,long=ar>2*(r.height/r.width);
+    W=long?r.width:Math.min(r.width,r.height/ar);H=W*ar;im.style.width=W+'px';im.style.height=H+'px';im.style.marginLeft=(-W/2)+'px';im.style.marginTop=(-H/2)+'px';s=1;tx=0;ty=H>r.height?(H-r.height)/2:0;apply(false)};
+  /* 以 (px,py) 為中心縮放到 ns 倍 */
+  const zoomAt=(ns,px,py,anim)=>{const {cx,cy}=ctr(),qx=(px-cx-tx)/s,qy=(py-cy-ty)/s;s=Math.max(1,Math.min(5,ns));tx=px-cx-s*qx;ty=py-cy-s*qy;apply(anim)};
+  const dbl=(x,y)=>s>1.05?zoomAt(1,x,y,true):zoomAt(2.5,x,y,true);
+  const pts=ev=>Array.from(ev.touches).map(t=>({x:t.clientX,y:t.clientY}));
+  const begin=ev=>{const p=pts(ev);if(p.length>=2){const {cx,cy}=ctr(),mx=(p[0].x+p[1].x)/2,my=(p[0].y+p[1].y)/2;g={n:2,d0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,s0:s,qx:(mx-cx-tx)/s,qy:(my-cy-ty)/s}}else if(p.length===1)g={n:1,x0:p[0].x,y0:p[0].y,tx0:tx,ty0:ty,mv:false};else g=null};
+  sc.addEventListener('touchstart',ev=>{ev.preventDefault();lastTouch=Date.now();if(ev.touches.length>1)lastTap=0;begin(ev)},{passive:false});
+  sc.addEventListener('touchmove',ev=>{ev.preventDefault();if(!g)return;const p=pts(ev);
+    if(g.n===2&&p.length>=2){const {cx,cy}=ctr(),mx=(p[0].x+p[1].x)/2,my=(p[0].y+p[1].y)/2;s=Math.max(1,Math.min(5,g.s0*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/g.d0));tx=mx-cx-s*g.qx;ty=my-cy-s*g.qy;apply(false,true)}
+    else if(g.n===1&&p.length===1){const dx=p[0].x-g.x0,dy=p[0].y-g.y0;if(Math.abs(dx)+Math.abs(dy)>8)g.mv=true;tx=g.tx0+dx;ty=g.ty0+dy;apply(false)}},{passive:false});
+  sc.addEventListener('touchend',ev=>{ev.preventDefault();lastTouch=Date.now();if(g&&g.n===2)apply(true);
+    if(g&&g.n===1&&!g.mv&&!ev.touches.length){const t=Date.now(),c=ev.changedTouches[0];if(t-lastTap<320){lastTap=0;dbl(c.clientX,c.clientY)}else lastTap=t}
+    begin(ev)},{passive:false});
+  sc.addEventListener('touchcancel',()=>{if(g&&g.n===2)apply(true);g=null});
+  /* iPhone 的整頁縮放不要跟著動 */
+  ['gesturestart','gesturechange','gestureend'].forEach(t=>e.addEventListener(t,ev=>ev.preventDefault(),{passive:false}));
+  /* 電腦：雙擊、滾輪縮放、滑鼠拖曳 */
+  sc.addEventListener('dblclick',ev=>{if(Date.now()-lastTouch<800)return;dbl(ev.clientX,ev.clientY)});
+  sc.addEventListener('wheel',ev=>{ev.preventDefault();if(ev.ctrlKey||Math.abs(ev.deltaY)>=Math.abs(ev.deltaX))zoomAt(s*Math.exp(-ev.deltaY/(ev.ctrlKey?100:400)),ev.clientX,ev.clientY,false)},{passive:false});
+  sc.addEventListener('mousedown',ev=>{md={x:ev.clientX,y:ev.clientY,tx,ty}});
+  const mm=ev=>{if(!md)return;tx=md.tx+ev.clientX-md.x;ty=md.ty+ev.clientY-md.y;apply(false)},mu=()=>{md=null};
+  window.addEventListener('mousemove',mm);window.addEventListener('mouseup',mu);window.addEventListener('resize',lay);
+  e.querySelector('#zmx').onclick=()=>{window.removeEventListener('mousemove',mm);window.removeEventListener('mouseup',mu);window.removeEventListener('resize',lay);e.remove()};
+  im.onload=lay;im.src=u;if(im.complete&&im.naturalWidth)lay()}
 const BOOTK='bootLeg';
 /* 已經順利開好之後才重新整理或關閉（例如切換儲存方式、確認用過舊版）→ 不算當機 */
 let BOOTREL=null;const bootDone=()=>{lsSet(BOOTK,'');if(BOOTREL){BOOTREL();BOOTREL=null}};
