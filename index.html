@@ -441,7 +441,8 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 .top>.tr{display:flex;gap:6px;justify-content:flex-end;align-items:center}
 #cloud{position:relative}#cloud[hidden]{display:none}
 #cloud.ok{color:var(--mu)}
-.gfi.gfs{font-family:inherit;font-weight:700;margin-right:2px}
+/* 「送」掛在金額左邊，不佔位置，上下兩行金額才會跟一般卡片一樣置中對齊 */
+.gfa{position:relative;display:inline-block}.gfi.gfs{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:3px;font-family:inherit;font-weight:700;font-size:.8em;white-space:nowrap}
 /* v584：賣出紀錄的編輯頁，賣出總額是主要金額 */
 .fr.tt input[data-f="_sold"]{font:700 22px var(--num);text-align:right;color:var(--tx)}
 /* v582：想買比價（商品頁「各家價格」卡片、清單上的「N 家・最低」、加一家的小表單） */
@@ -1053,7 +1054,7 @@ const OPC=['JPY','KRW','USD','CNY','HKD','TWD'],opCur=(o,i)=>OPC.includes(i&&i.o
  opShow=(o,i)=>{const c=opCur(o,i),v=+i.op||0,r=opRate(c);return (CUR[c]||'')+v.toLocaleString()+(c!=='TWD'&&r>0?' <small style="color:var(--mu);font-weight:600">≈ NT$'+Math.round(v*r).toLocaleString()+'</small>':'')};
 const isNP=i=>!!(i&&i.np)&&!(+i.price>0),NPT='<span class="tw" style="color:var(--mu)">忘記價格</span>';
 /* v584：送的（沒有價格）但有填原價：卡片照一般價格的樣子顯示原價，前面加「送」，例如「送¥272」下一行「NT$56」 */
-const gfOp=c=>{const o=c.o,it=o&&o.items[c.ix>=0?c.ix:o.items.length===1?0:-1];if(!it||!(+it.op>0))return '';const k=opCur(o,it),v=+it.op,r=opRate(k);return `<i class="gfi gfs">送</i>${CUR[k]||''}${Math.round(v).toLocaleString()}${k!=='TWD'&&r>0?'<span class="tw"><i class="nt">NT$</i>'+Math.round(v*r).toLocaleString()+'</span>':''}`};
+const gfOp=c=>{const o=c.o,it=o&&o.items[c.ix>=0?c.ix:o.items.length===1?0:-1];if(!it||!(+it.op>0))return '';const k=opCur(o,it),v=+it.op,r=opRate(k);return `<span class="gfa"><i class="gfi gfs">送</i>${CUR[k]||''}${Math.round(v).toLocaleString()}</span>${k!=='TWD'&&r>0?'<span class="tw"><i class="nt">NT$</i>'+Math.round(v*r).toLocaleString()+'</span>':''}`};
 const gfP=c=>!(c.price>0)?(gfOp(c)||`<span class="tw" style="color:var(--mu);font-size:12px;white-space:nowrap">${c.gift[0]} ${c.gift[1]}</span>`):`<i class="gfi">${c.gift[0]}</i>`+pp(c.o,c.price,0);
 const cp=c=>c.gift?gfP(c):c.np?NPT:c.avgNT!=null&&!c.cu?money(c.o,c.price)+`<span class="tw"><i class="nt">NT$</i>${Math.round(c.avgNT).toLocaleString()}<i style="font-style:normal;font-size:10px;margin-left:2px">均</i></span>`:c.cu?`<span class="tw" style="color:var(--mu)">賣出 NT$${Math.round(c.sp).toLocaleString()}</span>`:c.grp&&c.twg!=null?gpp(c):pp(c.o,c.price,cTx(c));
 /* 合成一格的同名商品：台幣金額是每一筆各自換算後加總。不同幣別的訂單混在一起時只顯示台幣（以前會把日幣數字直接當台幣加進去） */
