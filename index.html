@@ -1415,11 +1415,15 @@ DV.addEventListener('change',e=>{const t=e.target;if(t.id!=='dcat'||!dvState)ret
 /* 商品頁的照片選單：換一張、去背（或還原原圖）、裁切、移除。去背／裁切先在「照片的副本」上做，做完才存回去；處理到一半照片被別的地方改過就不套用 */
 function dvImgMenu(){if(!dvState)return;const o=items.find(x=>x.id===dvState.id);if(!o)return;const it=o.items[dvState.ix>=0?dvState.ix:0];if(!it)return;MB={dvi:1};
   const b=(a,ic,t,st)=>`<button data-dpa="${a}" style="display:flex;gap:12px;align-items:center${st||''}"><span style="width:28px;flex:none;text-align:center;font-size:18px">${ic}</span><b style="font-size:15.5px">${t}</b></button>`;
-  $('mbbx').innerHTML='<div style="font-weight:700;font-size:16px;margin:0 4px 10px">照片</div>'+b('new','📷',it.img?'換一張（相簿／拍照）':'加照片（相簿／拍照）')+(it.img?(it.img.o?b('un','↩','還原原圖（取消去背）'):b('bg','✂️','去背'))+b('cr','✂','裁切')+b('rm','🗑','移除照片',';color:#b3402e'):'')+'<button data-mbx="1" style="text-align:center"><b>取消</b></button>';
+  $('mbbx').innerHTML='<div style="font-weight:700;font-size:16px;margin:0 4px 10px">照片</div>'+b('new','📷',it.img?'換一張（相簿／拍照）':'加照片（相簿／拍照）')+(it.img?(it.img.o?b('un','↩','還原原圖（取消去背）'):b('bg','✂️','去背'))+b('ps','📋','貼上去背圖')+b('cr','✂','裁切')+b('rm','🗑','移除照片',';color:#b3402e'):b('ps','📋','貼上圖片'))+'<button data-mbx="1" style="text-align:center"><b>取消</b></button>';
   $('mbsh').classList.add('show');$('mbbx').scrollTop=0}
 function dvImgAct(a){if(!dvState)return;const id=dvState.id,ix=dvState.ix,o=items.find(x=>x.id===id);if(!o)return;const it=o.items[ix>=0?ix:0];if(!it)return;
   const back=()=>{render();if(dvState&&dvState.id===id&&dvState.ix===ix&&DV.classList.contains('show'))reopenKeep(id,ix)};
   if(a==='new'){const f=$('dphf');if(f){f.value='';f.click()}return}
+  /* v584：商品頁也能貼上（相簿長按照片 → 拷貝主體 → 回來按這個）。要在按下去的當下就讀剪貼簿，iPhone 才會讓讀 */
+  if(a==='ps'){const s0=it.img?it.img.s:null,m=it.img?{s:it.img.s}:{};if(it.img&&it.img.o)m.o=it.img.o;
+    pasteCut(m,null,()=>{const o2=items.find(x=>x.id===id),i2=o2&&o2.items[ix>=0?ix:0];if(!i2||(i2.img?i2.img.s:null)!==s0){toast('照片在處理的時候被改過了，這次的結果沒有套用',5000);return false}
+      mutOrders([o2],()=>{const n={s:m.s};if(m.o)n.o=m.o;i2.img=n}).then(()=>back())});return}
   if(!it.img)return;
   if(a==='rm'){if(!confirm('要移除這張照片嗎？'))return;mutOrders([o],()=>{delete it.img}).then(ok=>{back();if(ok)toast('照片已移除')});return}
   if(a==='un'){if(!it.img.o)return;mutOrders([o],()=>{it.img.s=it.img.o;delete it.img.o}).then(ok=>{back();if(ok)toast('已還原原圖')});return}
@@ -3321,14 +3325,14 @@ function gCount(){gReq++;try{localStorage.setItem('gu',JSON.stringify({d:gDay(),
 function updGu(){const el=$('gu');if(!el)return;const n=gUse();el.textContent='今天已辨識約 '+n+' 次（免費額度約 20 次，16:00 重置）'+(n>=15?'，快用完了':'');el.style.color=n>=15?'var(--rd)':''}
 /* batch bg removal */
 let bgAllRun=false;
-async function pasteCut(m,b){
+async function pasteCut(m,b,done){/* v584：done 有給就交給呼叫的人存（商品頁用），沒給就是編輯頁 */
   if(!navigator.clipboard||!navigator.clipboard.read){toast('這個瀏覽器不能貼上圖片',4000);return}
   try{
     const its=await navigator.clipboard.read();let blob=null;
     for(const it of its){const t=it.types.find(x=>x.startsWith('image/'));if(t){blob=await it.getType(t);break}}
-    if(!blob){toast('剪貼簿裡沒有圖片。請先長按上面的圖片 → 拷貝主體，再按這個',6000);return}
+    if(!blob){toast(done?'剪貼簿裡沒有圖片。請先到相簿長按照片 → 拷貝主體，再回來按「貼上去背圖」':'剪貼簿裡沒有圖片。請先長按上面的圖片 → 拷貝主體，再按這個',6000);return}
     const u=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob)});
-    const t=await trimImg(u);if(!m.o)m.o=m.s;m.s=t;drawEd();toast('✓ 已貼上去背圖（想復原可按「還原原圖」）',3200)
+    const t=await trimImg(u);const had=!!m.s;if(!m.o&&m.s)m.o=m.s;m.s=t;if(done){if(done()===false)return}else drawEd();toast(had?'✓ 已貼上去背圖（想復原可按「還原原圖」）':'✓ 已貼上照片',3200)
   }catch(e){toast('貼上失敗：'+String(e&&e.message||e).slice(0,100)+'。請再按一次，並在跳出的「貼上」按下允許',6000)}
 }
 async function bgOne(m){
