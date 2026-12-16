@@ -433,6 +433,16 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 .dtr{display:flex;align-items:center;justify-content:center;gap:6px}.hcol{flex:none;border:0;background:#3a2e1a0f;color:var(--mu);border-radius:999px;width:30px;height:22px;font-size:11px;line-height:22px;cursor:pointer;padding:0}
 .w.col #stats,.w.col #jb,.w.col #bk{display:none}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--bg);padding:2px 0 8px;margin:18px 0 0}
+/* v582：標題旁的雲端按鈕（有設定雲端才出現）；紅點＝有修改還沒上傳，打勾＝雲端已是最新 */
+/* 有雲端按鈕時：右邊兩顆圓鈕；標題和兩邊圓鈕同一列，下面那行小字改成整排寬，才不會被擠成兩行 */
+.top.hc{grid-template-columns:88px 1fr 88px;row-gap:2px}.top.hc>#gear{justify-self:start;grid-row:1}.top.hc>.tr{grid-row:1;grid-column:3}
+.top.hc .circ{width:42px;height:42px}.top.hc>.tr{gap:4px}@media (max-width:385px){.top.hc .ttl{letter-spacing:1.5px}}
+.top.hc>div:not(.tr){display:contents}.top.hc .ttl{grid-row:1;grid-column:2;min-width:0}.top.hc .dtr{grid-row:2;grid-column:1/-1;min-width:0}
+.top>.tr{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+#cloud{position:relative}#cloud[hidden]{display:none}
+#cloud.ok{color:var(--mu)}
+#cloud.dot::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#e0675a;box-shadow:0 0 0 2px var(--card)}
+#cloud.busy svg{animation:cldp 1s ease-in-out infinite}@keyframes cldp{50%{opacity:.3;transform:translateY(-2px)}}
 /* 預購、包裹兩個提醒：往下滑時固定在標題下面；兩個都有時並排成一列、字短一點，免得固定區太高 */
 #arpk{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--s0,0px));z-index:29;background:var(--bg);display:flex;gap:8px;align-items:stretch}#arpk>div{flex:1 1 0;min-width:0;display:flex}#arpk>div:empty{display:none}#arpk .arl{margin:0 0 8px;height:auto}#arpk .arl>span:first-child{text-align:left;line-height:1.3}
 #arpk .arl i{font-style:normal}#arpk .ls{display:none}#arpk.two .ls{display:inline}#arpk.two .lf{display:none}#arpk.two .arl{padding:9px 11px;font-size:13px}
@@ -472,7 +482,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 }
 </style></head><body>
 <div class="w">
-  <div class="top"><button class="circ" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button><div><div class="ttl" id="ttl">收藏櫃</div><div class="dtr"><div class="dt" id="dt"></div><button type="button" class="hcol" id="hcol" aria-label="收起或展開上方資訊">▴</button></div></div><button class="circ" id="eye" aria-label="隱藏金額"></button></div>
+  <div class="top"><button class="circ" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button><div><div class="ttl" id="ttl">收藏櫃</div><div class="dtr"><div class="dt" id="dt"></div><button type="button" class="hcol" id="hcol" aria-label="收起或展開上方資訊">▴</button></div></div><div class="tr"><button class="circ" id="cloud" aria-label="上傳到雲端" hidden></button><button class="circ" id="eye" aria-label="隱藏金額"></button></div></div>
   <div id="stats"></div>
   <div class="srw"><input class="sr" id="q" placeholder="搜尋品名、賣家、備註（同義詞也找得到）"><button id="isbtn" type="button" aria-label="以圖搜尋"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.3-2h6.4l1.3 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.3"/></svg></button><input type="file" id="isf" accept="image/*" hidden></div><div id="isb"></div>
   <div id="jb"></div><div id="bk"></div><div id="arpk"><div id="ar"></div><div id="pkb"></div></div>
@@ -1048,7 +1058,7 @@ function renderPf(){const el=$('pfsum');if(!el)return;if(fMode||view!=='shelf'&&
    ${ys.length>1||ys[0]==='沒填賣出日'?`<button type="button" class="pfy" data-pfy="1">${PFOP?'收起每一年 ▴':'看每一年 ▾'}</button>${PFOP?`<div class="pfl">${ys.map(y=>{const Y=P.Y[y],d=Y.r-Y.c;return `<div><span>${esc(y)}${/^\d+$/.test(y)?' 年':''}・${Y.n} 件</span><span>${m(Y.r)} − ${m(Y.c)}</span><b class="${d>=0?'up':'dn'}">${sg(d)}</b></div>`}).join('')}</div>`:''}`:''}</div>`}
 $('pfsum').addEventListener('click',e=>{if(e.target.closest('[data-pfy]')){PFOP=!PFOP;renderPf()}});
 $('rjbar').addEventListener('click',e=>{if(e.target.closest('#rjgo'))recJoinGo()});
-function render(){
+function render(){try{cloudUI()}catch(e){}
   document.body.classList.toggle('fm',fMode);AVC=null;mig79();const st=scoped($('fc').value);renderBk();renderAr(st);renderPk();try{renderRj()}catch(e){console.error(e)}try{renderPf()}catch(e){console.error(e)}
   const act=st.filter(o=>o.status!=='wish');
   const inv=act.reduce((a,o)=>a+tw(o,paidAmt(o))-tw(o,txO(o)),0);
@@ -2139,7 +2149,7 @@ function drawSet(){
   <div class="cd"><h3>備份</h3><div class="msg" style="margin:0 0 8px">${lastBk()?'上次備份：'+Math.floor((Date.now()-lastBk())/864e5)+' 天前':'還沒備份過'}（超過 7 天首頁會提醒）</div><button class="btn" id="ex">匯出備份</button><button class="btn" id="im">匯入備份</button><button class="btn" id="bkv">檢查備份檔能不能還原</button><button class="btn" id="exl">匯出文字版（不含圖片，給 Claude 看用）</button><input type="file" id="imf" accept=".json" multiple hidden><input type="file" id="bkvf" accept=".json" multiple hidden>
     <div class="msg">資料只存在這支手機。匯出時選「儲存到檔案」→ iCloud Drive，換手機或資料不見時用「匯入備份」就能還原。</div></div>`;
 }
-$('eye').onclick=()=>{S.hide=!S.hide;save();render()};
+$('eye').onclick=()=>{S.hide=!S.hide;save();render()};$('cloud').onclick=()=>hdrSync();
 document.addEventListener('click',e=>{const kt=e.target.closest('[data-ktog]');if(kt&&$('stats').contains(kt)){KO=!KO;try{localStorage.setItem('kopen',KO?'1':'0')}catch(x){}render();return}const c=e.target.closest('[data-cf]');if(c&&($('stats').contains(c)||$('fpn').contains(c))){const v=c.dataset.cf;charF=(charF===v?'':v);render();return}const k=e.target.closest('[data-kf]');if(k&&$('stats').contains(k)){const v=k.dataset.kf;kindF=(kindF===v?'':v);render()}});
 {const SOP=()=>{try{return JSON.parse(lsGet('setOpen')||'{}')}catch(e){return{}}};
 const foldSet=()=>{const o=SOP();SO.querySelectorAll('.cd').forEach(c=>{const h=c.querySelector('h3');if(!h)return;const t=h.textContent.trim();const open=t in o?o[t]:/同步|備份|雲端/.test(t);c.classList.toggle('fold',!open)})};
@@ -2258,7 +2268,8 @@ async function cmpImgs(){
   for(const [x,k] of holders){const v=x[k];let r=null;try{r=await withURL(v,'f',async u=>{const o=await re(u,sz(v));return o===u?null:o})}catch(e){}if(r&&r.length<sz(v)&&x[k]===v)x[k]=r;toast('縮小圖片 '+(++i)+'/'+holders.length+'…',0)}
   const after=holders.reduce((a,[x,k])=>a+(isRef(x[k])?sz(x[k]):x[k].length),0);save();render();toast('✓ 完成，省下約 '+Math.round((before-after)/1048576*10)/10+' MB',4000)}
 /* cloud sync: private GitHub repo (data.json + img/*) */
-const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}if(CLK.has(k))try{cloudUI()}catch(e){}};
+const CLK=new Set(['dirty','lastSave','lastSync','syncSha','ghTok','ghRepo','syncHold']);
 const GH=()=>({t:(lsGet('ghTok')||'').trim(),r:(lsGet('ghRepo')||'tmps61226/collection-data').trim()});
 const lastSync=()=>+lsGet('lastSync')||0;
 const isDirty=()=>lsGet('dirty')==='1'||(+lsGet('lastSave')||0)>lastSync();
@@ -2349,6 +2360,30 @@ const snapFail=()=>{toast('⚠ 操作前的快照建立失敗，為了安全已�
 const shaKnown=h=>{if(!h)return true;if(h===lsGet('syncSha'))return true;if(h===lsGet('syncPend')){lsSet('syncSha',h);return true}return false};
 let autoT;const autoOn=()=>GH().t&&lsGet('autoSync')!=='0'&&lsGet('syncHold')!=='1';
 function schedAuto(){if(!autoOn())return;clearTimeout(autoT);autoT=setTimeout(()=>syncUp(true),6000)}
+/* v582：標題旁的雲端按鈕。紅點＝有修改還沒上傳；轉圈＝同步中；打勾＝雲端已是最新。
+   按下去：雲端比較新就先合併（跟自動同步一樣，逐筆合併），再把手機的修改上傳；兩邊改到同一筆才請她到設定選 */
+const CLUP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h-.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.6 8.6 4.5 4.5 0 0 1 17.5 18.5H17"/><path d="M12 20.5v-8M8.8 15.2 12 12l3.2 3.2"/></svg>',
+CLOK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.6 8.6a4.5 4.5 0 0 1-.1 9.9z"/><path d="m9.2 13.9 2 2 3.8-3.9"/></svg>';
+let HDRB=false;
+function cloudUI(){const b=$('cloud');if(!b)return;let on=false;try{on=!!GH().t}catch(e){}b.hidden=!on;b.parentNode.parentNode.classList.toggle('hc',on);if(!on)return;
+  let d=false;try{d=isDirty()}catch(e){}const busy=syncBusy||HDRB,k=busy?'b':d?'d':'o';if(b.dataset.k===k)return;b.dataset.k=k;
+  b.className='circ'+(busy?' busy':d?' dot':' ok');b.innerHTML=busy||d?CLUP:CLOK;b.setAttribute('aria-label',busy?'同步中':d?'有修改還沒上傳，按一下上傳到雲端':'雲端已是最新，按一下檢查')}
+async function hdrSync(){if(HDRB)return;if(RO||!READY||WLOCK){roBlock();return}
+  if(!GH().t){toast('還沒設定雲端，請先到設定貼上金鑰');return}if(syncBusy){toast('正在同步中，請等一下');return}
+  HDRB=true;_lp=Date.now();cloudUI();let head=null,act='',plan=null;const stuck=m=>toast(m,8000);
+  try{toast('檢查雲端…',0);head=(await repoHead()).head;
+    const newer=!!head&&!!lsGet('syncSha')&&!(await headSame(head));
+    if(!newer)act=isDirty()||!lsGet('syncSha')?'up':'none';
+    else if(!isDirty())act='down';
+    else{if(SAVEST!=='ok'||MUTREV!==COMMITREV){toast('剛剛的修改還在存檔，等一下再按',4000);return}
+      try{plan=await mergePlan(head)}catch(e){console.error(e)}
+      if(!plan){stuck('雲端和這支手機都有新的修改，沒辦法自動合併。請到設定選「上傳」或「下載」');return}
+      if(plan.conf.length){const n=plan.conf.map(plan.nm);stuck((n.length>1?'「'+n[0]+'」等 '+n.length+' 筆':'「'+n[0]+'」')+'在這支手機和雲端都改過，沒辦法自動合併。請到設定選「上傳」或「下載」');return}
+      if(!plan.rw){lsSet('syncSha',head);act='up'}else act='merge'}
+  }catch(e){toast('連不上雲端：'+e.message,5000);return}finally{HDRB=false;cloudUI()}
+  if(act==='none'){toast('☁️ 雲端已經是最新的，不用上傳',2500);return}
+  if(act==='down'||act==='merge'){await syncDown(true,plan);if(lsGet('syncSha')!==head){stuck('沒有順利套用雲端的資料（資料沒有改動）。請到設定按「從雲端下載」看看');return}if(act==='down'||lsGet('dirty')!=='1')return}
+  clearTimeout(autoT);await syncUp(false)}
 let _lp=0;
 /* minimal QR encoder: byte mode, ECC L/M, versions 1-40 */
 const QR=(()=>{
@@ -2450,7 +2485,7 @@ async function mergePlan(head){const base=lsGet('syncSha');if(!base||!head||base
 /* 同步鎖在第一個 await 之前就拿到：連按兩次、上傳和下載同時按，第二個一定被擋下 */
 async function syncUp(auto){
   if(auto!==true)auto=false;if(RO||!READY){if(!auto)roBlock();return}if(syncBusy){if(auto)schedAuto();else toast('正在同步中，請等一下再按');return}if(WLOCK){if(!auto)roBlock();return}
-  syncBusy=true;try{return await syncUpIn(auto)}finally{syncBusy=false;GHX=null}}
+  syncBusy=true;cloudUI();try{return await syncUpIn(auto)}finally{syncBusy=false;GHX=null;cloudUI()}}
 async function syncUpIn(auto){
   try{await putChain}catch(e){}
   /* 這個分頁的內容是不是手機裡最新的版本？（別的分頁改過、或同步過，這邊就是舊的，不准上傳） */
@@ -2501,7 +2536,7 @@ async function replaceAll(L,S2,rescueWhy,okMsg,keep){if(WLOCK){roBlock();return 
   const wasRO=RO;RO=false;ROWHY='';ROMETA=false;roBanner();renderCats();render();if(SO.classList.contains('show'))drawSet();if(okMsg)toast(okMsg,5000);if(wasRO)setTimeout(()=>{autoPull()},1500);return true}
 async function syncDown(auto,plan){
   if(auto!==true)auto=false;if(!auto)plan=null;if(syncBusy){if(!auto)toast('正在同步中，請等一下再按');return}if(!auto)grabCfg();const g=GH();if(!g.t){if(!auto)toast('請先貼上金鑰');return}
-  if(!READY||(RO&&auto))return;if(WLOCK){if(!auto)roBlock();return}syncBusy=true;GHX={t:g.t,r:g.r};const rev0=plan?plan.rev:MUTREV;try{
+  if(!READY||(RO&&auto))return;if(WLOCK){if(!auto)roBlock();return}syncBusy=true;cloudUI();GHX={t:g.t,r:g.r};const rev0=plan?plan.rev:MUTREV;try{
     if(RO&&!confirm('這支手機的資料沒有完整讀進來。從雲端下載可以救回資料（讀不完整的舊資料會留在手機裡，不會被刪除），要繼續嗎？'))return;
     if(!auto)toast('連線中…',0);const head=plan?plan.head:(await repoHead()).head;if(!head){toast('雲端還沒有資料，請先在主要的手機按「上傳」',4500);return}
     let text=plan?plan.text:null;if(text==null)try{text=await(await gh('/contents/data.json?ref='+head,'GET',null,true)).text()}catch(e){if(e.status===404){toast('雲端還沒有資料，請先在主要的手機按「上傳」',4500);return}throw e}
@@ -2558,7 +2593,7 @@ async function syncDown(auto,plan){
     WLOCK='套用雲端資料';try{const co=RO?{rescue:'從雲端下載救回'}:{};if(keepE.length)co.keep={why:'雲端下載時另外保存（原圖或有問題的資料）',entries:keepE};await commitAll(L,S2,co)}catch(e){throw new Error('下載的資料沒有寫進手機（'+((e&&e.message)||'錯誤')+'），原本的資料和設定都沒有改變，也沒有更新同步記號')}finally{WLOCK=''}
     items=L;S=S2;REPGEN++;if(IMGON)MISSN=imgMissCount(items);COMMITREV=MUTREV;lsSet('unsaved','0');const wasRO=RO;RO=false;ROWHY='';ROMETA=false;roBanner();if(svfOn)saveFailUI(false);SAVEST='ok';lsSet('lastLocalOk',String(Date.now()));
     {const gn=GH();if(gn.r===g.r&&gn.t===g.t){lsSet('syncSha',head);lsSet('lastSync',String(Date.now()+1));lsSet('dirty',plan&&plan.up?'1':'0');lsSet('syncHold','')}else lsSet('dirty','1')}clearTimeout(autoT);if(plan&&plan.up)schedAuto();renderCats();render();renderBk();if(SO.classList.contains('show'))drawSet();toast(plan?'☁️ 已把雲端的修改合併進來':auto?'☁️ 已更新成雲端最新資料':'✓ 已從雲端下載 '+items.length+' 筆（下載前的資料有留一份，可在設定還原）',auto?2500:4500)
-  }catch(e){if(!auto)toast('下載失敗：'+e.message,5000)}finally{syncBusy=false;GHX=null}}
+  }catch(e){if(!auto)toast('下載失敗：'+e.message,5000)}finally{syncBusy=false;GHX=null;cloudUI()}}
 /* 原圖配對（不靠位置）：
    1. 雲端記有原圖內容識別碼 oh（v470 起上傳都會記）→ 找本機內容完全相同的原圖接回去（重排、搬到別的訂單都對得上）。
    2. 舊資料沒有 oh：只有「這張展示圖在本機只對應到唯一一張原圖」才接；對到兩張以上不同原圖就不猜，列為沒對上（另外保存、提示使用者）。 */
