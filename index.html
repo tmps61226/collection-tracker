@@ -448,10 +448,11 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 .dqr.lo .dq1 b{color:#c0574a}.dqr.np .dq1 b{font:13px var(--num);color:var(--mu)}
 .dq2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mu)}.dq2 em{font-style:normal;background:#c0574a;color:#fff;border-radius:999px;padding:2px 9px;font-size:11.5px}
 .dqb{margin-left:auto;display:flex;gap:6px}.dqb a,.dqb button{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:999px;padding:5px 11px;font-size:12.5px;text-decoration:none;cursor:pointer;line-height:1.2}.dqb .dqbuy{background:var(--tx);color:var(--card);border-color:var(--tx)}
-.dqadd{width:100%;margin-top:8px;border:1.5px dashed var(--ln);background:none;border-radius:14px;padding:10px;color:var(--tx);font-size:14px;cursor:pointer}
+.dqad{display:flex;gap:8px;margin-top:8px}.dqadd{flex:1;border:1.5px dashed var(--ln);background:none;border-radius:14px;padding:10px 6px;color:var(--tx);font-size:14px;cursor:pointer}
+#qsh .qshot{display:block;width:100%;text-align:center;margin:10px 0 2px;border:1.5px dashed var(--ln);background:var(--card);border-radius:14px;padding:11px;font-size:15px;box-shadow:none;color:var(--tx)}#qsh .qsm{font-size:13px;color:var(--mu);margin:6px 2px 0;min-height:0}#qsh .qsm.er{color:#c0574a}#qsh .qsm.ok{color:#3f8f5f}
 .qsn{display:block;font-size:11px;color:#c0574a;margin-top:1px;font-family:var(--num);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #qsh{z-index:8}#qsh .box label{display:block;font-size:13px;color:var(--mu);margin:10px 2px 0}#qsh .box input{display:block;width:100%;box-sizing:border-box;margin-top:4px;border:1px solid var(--ln);border-radius:12px;padding:11px 12px;font-size:16px;background:var(--card);color:var(--tx)}
-#qsh .qsh1{display:block;font-size:17px;margin:2px 2px 4px}#qsh .qsh2{font-size:12.5px;color:var(--mu);margin:0 2px}
+#qsh .box input[type=file]{display:none}#qsh .qshot small{display:block;font-size:12px;color:var(--mu);margin-top:2px}#qsh .qsh1{display:block;font-size:17px;margin:2px 2px 4px}#qsh .qsh2{font-size:12.5px;color:var(--mu);margin:0 2px}
 #qsh .qsbt{display:flex;gap:8px;margin-top:16px;align-items:center}#qsh .qsbt i{flex:1}#qsh .qsbt button{display:inline-block;width:auto;text-align:center;border:1px solid var(--ln);background:var(--card);border-radius:999px;padding:10px 18px;font-size:15px;margin:0;box-shadow:none;color:var(--tx)}#qsh .qsbt .pri{background:var(--tx);color:var(--card);border-color:var(--tx)}#qsh .qsbt .dl{color:#c0574a}
 #cloud.dot::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#e0675a;box-shadow:0 0 0 2px var(--card)}
 #cloud.busy svg{animation:cldp 1s ease-in-out infinite}@keyframes cldp{50%{opacity:.3;transform:translateY(-2px)}}
@@ -541,20 +542,50 @@ function qsList(o,it){const L=[{k:-1,s:o.seller||'',p:it.price,l:o.link||'',n:''
   return L.sort((a,b)=>{const x=qsN(a.p),y=qsN(b.p);return (x==null)-(y==null)||(x||0)-(y||0)||a.k-b.k})}
 function qsCard(o,it){const L=qsList(o,it),pr=L.filter(q=>qsN(q.p)!=null),lo=pr.length>1?qsN(pr[0].p):null;
   return `<div class="dcd dqs"><div class="dqh"><b>各家價格</b><span>${pr.length>1?'由便宜排到貴':'記下別家的價格來比'}</span></div>${L.map(q=>{const v=qsN(q.p),isLo=lo!=null&&v===lo;
-    return `<div class="dqr${isLo?' lo':''}${v==null?' np':''}"><div class="dq1"><span class="dqn">${esc(q.s||'（沒填社群）')}</span><b>${v==null?'沒填價格':money(o,v)}</b></div><div class="dq2">${isLo?'<em>最便宜</em>':''}${q.n?'<span>'+esc(q.n)+'</span>':''}<span class="dqb">${qsUrl(q.l)?'<a href="'+esc(q.l)+'" target="_blank" rel="noopener">開啟</a>':''}<button type="button" data-qed="${q.k}">編輯</button><button type="button" class="dqbuy" data-qbuy="${q.k}">就買這家</button></span></div></div>`}).join('')}<button type="button" class="dqadd" data-qed="new">＋ 加一家</button></div>`}
+    return `<div class="dqr${isLo?' lo':''}${v==null?' np':''}"><div class="dq1"><span class="dqn">${esc(q.s||'（沒填社群）')}</span><b>${v==null?'沒填價格':money(o,v)}</b></div><div class="dq2">${isLo?'<em>最便宜</em>':''}${q.n?'<span>'+esc(q.n)+'</span>':''}<span class="dqb">${qsUrl(q.l)?'<a href="'+esc(q.l)+'" target="_blank" rel="noopener">開啟</a>':''}<button type="button" data-qed="${q.k}">編輯</button><button type="button" class="dqbuy" data-qbuy="${q.k}">就買這家</button></span></div></div>`}).join('')}<div class="dqad"><button type="button" class="dqadd" data-qed="new">＋ 自己打</button><button type="button" class="dqadd" data-qed="shot">📷 截圖加一家</button></div></div>`}
+/* v582：比價用截圖填。只問這一家：賣家（LINE 社群填社群標題）、這個商品一件的價格、幣別、連結、備註；結果填進表單，她看過再按儲存 */
+let QSB=false,QSJ=0;
+const QS_SCHEMA={type:'OBJECT',properties:{found:{type:'BOOLEAN'},seller:{type:'STRING'},price:{type:'NUMBER'},currency:{type:'STRING'},link:{type:'STRING'},note:{type:'STRING'}},required:['found','seller','price']};
+const qsPrompt=(name,cur)=>'你是繁體中文的比價小幫手。這些圖片是同一家賣家的截圖（多半是 LINE 社群的團購貼文、聊天室，或購物網站的商品頁）。我想買的商品是「'+name+'」。請找出這一家賣這個商品的價格，依指定格式回傳 JSON：\n'+
+ 'seller：賣家名稱。LINE 社群／聊天室的截圖填畫面最上面的社群標題（不是開單的人），去掉 emoji 和裝飾符號；看得到開單者時寫成「社群名稱（開單者）」，例如「ECHO SHOP（Z cup）」。購物網站填店名或網站名稱。\n'+
+ 'price：這個商品「一件」的價格，只填數字；同一篇有好幾款不同價格時，挑跟「'+name+'」最像的那款；看不到價格填 0。\n'+
+ 'currency：價格的幣別代碼（TWD、JPY、KRW、CNY、USD、HKD），台灣常見的「$」「元」「NT」填 TWD'+(cur&&cur!=='TWD'?'；我這筆是用 '+cur+' 記的':'')+'。\n'+
+ 'link：圖上看得到的網址（https 開頭），沒有就空白。\n'+
+ 'note：很短的備註，例如「現貨」「預購」「12/20 截止」「要湊團」，沒有就空白，最多 20 字。\n'+
+ 'found：圖上有沒有這個商品（或很像的商品）。\n只讀圖上真的看得到的，不要編造；手機最上面狀態列的時間不是價格。';
+async function qsShot(files,o,it){const m=$('qs_m'),say=(t,c)=>{if(m){m.textContent=t;m.className='qsm'+(c?' '+c:'')}};
+  const k=(localStorage.getItem('gk')||'').replace(/[^\x21-\x7e]/g,'');if(!k){say('還沒填 Gemini 金鑰，請先到設定貼上；或直接在下面自己打','er');return}
+  const job=++QSJ;QSB=true;say('讀取截圖中…');
+  try{const parts=[{text:qsPrompt(it.name||'這個商品',o.cur||'TWD')}];
+    for(const f of files){const a=await aiImg(f,1400,1);if(a)parts.push({inline_data:a})}
+    if(parts.length<2){say('讀不到圖片，請換一張截圖','er');return}
+    const on=md=>{if(job===QSJ)say('辨識中（'+md+'），最久約 40 秒，請留在這個畫面…')};
+    const body=sc=>({contents:[{parts}],generationConfig:Object.assign({responseMimeType:'application/json'},sc?{responseSchema:QS_SCHEMA}:{})});
+    let j;try{j=await gem(k,body(true),on,40000)}catch(e){if(/schema|INVALID_ARGUMENT|Invalid JSON payload|response_schema/i.test(e.message)&&!isQuota(e.message))j=await gem(k,body(false),on,40000);else throw e}
+    if(job!==QSJ||!$('qs_s'))return;
+    let t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(x=>x.text||'').join('').replace(/```json|```/g,'').trim(),d;
+    try{d=JSON.parse(t)}catch(e){const mm=t.match(/\{[\s\S]*\}/);d=mm?JSON.parse(mm[0]):null}
+    if(!d||typeof d!=='object'){say('看不懂辨識結果，請再試一次或自己打','er');return}
+    const sv=String(d.seller||'').replace(/\s+/g,' ').trim().slice(0,60),pv=+d.price>0?Math.round(+d.price*100)/100:'',lv=String(d.link||'').trim(),nv=String(d.note||'').replace(/\s+/g,' ').trim().slice(0,40),cu=String(d.currency||'').toUpperCase();
+    const put=(id,v)=>{const i=$(id);if(i&&v!==''&&v!=null)i.value=v};put('qs_s',sv);put('qs_p',pv);if(qsUrl(lv))put('qs_l',lv);put('qs_n',nv);
+    const oc=o.cur||'TWD',warn=[];if(d.found===false)warn.push('截圖裡好像沒有「'+(it.name||'這個商品')+'」，請確認是不是同一個');if(pv==='')warn.push('沒看到價格，請自己填');else if(cu&&CUR[cu]&&cu!==oc)warn.push('截圖上的價格是'+(CURN[cu]||cu)+'，這筆是用'+(CURN[oc]||oc)+'記的，請確認價格');if(!sv)warn.push('沒看到社群名稱，請自己填');
+    say(warn.length?warn.join('；'):'✓ 已經幫妳填好，看一下沒問題就按「儲存」',warn.length?'er':'ok')}
+  catch(e){if(job===QSJ)say('辨識失敗：'+nice(e),'er')}finally{if(job===QSJ)QSB=false}}
 const qsTag=c=>{const o=c&&c.o;if(!o||o.status!=='wish'||c.grp)return '';const it=o.items[c.ix>=0?c.ix:o.items.length===1?0:-1];if(!it||!Array.isArray(it.qs)||!it.qs.length)return '';const pr=qsList(o,it).filter(q=>qsN(q.p)!=null);return pr.length>1?`<small class="qsn">${pr.length} 家・最低 ${money(o,qsN(pr[0].p))}</small>`:''};
-function qsForm(oid,ix,k){const o=items.find(x=>x.id===oid);if(!o||!writable(true))return;const it=o.items[ix];if(!it)return;const isNew=k==='new',isCur=k===-1;
+function qsForm(oid,ix,k,pick){const o=items.find(x=>x.id===oid);if(!o||!writable(true))return;const it=o.items[ix];if(!it)return;const isNew=k==='new',isCur=k===-1;
   if(!isNew&&!isCur&&!(Array.isArray(it.qs)&&it.qs[k]))return;const q=isNew?{}:isCur?{s:o.seller||'',p:it.price,l:o.link||''}:it.qs[k];
   let el=$('qsh');if(!el){el=document.createElement('div');el.className='sheet';el.id='qsh';document.body.appendChild(el)}
   el.innerHTML=`<div class="box"><b class="qsh1">${isNew?'加一家':'編輯「'+esc(q.s||'這家')+'」'}</b><div class="qsh2">${esc(it.name||'')}</div>
+  ${isCur?'':'<button type="button" class="qshot" data-qs="shot">📷 用截圖填<small>LINE 貼文、聊天室、商品頁都可以</small></button><input type="file" id="qs_f" accept="image/*" multiple hidden>'}<div class="qsm" id="qs_m"></div>
   <label>社群／賣家<input id="qs_s" maxlength="60" autocomplete="off" placeholder="例如 ECHO SHOP（Z cup）" value="${esc(q.s||'')}"></label>
   <label>價格（${esc(CURN[o.cur||'TWD']||o.cur||'台幣')}）<input id="qs_p" inputmode="decimal" autocomplete="off" placeholder="只填數字" value="${esc(q.p==null?'':String(q.p))}"></label>
   <label>連結（選填，之後可以點開回去喊單）<input id="qs_l" type="url" autocomplete="off" placeholder="https://" value="${esc(q.l||'')}"></label>
   ${isCur?'':`<label>備註（選填）<input id="qs_n" maxlength="40" autocomplete="off" placeholder="例如 現貨、要湊團、12/20 截止" value="${esc(q.n||'')}"></label>`}
   <div class="qsbt">${!isNew&&!isCur?'<button type="button" data-qs="del" class="dl">刪除</button>':''}<i></i><button type="button" data-qs="cx">取消</button><button type="button" data-qs="ok" class="pri">儲存</button></div></div>`;
-  el.classList.add('show');if(isNew)setTimeout(()=>{const i=$('qs_s');if(i)i.focus()},60);
+  el.classList.add('show');const fi=$('qs_f');if(fi)fi.onchange=()=>{const f=[...fi.files].slice(0,4);fi.value='';if(f.length)qsShot(f,o,it)};
+  if(pick&&fi)fi.click();else if(isNew)setTimeout(()=>{const i=$('qs_s');if(i)i.focus()},60);
   const done=(ok,m)=>{el.classList.remove('show');render();reopenKeep(o.id,ix);if(ok)toast(m)};
-  el.onclick=e=>{if(e.target===el){el.classList.remove('show');return}const b=e.target.closest('[data-qs]');if(!b)return;const a=b.dataset.qs;if(a==='cx'){el.classList.remove('show');return}
+  el.onclick=e=>{if(e.target===el){el.classList.remove('show');QSJ++;QSB=false;return}const b=e.target.closest('[data-qs]');if(!b)return;const a=b.dataset.qs;if(a==='cx'){el.classList.remove('show');QSJ++;QSB=false;return}if(a==='shot'){if(QSB)return;const f=$('qs_f');if(f)f.click();return}if(QSB){toast('還在辨識截圖，等一下');return}
     if(a==='del'){if(!confirm('刪除「'+(q.s||'這家')+'」的價格？'))return;mutOrders([o],()=>{it.qs.splice(k,1);if(!it.qs.length)delete it.qs}).then(ok=>done(ok,'已刪除'));return}
     const sv=$('qs_s').value.replace(/\s+/g,' ').trim().slice(0,60),pv=$('qs_p').value.replace(/[,，\s]/g,'').replace(/^(NT\$|\$|NT)/i,'').replace(/元$/,''),lv=$('qs_l').value.trim(),nv=$('qs_n')?$('qs_n').value.replace(/\s+/g,' ').trim().slice(0,40):'';
     if(pv!==''&&!(+pv>=0&&+pv<1e9)){toast('價格請填數字');return}if(lv&&!qsUrl(lv)){toast('連結要是 https:// 開頭的網址');return}
@@ -1396,7 +1427,7 @@ DV.addEventListener('change',e=>{const t=e.target;if(!dvState||!['dqch','dqkd','
 DV.addEventListener('click',e=>{
   /* v582：比價卡片的「編輯／加一家」「就買這家」 */
   {const qe=e.target.closest('[data-qed]'),qb=e.target.closest('[data-qbuy]');if((qe||qb)&&dvState){const ix=dvState.ix>=0?dvState.ix:0;
-    if(qe){qsForm(dvState.id,ix,qe.dataset.qed==='new'?'new':+qe.dataset.qed);return}
+    if(qe){const v=qe.dataset.qed;qsForm(dvState.id,ix,v==='new'||v==='shot'?'new':+v,v==='shot');return}
     const o=items.find(x=>x.id===dvState.id);if(!o||o.status!=='wish')return;const k=+qb.dataset.qbuy;DV.classList.remove('show');openEd(o.id);const it=cur.items[ix];
     if(k>=0&&it&&Array.isArray(it.qs)&&it.qs[k]){const q=it.qs[k],old={s:cur.seller||'',p:it.price==null?'':it.price};if(qsUrl(cur.link))old.l=cur.link;
       if(old.s||qsN(old.p)!=null)it.qs[k]=old;else{it.qs.splice(k,1);if(!it.qs.length)delete it.qs}
