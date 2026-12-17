@@ -1747,9 +1747,9 @@ MO.addEventListener('change',ev=>{
   if(e.id==='shotf'&&e.files.length){if(guardOK())doShot([...e.files])}
   if(e.id==='docf'&&e.files.length){if(guardOK())doShot([...e.files])}
 });
-/* v593：訂單明細圖片長按（約 0.35 秒）後拖曳換順序。
+/* v593：訂單明細圖片長按（約 0.4 秒）後拖曳換順序。
    沒長按就滑＝照舊左右捲動；點一下＝照舊放大看；封面跟著原本那張圖走，不會因為換順序換掉 */
-{let TD=null,tdJust=0,tdRaf=0;
+{let TD=null,tdJust=0,tdRaf=0;const TDHOLD=400;
  const tdRow=()=>MO.querySelector('.thumbs');
  const tdLay=()=>{const d=TD;if(!d||!d.on)return;const r=tdRow();if(!r)return;const L=[...r.querySelectorAll('.th')],n=L.length;if(n<2||!L[d.k])return;
    const P=L[1].offsetLeft-L[0].offsetLeft,dx=(d.x-d.x0)+(r.scrollLeft-d.sl0),to=Math.max(0,Math.min(n-1,Math.round(d.k+dx/P)));d.to=to;
@@ -1764,10 +1764,12 @@ MO.addEventListener('change',ev=>{
    else if(r)r.querySelectorAll('.th').forEach(e=>{e.style.transform='';e.classList.remove('drag')})};
  MO.addEventListener('touchstart',e=>{if(TD)tdEnd(false);if(e.touches.length!==1||!cur||!Array.isArray(cur.imgs)||cur.imgs.length<2)return;
    const th=e.target.closest('.thumbs .th');if(!th||e.target.closest('[data-rm]'))return;const t=e.touches[0],k=+th.dataset.c,r=tdRow();if(!r||!cur.imgs[k])return;
-   const d=TD={th,k,m:cur.imgs[k],x0:t.clientX,y0:t.clientY,x:t.clientX,sl0:r.scrollLeft,on:false,to:k};
-   d.tm=setTimeout(()=>{if(TD!==d||!th.isConnected)return;d.on=true;d.sl0=r.scrollLeft;th.classList.add('drag');try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}tdLay()},350)},{passive:true});
+   const d=TD={th,k,m:cur.imgs[k],x0:t.clientX,y0:t.clientY,x:t.clientX,sl0:r.scrollLeft,on:false,to:k,ts:e.timeStamp,mv:false};
+   d.tm=setTimeout(()=>{if(TD!==d||!th.isConnected)return;d.on=true;d.sl0=r.scrollLeft;th.classList.add('drag');try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}tdLay()},TDHOLD)},{passive:true});
  MO.addEventListener('touchmove',e=>{const d=TD;if(!d)return;const t=e.touches[0];
    if(!d.on){if(Math.abs(t.clientX-d.x0)>8||Math.abs(t.clientY-d.y0)>8){clearTimeout(d.tm);TD=null}return}
+   /* 手機很忙的時候，「滑」的事件可能比長按的計時器晚到：用事件本身的時間判斷，其實還沒按滿就開始滑的，當成捲動、不換順序 */
+   if(!d.mv){if(e.timeStamp-d.ts<TDHOLD-30){if(Math.abs(t.clientX-d.x0)>8||Math.abs(t.clientY-d.y0)>8)tdEnd(false);return}d.mv=true}
    if(e.cancelable)e.preventDefault();d.x=t.clientX;tdLay()},{passive:false});
  const tdFin=e=>{const d=TD;if(!d)return;if(d.on&&e.cancelable)e.preventDefault();tdEnd(e.type==='touchend')};
  MO.addEventListener('touchend',tdFin,{passive:false});MO.addEventListener('touchcancel',tdFin,{passive:false});
