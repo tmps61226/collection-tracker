@@ -530,7 +530,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v590・12/17';
+const APPV='v591・12/17';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1622,7 +1622,7 @@ function drawEd(){
   <div class="cd"><h3>訂單明細圖片（點圖放大看）</h3>
     <div class="thumbs">${cur.imgs.map((m,i)=>`<div class="th ${i===cur.cover?'cv':''}" data-c="${i}"><img loading="lazy" decoding="async" ${IS(m.s,'f')}>${i===cur.cover?'<b>封面</b>':''}<i data-rm="${i}">×</i><span class="zm" aria-hidden="true">🔍</span></div>`).join('')}</div>
     <input type="file" id="imgf" accept="image/*" multiple hidden><div class="itools"><button class="btn" id="addimg">＋新增</button>${cover(cur)?(cur.imgs[cur.cover]&&cur.imgs[cur.cover].o?'<button class="btn" id="undo">還原</button><button class="btn" id="cclc">🧹清殘影</button>':'<button class="btn" id="bg">✂️去背</button>')+'<button class="btn" id="crc">✂裁切</button><button class="btn" id="pstc">📋貼上去背</button>':''}</div>
-    <div class="msg" id="msg2"></div></div>
+    <div class="msg" id="msg2">${cur.imgs.length?(cur.imgs.length>=IMGMAX?`已經 ${cur.imgs.length} 張，滿了（最多 ${IMGMAX} 張）`:`共 ${cur.imgs.length} 張（最多 ${IMGMAX} 張）`):''}</div></div>
   <div class="cd">${seg('status',[['wish','想買'],['pre','預購中'],['have','已到貨'],['sold','已售出']])}
     ${seg('proxy',[['0','整筆是我的'],['1','整筆是幫朋友買']])+sel('分類（預設）','cat',[['','未分類'],...cats.map(c=>[c,c])])}
 </div>
@@ -1843,7 +1843,7 @@ async function rmBg(blob){
   const D='@imgly/background-removal-data/1.5.5/dist/',errs=[];
   for(const c of [{model:'isnet_fp16'},{model:'isnet_fp16',publicPath:'https://staticimgly.com/'+D},{model:'isnet_quint8',publicPath:'https://unpkg.com/'+D.replace('/1.5.5/','@1.5.5/')},{model:'isnet_fp16',publicPath:'https://cdn.jsdelivr.net/npm/'+D.replace('/1.5.5/','@1.5.5/')}]){try{return await rbMod.removeBackground(blob,c)}catch(e){errs.push(((c.publicPath||'預設').replace(/^https:\/\//,'').split('/')[0])+'：'+((e&&e.message)||e))}}
   throw new Error('去背模型下載或執行失敗（'+errs.join('；')+'）')}
-function shrink(file,max=640){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/webp',.78))};im.onerror=()=>res(null);im.src=r.result};r.readAsDataURL(file)})}
+function shrink(file,max=640){return new Promise(res=>{const r=new FileReader();r.onerror=()=>res(null);r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/webp',.78))};im.onerror=()=>res(null);im.src=r.result};r.readAsDataURL(file)})}
 var trimImg=refWrap(trimImg0);
 function trimImg0(u){return new Promise(res=>{const im=new Image();im.onerror=()=>res(u);im.onload=()=>{try{
   const k=Math.min(1,640/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;
@@ -1872,7 +1872,12 @@ function cropImg(file,box){return new Promise(res=>{try{const r=new FileReader()
   const sx=x1/1000*W,sy=y1/1000*H,sw=(x2-x1)/1000*W,sh=(y2-y1)/1000*H;if(sw<30||sh<30)return res(null);
   const k=Math.min(1,560/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
   c.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);res(c.toDataURL('image/webp',.82))};im.src=r.result};r.readAsDataURL(file)}catch(e){res(null)}})}
-async function addImgs(files){for(const f of files){if(cur.imgs.length>=10)break;const s=await shrink(f);if(s)cur.imgs.push({s})}drawEd()}
+/* v591：一筆訂單的明細圖片上限從 10 張放寬到 IMGMAX 張；滿了、沒加完、讀不出來都要講，不能按了沒反應 */
+const IMGMAX=20;
+async function addImgs(files){if(cur.imgs.length>=IMGMAX){toast('這筆訂單已經有 '+cur.imgs.length+' 張圖片，最多 '+IMGMAX+' 張。請先按圖片右上角的 × 刪掉不用的再加',7000);return}
+  let n=0,bad=0;for(const f of files){if(cur.imgs.length>=IMGMAX)break;const s=await shrink(f);if(s){cur.imgs.push({s});n++}else bad++}
+  drawEd();const skip=files.length-n-bad,m=[];if(skip>0)m.push('最多 '+IMGMAX+' 張，還有 '+skip+' 張沒加進去');if(bad>0)m.push(bad+' 張讀不出來（檔案可能壞了，或不是圖片）');
+  if(m.length)toast((n?'已加 '+n+' 張；':'')+m.join('；'),7000)}
 
 /* Gemini: screenshots -> one order */
 const GM0=['gemini-flash-latest','gemini-3.8-flash','gemini-flash-lite-latest'];
@@ -2126,7 +2131,8 @@ async function doShot(files,re,O,quiet){
       ['seller','link','src','cat','buyDate'].forEach(k=>{if(!String(O[k]||'').trim()&&got[k])O[k]=got[k]});if(CUR[d.currency]&&d.currency!==O.cur&&added)curWarn='；截圖上是'+(CURN[d.currency]||d.currency)+'，這筆是用'+(CURN[O.cur]||O.cur)+'記的，新品項的價格請確認'}
     let nc=0;
     if(good.length&&!re)for(let q=0;q<good.length&&q<O.items.length;q++){const it=good[q],ti=app?idx[q]:q;if(ti<0||ti==null)continue;let bx=it.box;if(bx&&!Array.isArray(bx)&&typeof bx==='object')bx=[bx.ymin,bx.xmin,bx.ymax,bx.xmax];if(typeof bx==='string')bx=bx.match(/-?\d+(?:\.\d+)?/g);if(Array.isArray(bx)&&bx.length===4){bx=bx.map(Number);let u=await cropImg(files[+it.img||0]||files[0],bx);if(u)u=await trimImg(u);if(u){O.items[ti].img={s:u};if(!nc&&!app){O.imgs.unshift({s:u});O.cover=0}nc++}}}
-    if(!re)for(const u of small){if(O.imgs.length<10)O.imgs.push({s:u,sh:1})}
+    let imgSkip=0;if(!re)for(const u of small){if(O.imgs.length<IMGMAX)O.imgs.push({s:u,sh:1});else imgSkip++}
+    if(imgSkip)toast('這筆訂單的圖片已經滿 '+IMGMAX+' 張，這次有 '+imgSkip+' 張截圖沒有存進「訂單明細圖片」（品項照常辨識）',7000);
     DE();
     if(!good.length)M('沒辨識出品項（Gemini 回傳：'+d._raw.slice(0,90).replace(/\s+/g,' ')+'…）。請手動填，或換更清楚的截圖再試。');
     else if(app)M('（這次用了 '+(gReq-g0)+' 次請求）'+(added?'已在後面加上 '+added+' 個新品項（原本的 '+oldIt.length+' 個都沒動）':'沒有新的品項，原本的 '+oldIt.length+' 個都沒動')+(dup.length?'；有 '+dup.length+' 個跟原本的一樣（同名同價），沒有重複加：'+dup.slice(0,3).join('、')+(dup.length>3?'…':''):'')+(nc?'；自動截取 '+nc+' 張商品圖':'')+curWarn+'。運費、總額、日期沒有改，請檢查一下再儲存');
