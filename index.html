@@ -530,7 +530,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v591・12/17';
+const APPV='v592・12/17';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1844,6 +1844,18 @@ async function rmBg(blob){
   for(const c of [{model:'isnet_fp16'},{model:'isnet_fp16',publicPath:'https://staticimgly.com/'+D},{model:'isnet_quint8',publicPath:'https://unpkg.com/'+D.replace('/1.5.5/','@1.5.5/')},{model:'isnet_fp16',publicPath:'https://cdn.jsdelivr.net/npm/'+D.replace('/1.5.5/','@1.5.5/')}]){try{return await rbMod.removeBackground(blob,c)}catch(e){errs.push(((c.publicPath||'預設').replace(/^https:\/\//,'').split('/')[0])+'：'+((e&&e.message)||e))}}
   throw new Error('去背模型下載或執行失敗（'+errs.join('；')+'）')}
 function shrink(file,max=640){return new Promise(res=>{const r=new FileReader();r.onerror=()=>res(null);r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/webp',.78))};im.onerror=()=>res(null);im.src=r.result};r.readAsDataURL(file)})}
+/* v592：訂單明細圖片（「＋新增」、截圖自動填表存下來的截圖）要放大看得清楚：
+   寬最多 1000、高最多 3000（很長的截圖高最多 4000），不再把長邊縮到 640（手機截圖會只剩 294 寬，字糊掉）。
+   沒有透明背景的存成 JPEG（iPhone 不能存 WebP，會變成很大的 PNG）；有透明背景的照舊走 shrink（640、保留透明）。
+   已經夠小的 JPEG 原樣保留，不再壓一次 */
+const hiK=(w,h)=>Math.min(1,1000/w,(h>w*2.5?4000:3000)/h);
+function shrinkHi(file){return new Promise(res=>{const old=()=>shrink(file).then(res,()=>res(null));const r=new FileReader();r.onerror=()=>res(null);r.onload=()=>{const im=new Image();im.onerror=()=>res(null);im.onload=()=>{try{
+  const w=im.width,h=im.height,k=hiK(w,h),m=/^data:[^;,]*;base64,(.*)$/.exec(r.result),jpg=!!m&&m[1].slice(0,4)==='/9j/';
+  if(jpg&&k===1&&m[1].length<800000){res('data:image/jpeg;base64,'+m[1]);return}
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);
+  if(!jpg){const d=g.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=16)if(d[i]<250){old();return}}
+  g.globalCompositeOperation='destination-over';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  const u=c.toDataURL('image/jpeg',.85);if(/^data:image\/jpeg;base64,/.test(u))res(u);else old()}catch(e){old()}};im.src=r.result};r.readAsDataURL(file)})}
 var trimImg=refWrap(trimImg0);
 function trimImg0(u){return new Promise(res=>{const im=new Image();im.onerror=()=>res(u);im.onload=()=>{try{
   const k=Math.min(1,640/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;
@@ -1875,7 +1887,7 @@ function cropImg(file,box){return new Promise(res=>{try{const r=new FileReader()
 /* v591：一筆訂單的明細圖片上限從 10 張放寬到 IMGMAX 張；滿了、沒加完、讀不出來都要講，不能按了沒反應 */
 const IMGMAX=20;
 async function addImgs(files){if(cur.imgs.length>=IMGMAX){toast('這筆訂單已經有 '+cur.imgs.length+' 張圖片，最多 '+IMGMAX+' 張。請先按圖片右上角的 × 刪掉不用的再加',7000);return}
-  let n=0,bad=0;for(const f of files){if(cur.imgs.length>=IMGMAX)break;const s=await shrink(f);if(s){cur.imgs.push({s});n++}else bad++}
+  let n=0,bad=0;for(const f of files){if(cur.imgs.length>=IMGMAX)break;const s=await shrinkHi(f);if(s){cur.imgs.push({s});n++}else bad++}
   drawEd();const skip=files.length-n-bad,m=[];if(skip>0)m.push('最多 '+IMGMAX+' 張，還有 '+skip+' 張沒加進去');if(bad>0)m.push(bad+' 張讀不出來（檔案可能壞了，或不是圖片）');
   if(m.length)toast((n?'已加 '+n+' 張；':'')+m.join('；'),7000)}
 
@@ -2085,7 +2097,7 @@ async function doShot(files,re,O,quiet){
       if(isPdf){if(f.size>15e6){M('這個 PDF 太大（超過 15MB），請換小一點的檔案');return{ok:false,err:'PDF 太大'}}
         const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
         imgParts.push({inline_data:{mime_type:'application/pdf',data:b64}})}
-      else if(isImg){const u=await shrink(f,1400);if(u){small.push(u);const a=await aiImg(f,1400,1);imgParts.push({inline_data:a||{mime_type:(u.match(/^data:([^;,]+)/)||[])[1]||'image/png',data:u.split(',')[1]}})}}
+      else if(isImg){const u=await shrinkHi(f);if(u){small.push(u);const a=await aiImg(f,1400,1);imgParts.push({inline_data:a||{mime_type:(u.match(/^data:([^;,]+)/)||[])[1]||'image/png',data:u.split(',')[1]}})}}
       else{let t='';try{t=await fileText(f)}catch(e){M('讀取「'+(f.name||'檔案')+'」失敗：'+String(e&&e.message||e).slice(0,80));return{ok:false,err:'讀檔失敗'}}
         if(!t.trim()){M('讀不到「'+(f.name||'檔案')+'」的文字內容');return{ok:false,err:'讀不到文字'}}
         imgParts.push({text:'--- 檔案「'+(f.name||'')+'」內容 ---\n'+t.slice(0,60000)})}
@@ -2403,13 +2415,14 @@ async function cleanAll(){
   for(let i=0;i<T.length;i++){toast('🧹 清理中 '+(i+1)+' / '+T.length+'…',0);T[i].s=await cleanCut(T[i].s);if(i%5===4){await save();render()}}
   await save();render();toast('✓ 完成',3000)}
 async function cmpImgs(){
-  const re=async (u,lim)=>new Promise(res=>{const im=new Image();im.onerror=()=>res(u);im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const o=c.toDataURL('image/webp',.78);res(o.length<lim?o:u)};im.src=u});
+  const HI=new Set();items.forEach(o=>(o.imgs||[]).forEach(m=>{if(m&&!m.o)HI.add(m)}));
+  const re=async (u,lim,hi)=>new Promise(res=>{const im=new Image();im.onerror=()=>res(u);im.onload=()=>{const k=hi?hiK(im.width,im.height):Math.min(1,640/Math.max(im.width,im.height));if(hi&&k===1){res(u);return}const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const o=c.toDataURL('image/webp',.78);res(o.length<lim?o:u)};im.src=u});
   /* 只縮小顯示用的圖（s）；去背前原圖（o）一律原樣保留，不降低畫質 */
   const sz=v=>isRef(v)?((BMX.get(v.slice(4))||{}).lv||0):v.length;
   const holders=[];const walk=x=>{if(Array.isArray(x))x.forEach(walk);else if(x&&typeof x==='object'){const v=x.s;if(typeof v==='string'&&(v.startsWith('data:image')||isRef(v))&&sz(v)>40000)holders.push([x,'s']);Object.values(x).forEach(v=>{if(v&&typeof v==='object')walk(v)})}};walk(items);
   if(!holders.length){toast('圖片都已經夠小了');return}
   const before=holders.reduce((a,[x,k])=>a+sz(x[k]),0);let i=0;
-  for(const [x,k] of holders){const v=x[k];let r=null;try{r=await withURL(v,'f',async u=>{const o=await re(u,sz(v));return o===u?null:o})}catch(e){}if(r&&r.length<sz(v)&&x[k]===v)x[k]=r;toast('縮小圖片 '+(++i)+'/'+holders.length+'…',0)}
+  for(const [x,k] of holders){const v=x[k];let r=null;try{r=await withURL(v,'f',async u=>{const o=await re(u,sz(v),HI.has(x));return o===u?null:o})}catch(e){}if(r&&r.length<sz(v)&&x[k]===v)x[k]=r;toast('縮小圖片 '+(++i)+'/'+holders.length+'…',0)}
   const after=holders.reduce((a,[x,k])=>a+(isRef(x[k])?sz(x[k]):x[k].length),0);save();render();toast('✓ 完成，省下約 '+Math.round((before-after)/1048576*10)/10+' MB',4000)}
 /* cloud sync: private GitHub repo (data.json + img/*) */
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}if(CLK.has(k))try{cloudUI()}catch(e){}};
