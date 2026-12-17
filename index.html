@@ -320,6 +320,10 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .thumbs{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
 .th{position:relative;flex:none;width:84px;height:84px;border-radius:16px;background:var(--tile);border:3px solid transparent;cursor:pointer}
 .th.cv{border-color:var(--tx)}
+/* v593：長按拖曳換順序。關掉 iPhone 長按圖片跳出的預覽選單，長按才不會被系統搶走 */
+.thumbs .th{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .16s ease}
+.thumbs .th img{-webkit-touch-callout:none;-webkit-user-drag:none;pointer-events:none}
+.thumbs .th.drag{transition:none;z-index:5;opacity:.96;box-shadow:0 8px 22px #0006}
 .th img{width:100%;height:100%;object-fit:contain;border-radius:12px}
 .th i{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#000a;color:#fff;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center}
 .th b{position:absolute;left:4px;bottom:3px;font-size:10px;background:var(--tx);color:var(--bg);border-radius:6px;padding:0 5px}
@@ -330,8 +334,8 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 #zmv .zs{flex:1;position:relative;overflow:hidden;touch-action:none}
 #zmv .zs img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:50% 50%;will-change:transform;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 #zmv .zs img.za{transition:transform .25s ease}
-#zmv .zf{display:flex;justify-content:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
-#zmv .zf button{border:0;border-radius:22px;padding:12px 28px;background:var(--tx);color:#fff;font-size:16px;font-weight:600}
+#zmv .zf{display:flex;justify-content:center;gap:10px;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+#zmv .zf button{border:0;border-radius:22px;padding:12px 20px;white-space:nowrap;background:var(--tx);color:#fff;font-size:16px;font-weight:600}
 #zmv .zf button:disabled{background:var(--chip);color:var(--mu)}
 .it{background:var(--tile);border-radius:16px;padding:10px;margin:8px 0;position:relative}
 .it input{border:0;background:var(--card);border-radius:12px;padding:9px 12px;width:100%;margin-bottom:6px}
@@ -530,7 +534,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v592・12/17';
+const APPV='v593・12/17';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1620,9 +1624,9 @@ function drawEd(){
     <div class="msg" id="msg"></div><div class="msg" id="gu"></div>
     <details class="adv" data-adv="gk" ${(!k||ADV.gk)?'open':''}><summary>金鑰設定</summary><div class="fr"><span>Gemini Key</span><input id="gk" type="password" placeholder="貼上免費金鑰" value="${esc(k)}"></div><button class="btn" id="tk">測試金鑰</button></details></div>
   <div class="cd"><h3>訂單明細圖片（點圖放大看）</h3>
-    <div class="thumbs">${cur.imgs.map((m,i)=>`<div class="th ${i===cur.cover?'cv':''}" data-c="${i}"><img loading="lazy" decoding="async" ${IS(m.s,'f')}>${i===cur.cover?'<b>封面</b>':''}<i data-rm="${i}">×</i><span class="zm" aria-hidden="true">🔍</span></div>`).join('')}</div>
+    <div class="thumbs">${cur.imgs.map((m,i)=>`<div class="th ${i===cur.cover?'cv':''}" data-c="${i}"><img loading="lazy" decoding="async" draggable="false" ${IS(m.s,'f')}>${i===cur.cover?'<b>封面</b>':''}<i data-rm="${i}">×</i><span class="zm" aria-hidden="true">🔍</span></div>`).join('')}</div>
     <input type="file" id="imgf" accept="image/*" multiple hidden><div class="itools"><button class="btn" id="addimg">＋新增</button>${cover(cur)?(cur.imgs[cur.cover]&&cur.imgs[cur.cover].o?'<button class="btn" id="undo">還原</button><button class="btn" id="cclc">🧹清殘影</button>':'<button class="btn" id="bg">✂️去背</button>')+'<button class="btn" id="crc">✂裁切</button><button class="btn" id="pstc">📋貼上去背</button>':''}</div>
-    <div class="msg" id="msg2">${cur.imgs.length?(cur.imgs.length>=IMGMAX?`已經 ${cur.imgs.length} 張，滿了（最多 ${IMGMAX} 張）`:`共 ${cur.imgs.length} 張（最多 ${IMGMAX} 張）`):''}</div></div>
+    <div class="msg" id="msg2">${cur.imgs.length?(cur.imgs.length>=IMGMAX?`已經 ${cur.imgs.length} 張，滿了（最多 ${IMGMAX} 張）`:`共 ${cur.imgs.length} 張（最多 ${IMGMAX} 張）`)+(cur.imgs.length>1?'・長按圖片可拖曳換順序':''):''}</div></div>
   <div class="cd">${seg('status',[['wish','想買'],['pre','預購中'],['have','已到貨'],['sold','已售出']])}
     ${seg('proxy',[['0','整筆是我的'],['1','整筆是幫朋友買']])+sel('分類（預設）','cat',[['','未分類'],...cats.map(c=>[c,c])])}
 </div>
@@ -1743,6 +1747,33 @@ MO.addEventListener('change',ev=>{
   if(e.id==='shotf'&&e.files.length){if(guardOK())doShot([...e.files])}
   if(e.id==='docf'&&e.files.length){if(guardOK())doShot([...e.files])}
 });
+/* v593：訂單明細圖片長按（約 0.35 秒）後拖曳換順序。
+   沒長按就滑＝照舊左右捲動；點一下＝照舊放大看；封面跟著原本那張圖走，不會因為換順序換掉 */
+{let TD=null,tdJust=0,tdRaf=0;
+ const tdRow=()=>MO.querySelector('.thumbs');
+ const tdLay=()=>{const d=TD;if(!d||!d.on)return;const r=tdRow();if(!r)return;const L=[...r.querySelectorAll('.th')],n=L.length;if(n<2||!L[d.k])return;
+   const P=L[1].offsetLeft-L[0].offsetLeft,dx=(d.x-d.x0)+(r.scrollLeft-d.sl0),to=Math.max(0,Math.min(n-1,Math.round(d.k+dx/P)));d.to=to;
+   const cx=Math.max(-d.k*P-16,Math.min((n-1-d.k)*P+16,dx));
+   L.forEach((e,i)=>{if(i===d.k)e.style.transform='translateX('+cx+'px) scale(1.08)';else{const sh=(to>d.k&&i>d.k&&i<=to)?-P:(to<d.k&&i>=to&&i<d.k)?P:0;e.style.transform=sh?'translateX('+sh+'px)':''}});
+   const rb=r.getBoundingClientRect(),v=d.x<rb.left+36?-1:d.x>rb.right-36?1:0;cancelAnimationFrame(tdRaf);
+   if(v&&((v<0&&r.scrollLeft>0)||(v>0&&r.scrollLeft<r.scrollWidth-r.clientWidth-1)))tdRaf=requestAnimationFrame(()=>{if(!TD||!TD.on)return;r.scrollLeft+=v*9;tdLay()})};
+ const tdEnd=commit=>{const d=TD;if(!d)return;TD=null;clearTimeout(d.tm);cancelAnimationFrame(tdRaf);if(!d.on)return;tdJust=Date.now();
+   const r=tdRow(),sl=r?r.scrollLeft:0;
+   if(commit&&d.to!==d.k&&cur&&cur.imgs[d.k]===d.m){cur.imgs.splice(d.to,0,cur.imgs.splice(d.k,1)[0]);const c=cur.cover;cur.cover=c===d.k?d.to:(d.k<c&&c<=d.to)?c-1:(d.to<=c&&c<d.k)?c+1:c;
+     drawEd();const r2=tdRow();if(r2)r2.scrollLeft=sl}
+   else if(r)r.querySelectorAll('.th').forEach(e=>{e.style.transform='';e.classList.remove('drag')})};
+ MO.addEventListener('touchstart',e=>{if(TD)tdEnd(false);if(e.touches.length!==1||!cur||!Array.isArray(cur.imgs)||cur.imgs.length<2)return;
+   const th=e.target.closest('.thumbs .th');if(!th||e.target.closest('[data-rm]'))return;const t=e.touches[0],k=+th.dataset.c,r=tdRow();if(!r||!cur.imgs[k])return;
+   const d=TD={th,k,m:cur.imgs[k],x0:t.clientX,y0:t.clientY,x:t.clientX,sl0:r.scrollLeft,on:false,to:k};
+   d.tm=setTimeout(()=>{if(TD!==d||!th.isConnected)return;d.on=true;d.sl0=r.scrollLeft;th.classList.add('drag');try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}tdLay()},350)},{passive:true});
+ MO.addEventListener('touchmove',e=>{const d=TD;if(!d)return;const t=e.touches[0];
+   if(!d.on){if(Math.abs(t.clientX-d.x0)>8||Math.abs(t.clientY-d.y0)>8){clearTimeout(d.tm);TD=null}return}
+   if(e.cancelable)e.preventDefault();d.x=t.clientX;tdLay()},{passive:false});
+ const tdFin=e=>{const d=TD;if(!d)return;if(d.on&&e.cancelable)e.preventDefault();tdEnd(e.type==='touchend')};
+ MO.addEventListener('touchend',tdFin,{passive:false});MO.addEventListener('touchcancel',tdFin,{passive:false});
+ MO.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.thumbs .th'))e.preventDefault()});
+ /* 拖完放開那一下不要被當成「點圖放大」 */
+ MO.addEventListener('click',e=>{if(Date.now()-tdJust<450&&e.target.closest&&e.target.closest('.thumbs')){e.stopImmediatePropagation();e.preventDefault()}},true)}
 MO.addEventListener('click',ev=>{
   const t=ev.target,b=t.closest('button'),h=t.closest('[data-h]'),rm=t.closest('[data-rm]'),th=t.closest('[data-c]');
   /* 日期旁的「今天」「清除」：日期都不是必填，忘記了就留空。出售日期清掉後記下 nsd，存檔時不再自動補今天 */
@@ -2810,12 +2841,16 @@ function migUI(msg,pct,canStop){let e=$('migov');if(!msg){if(e)e.remove();return
    啟動前先記一筆「正在讀入舊資料」，順利開好才清掉；下次啟動還看到這筆，就先不讀入，讓使用者選擇直接升級（一筆一筆處理）或再試一次 */
 /* 放大看訂單明細圖：點圖全螢幕顯示完整的圖；兩指縮放或雙擊放大；下方「設為封面」；「關閉」回編輯 */
 async function zoomView(v,k){let u=v;try{if(isRef(v))u=await imgURL(v,'f')}catch(e){}if(!u){toast('這張圖讀不到');return}
-  const e=document.createElement('div');e.id='zmv';e.innerHTML='<div class="zb"><span>兩指縮放・雙擊放大</span><button id="zmx">關閉</button></div><div class="zs"><img alt="" draggable="false"></div>'+(k!=null?'<div class="zf"><button id="zmc"></button></div>':'');document.body.appendChild(e);
+  const e=document.createElement('div');e.id='zmv';e.innerHTML='<div class="zb"><span>兩指縮放・雙擊放大</span><button id="zmx">關閉</button></div><div class="zs"><img alt="" draggable="false"></div>'+(k!=null?'<div class="zf"><button id="zmf"></button><button id="zmc"></button></div>':'');document.body.appendChild(e);
   /* v581：同一筆訂單有好幾張明細圖時，左右滑換張（上面顯示第幾張） */
   let idx=k;const list=k!=null&&cur&&Array.isArray(cur.imgs)?cur.imgs:null,ks=list?list.map((m,i)=>m&&m.s?i:-1).filter(i=>i>=0):[];
   const hint=e.querySelector('.zb span'),upHint=()=>{if(ks.length>1)hint.textContent=(ks.indexOf(idx)+1)+' / '+ks.length+'　左右滑換張・兩指縮放'};upHint();
   const cb=e.querySelector('#zmc'),cv=()=>{if(!cb)return;const on=cur&&cur.cover===idx;cb.textContent=on?'✓ 這張是封面':'設為封面';cb.disabled=on};cv();
   if(cb)cb.onclick=()=>{if(!cur||!cur.imgs[idx])return;cur.cover=idx;drawEd();cv();toast('已設為封面')};
+  /* v593：把這張移到第一張（其他的順序不變、往後排）；封面還是原本那一張，不會因為搬動換掉 */
+  const fb=e.querySelector('#zmf'),fv=()=>{if(!fb)return;fb.hidden=ks.length<2;fb.textContent=idx===0?'✓ 已是第一張':'⇤ 移到第一張';fb.disabled=idx===0};fv();
+  if(fb)fb.onclick=()=>{if(busy||!cur||list!==cur.imgs||!list[idx]||idx===0)return;const m=list.splice(idx,1)[0];list.unshift(m);cur.cover=cur.cover===idx?0:(cur.cover<idx?cur.cover+1:cur.cover);idx=0;
+    ks.length=0;list.forEach((x,i)=>{if(x&&x.s)ks.push(i)});drawEd();cv();fv();upHint();toast('已移到第一張')};
   /* v580：圖片在畫面中間（一般的圖整張放進畫面；比畫面長很多的截圖寬度貼齊、從最上面開始，可以往下滑）。
      縮放、拖曳都用 transform 自己算：兩指中間那一點縮放後還在手指下面，邊緣不會拉出空白，也不會跟瀏覽器的捲動搶 */
   const im=e.querySelector('img'),sc=e.querySelector('.zs');let W=0,H=0,s=1,tx=0,ty=0,g=null,lastTap=0,lastTouch=0,md=null;
@@ -2832,7 +2867,7 @@ async function zoomView(v,k){let u=v;try{if(isRef(v))u=await imgURL(v,'f')}catch
   const go=async dir=>{if(busy)return;const np=ks.indexOf(idx)+dir;if(np<0||np>=ks.length){tx=0;apply(true);return}busy=true;
     const r=box();tx=-dir*(r.width/2+W*s/2+30);apply(true,true);const n=ks[np];let u2=list[n].s;try{if(isRef(u2))u2=await imgURL(u2,'f')}catch(x){}
     await new Promise(res=>setTimeout(res,230));if(!u2){toast('這張圖讀不到');lay();busy=false;return}
-    idx=n;cv();upHint();pend=dir;im.style.visibility='hidden';im.src=u2};
+    idx=n;cv();fv();upHint();pend=dir;im.style.visibility='hidden';im.src=u2};
   const onImg=()=>{lay();if(pend){const r=box();tx=pend*(r.width/2+W/2+30);pend=0;apply(false,true);im.style.visibility='';im.getBoundingClientRect();tx=0;apply(true);setTimeout(()=>{busy=false},280)}else{im.style.visibility='';busy=false}};
   const pts=ev=>Array.from(ev.touches).map(t=>({x:t.clientX,y:t.clientY}));
   const begin=ev=>{const p=pts(ev);if(p.length>=2){const {cx,cy}=ctr(),mx=(p[0].x+p[1].x)/2,my=(p[0].y+p[1].y)/2;g={n:2,d0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,s0:s,qx:(mx-cx-tx)/s,qy:(my-cy-ty)/s}}else if(p.length===1)g={n:1,x0:p[0].x,y0:p[0].y,tx0:tx,ty0:ty,mv:false,t0:Date.now(),ax:''};else g=null};
