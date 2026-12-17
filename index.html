@@ -191,7 +191,7 @@ html,body{touch-action:manipulation}#dv{z-index:5;max-width:100vw;overflow-x:hid
 /* v596：匯入要賣的清單・核對畫面 */
 #lim{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 55vh)}
 .lic .lih{display:flex;align-items:center;gap:12px;margin:14px 0 4px}.lic .lit{flex:1;min-width:0}.lic .lit b{display:block;font-size:17px;line-height:1.3}.lic .lit .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--mu);line-height:1.35;margin-top:2px}.lic .lip{position:relative}.lic .lip img.v{position:absolute;right:0;bottom:0;width:42px;height:42px;max-width:none;max-height:none;object-fit:cover;border-radius:10px 0 0 0;border:2px solid var(--cd);border-right:0;border-bottom:0}
-.lic[hidden]{display:none}.lio{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:10px 0 8px;border-top:1px solid var(--ln)}.lio span{flex:1;min-width:0;font-weight:700}.lio select{flex:none;max-width:62%;border:1.5px solid var(--ln);border-radius:999px;padding:7px 10px;font:inherit;background:var(--cd);color:var(--tx)}.lio small{flex-basis:100%;color:var(--mu);font-size:12.5px}#lim .cd>.liq{width:100%;box-sizing:border-box;border:1.5px solid var(--ln);border-radius:12px;padding:9px 12px;font:inherit;background:var(--cd);color:var(--tx)}.lib{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:2px 0 10px}.lib button{border:1.5px solid var(--ln);background:var(--cd);border-radius:999px;padding:9px 14px;font:inherit;font-weight:700;color:var(--tx)}.lib button.on{background:#f6e3ae;border-color:#d9b95a}.lib label{font-size:14px;color:var(--tx);display:flex;align-items:center;gap:6px}
+.lic[hidden]{display:none}.liqt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:-2px 0 10px;padding:8px 12px;border:1.5px solid #8fcdb9;border-top:0;border-radius:0 0 16px 16px;background:#f3faf7;font-weight:700}.liqt b{min-width:22px;text-align:center;font-size:17px}.liqt button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--ln);background:var(--cd);font:inherit;font-size:18px;font-weight:700;color:var(--tx);line-height:1;padding:0}.liqt button:disabled{opacity:.35}.liqt small{flex-basis:100%;font-weight:400;font-size:12.5px;color:var(--mu)}.lio{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:10px 0 8px;border-top:1px solid var(--ln)}.lio span{flex:1;min-width:0;font-weight:700}.lio select{flex:none;max-width:62%;border:1.5px solid var(--ln);border-radius:999px;padding:7px 10px;font:inherit;background:var(--cd);color:var(--tx)}.lio small{flex-basis:100%;color:var(--mu);font-size:12.5px}#lim .cd>.liq{width:100%;box-sizing:border-box;border:1.5px solid var(--ln);border-radius:12px;padding:9px 12px;font:inherit;background:var(--cd);color:var(--tx)}.lib{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:2px 0 10px}.lib button{border:1.5px solid var(--ln);background:var(--cd);border-radius:999px;padding:9px 14px;font:inherit;font-weight:700;color:var(--tx)}.lib button.on{background:#f6e3ae;border-color:#d9b95a}.lib label{font-size:14px;color:var(--tx);display:flex;align-items:center;gap:6px}
 .lic .lin{margin:-4px 0 12px}.lic .lin span{display:block;font-size:12.5px;color:var(--mu);font-weight:700;margin:0 0 4px}.lic .lin input{width:100%;box-sizing:border-box;border:1.5px solid var(--ln);border-radius:12px;padding:9px 12px;font:inherit;background:var(--cd);color:var(--tx)}.lic .lit small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}.lic .lip{width:104px;height:104px;flex:none;border-radius:14px;background:var(--tile);display:flex;align-items:center;justify-content:center;overflow:hidden}.lic .lip img{max-width:100%;max-height:100%}.lic .lst{flex:none;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 11px;background:var(--tile);color:var(--mu)}
 .lic .lst.m{background:#dcefe6;color:#1f6b55}.lic .lst.a{background:#f6e3ae;color:#6b5210}
 .lic .lil{font-size:12.5px;color:var(--mu);font-weight:700;margin:10px 0 2px}
@@ -562,7 +562,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v597・12/18';
+const APPV='v598・12/18';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -4633,7 +4633,7 @@ function liRows(sheets){const T=[];sheets.forEach(sh=>{const R=sh.rows||[];let h
     const c={name:pick(LIH.name)};c.spec=pick(LIH.spec);c.qty=pick(LIH.qty,/價值|金額/);c.price=pick(LIH.price);c.note=pick(LIH.note);c.sec=pick(LIH.sec);c.key=pick(LIH.key);
     const pm=new Map();(sh.pics||[]).forEach(q=>{if(!pm.has(q.r))pm.set(q.r,q)});const rows=[];
     for(let r=hr+1;r<R.length;r++){const row=R[r];if(!row)continue;const g=k=>c[k]<0?'':String(row[c[k]]??'').trim();const title=g('name');if(!title||LIH.tot.test(title))continue;let sp=g('spec');if(/無款式|已從商品移除/.test(sp))sp='';
-      const pc=pm.get(r);rows.push({title:title.slice(0,120),spec:sp.slice(0,60),name:(sp&&!title.includes(sp)?title+' '+sp:title).slice(0,80),key:g('key')!==''?'#'+g('key'):'t:'+title,qty:c.qty<0?1:Math.max(0,Math.floor(numOf(g('qty'))||0)),price:numOf(g('price'))||0,note:g('note').slice(0,120),sec:g('sec').slice(0,30),pic:pc&&sh.z?{z:sh.z,p:pc.p}:null,pic2:null,tw:c.spec>=0})}
+      const pc=pm.get(r);rows.push({title:title.slice(0,120),spec:sp.slice(0,60),name:(sp&&!title.includes(sp)?title+' '+sp:title).slice(0,80),key:g('key')!==''?'#'+g('key'):'t:'+title,qty:c.qty<0?1:Math.max(0,Math.floor(numOf(g('qty'))||0)),nq:c.qty<0,price:numOf(g('price'))||0,note:g('note').slice(0,120),sec:g('sec').slice(0,30),pic:pc&&sh.z?{z:sh.z,p:pc.p}:null,pic2:null,tw:c.spec>=0})}
     if(rows.length)T.push({rows,stock:c.qty>=0&&/庫存|存貨|stock/i.test(h[c.qty]),vr:c.spec>=0})});
   /* 欄位名稱寫明「庫存」的工作表才是要賣的清單（「客訂／已賣出」那種只有數量、金額的不讀）；都沒有庫存欄（很簡單的清單）就只讀第一張 */
   const S1=T.filter(t=>t.stock),B=S1.length?S1:T.slice(0,1),V=B.filter(t=>t.vr);
@@ -4643,15 +4643,31 @@ function liRows(sheets){const T=[];sheets.forEach(sh=>{const R=sh.rows||[];let h
 /* 收藏櫃裡可以拿來對的：自己的、還有庫存的買進商品（想買的、幫朋友買的、賣出紀錄、已經賣完的不列） */
 const liPool=()=>{const P=[];items.forEach(o=>{if(o.status==='wish')return;o.items.forEach((it,ix)=>{if(!it||!it.name||dIsRec(o,it)||it.mg||ip(o,it)==='1')return;const r=(+it.qty||1)-sq(it);if(r<=0)return;P.push({o,it,ix,key:o.id+'|'+ix,k:liNm(it.name),kc:liCore(it.name),ch:liNm(it.ch||''),r})})});return P};
 /* 名字相近（只有一欄名字的清單）：連續相同的字至少 2 個，而且佔較短名字的一半以上（或連續 4 個字以上）；最像的排前面，最多留 12 個（畫面先顯示 4 個，其餘按「再看 N 件」） */
-const liCand1=(name,P)=>{const a=liNm(name);if(a.length<2)return[];const out=[];P.forEach(x=>{if(x.k.length<2)return;const l=dLcs(a,x.k);if(l<2)return;const m=Math.min(a.length,x.k.length);if(l/m>=.5||l>=4)out.push({x,sc:l/m+l/Math.max(a.length,x.k.length)*.5+(l>=3?.1:0)})});
-  out.sort((p,q)=>q.sc-p.sc||(q.x.it.sell?1:0)-(p.x.it.sell?1:0));return out.slice(0,12).map(c=>c.x)};
+/* 組合商品（例如「○○賞（手鏡+筆袋+水壺）」）：把括號裡用 +、、& 隔開的每一樣拆出來，各自去找 */
+const liParts=name=>{const t=String(name||'').normalize('NFKC'),m=t.match(/^(.*?)[(\[【]([^)\]】]*)[)\]】]?\s*$/),head=m?m[1]:'',body=m?m[2]:t;if(!/[+、&]/.test(body))return null;const ps=body.split(/[+、&]/).map(liNm).filter(x=>x.length>=2);return ps.length>=2?{head:liNm(head),ps}:null};
+const liCand1=(name,P)=>{const a=liNm(name);if(a.length<2)return[];const out=[],pt=liParts(name);P.forEach(x=>{if(x.k.length<2)return;
+    /* 組合裡的其中一樣：名字裡有那一樣的字，而且（括號前面有系列名的話）系列名也對得上 */
+    if(pt&&pt.ps.some(q=>x.k.includes(q))&&(pt.head.length<2||dLcs(pt.head,x.k)>=2)){out.push({x,sc:10});return}
+    const l=dLcs(a,x.k);if(l<2)return;const m=Math.min(a.length,x.k.length);if(l/m>=.5||l>=4)out.push({x,sc:l/m+l/Math.max(a.length,x.k.length)*.5+(l>=3?.1:0)})});
+  /* 一樣像的時候，已經標「打算賣」的排前面（要賣的清單最可能對到的就是它） */
+  out.sort((p,q)=>q.sc-p.sc||(q.x.it.sell?1:0)-(p.x.it.sell?1:0)||(p.x.k<q.x.k?-1:p.x.k>q.x.k?1:0));return out.slice(0,12).map(c=>c.x)};
 /* 名字相近（「商品名稱＋款式」兩欄的賣場清單）：標題太長、每個都有「三麗鷗、扭蛋」這些字，所以只比系列名；
    款式（角色）對得上＋系列名有 2 個字相同就算，款式是「漢頓」（幾乎每件都是）要 3 個字；款式對不上的，系列名要很像才列 */
 const liCand2=(r,P)=>{const ct=liCore(r.title),v=liVar(r.spec),out=[];P.forEach(x=>{const l=ct.length>=2&&x.kc.length>=2?dLcs(ct,x.kc):0;if(l<2)return;const vh=v.length>=2&&(x.k.includes(v)||(!!x.ch&&(x.ch===v||v.includes(x.ch)||x.ch.includes(v))));
     if((vh&&l>=(v==='漢頓'?3:2))||(l>=4&&(l/ct.length>=.5||(l>=5&&l/x.kc.length>=.8))))out.push({x,sc:l*2+(vh?5:0)+(x.it.sell?.5:0)})});
   out.sort((p,q)=>q.sc-p.sc);return out.slice(0,12).map(c=>c.x)};
 const liCand=(r,P)=>r.tw?liCand2(r,P):liCand1(r.name,P);
-const liFind=(q,P)=>{const a=liNm(q);if(!a)return null;return P.filter(x=>x.k.includes(a)||liNm(x.o.seller).includes(a)||(!!x.ch&&x.ch.includes(a))).slice(0,8)};
+/* 用別的名字找：已經標「打算賣」的排最前面，其餘照名字排（同名的會排在一起）；畫面最多列 LIFMAX 筆，還有的話會說還有幾筆 */
+const LIFMAX=20,liFind=(q,P)=>{const a=liNm(q);if(!a)return null;return P.filter(x=>x.k.includes(a)||liNm(x.o.seller).includes(a)||(!!x.ch&&x.ch.includes(a))).sort((p,q)=>(q.it.sell?1:0)-(p.it.sell?1:0)||(p.k<q.k?-1:p.k>q.k?1:0))};
+/* 把「自己留」的 n 件從這個品項分出去，變成同一筆訂單裡的另一個品項（同名、同圖、同單價）；原本那個品項留下要賣的件數和已經賣掉的紀錄。
+   總數量、總價、已售數、賣出金額、退稅、朋友實付都不變；分完會核對，對不上就還原、不分 */
+function liSplitKeep(o,it,n){const q=+it.qty||1,sold=sq(it);n=Math.floor(+n||0);if(n<1||n>q-sold-1)return null;
+  const orig=JSON.parse(JSON.stringify(it)),tx=+it.tx||0,fpa=+it.fpa||0,r2=x=>Math.round(x*100)/100,keep=JSON.parse(JSON.stringify(it));
+  ['sq','sp','sl','mgi','sell','tx','fpa'].forEach(k=>delete keep[k]);keep.qty=n;it.qty=q-n;
+  if(tx){keep.tx=r2(tx*n/q);it.tx=r2(tx-keep.tx)}if(fpa){keep.fpa=String(r2(fpa*n/q));it.fpa=String(r2(fpa-(+keep.fpa)))}
+  const all=[it,keep],sum=f=>all.reduce((a,x)=>a+f(x),0),near=(a,b)=>Math.abs(a-b)<=.011;
+  if(!near(sum(x=>+x.qty||0),q)||!near(sum(x=>(+x.qty||0)*(+x.price||0)),q*(+orig.price||0))||sum(sq)!==sold||!near(sum(x=>+x.sp||0),+orig.sp||0)||!near(sum(x=>+x.tx||0),tx)||!near(sum(x=>+x.fpa||0),fpa)){Object.keys(it).forEach(k=>delete it[k]);Object.assign(it,orig);return null}
+  o.items.push(keep);return keep}
 /* 新增時預設放哪個分類：款式寫了分類的名字（漢頓、歐拉夫…）就放那一類；兩欄名字的賣場清單，標題有「三麗鷗」放三麗鷗，其餘放玩具；都判斷不出來就用最上面選的 */
 const liCat=r=>{const C=S.cats||[],sp=liNm(r.spec||''),has=c=>C.includes(c);if(sp){const c=C.find(c=>liNm(c)&&sp.includes(liNm(c)));if(c)return c}
   if(!r.tw)return '';if(/人魚漢頓|漢頓/.test(r.title)&&!/三麗鷗家族|kitty|凱蒂貓|酷洛米|庫洛米|大耳狗|美樂蒂|布丁狗/i.test(r.title)&&has('漢頓'))return '漢頓';if(/三麗鷗|sanrio/i.test(r.title)&&has('三麗鷗'))return '三麗鷗';return has('玩具')?'玩具':''};
@@ -4667,11 +4683,14 @@ async function liStart(files){if(roBlock())return;const f=files[0],msg=t=>{LIM.i
     const pu=new Map();for(const r of rows)for(const pc of [r.pic2,r.pic]){if(!pc||pu.has(liKey(pc)))continue;const d=await pc.z.get(pc.p);if(d)pu.set(liKey(pc),URL.createObjectURL(new Blob([d],{type:sxMime(pc.p)})))}
     if(!LI||!LIM.classList.contains('show')){pu.forEach(u=>URL.revokeObjectURL(u));return}
     /* 收藏櫃裡有相近的排前面（要一款一款看的），沒有相近的排後面（可以一次全部設成新增） */
-    const D=rows.map(r=>({r,cand:liCand(r,P),pick:new Set(),add:false,cat:'',cat0:liCat(r),nm:null,q:'',res:null}));
-    LI={file:f.name||'',P,pu,zero:all.length-rows.length,cat:(S.cats||[])[0]||'',hid:null,f:'',ph:'var',two:rows.some(r=>r.pic&&r.pic2),rows:D.filter(d=>d.cand.length).concat(D.filter(d=>!d.cand.length))};liDraw();LIM.scrollTop=0}
+    const D=rows.map(r=>({r,cand:liCand(r,P),pick:new Set(),pm:new Map(),add:false,cat:'',cat0:liCat(r),nm:null,q:'',res:null}));
+    LI={file:f.name||'',P,sn:new Set(P.filter(x=>x.it.sell).map(x=>x.k)),pu,zero:all.length-rows.length,cat:(S.cats||[])[0]||'',hid:null,f:'',ph:'var',two:rows.some(r=>r.pic&&r.pic2),rows:D.filter(d=>d.cand.length).concat(D.filter(d=>!d.cand.length))};liDraw();LIM.scrollTop=0}
   catch(e){if(LI)msg('讀檔失敗：'+esc(String(e&&e.message||e).slice(0,120)))}}
 const liRow=(x,on)=>{const img=x.it.img&&x.it.img.s?x.it.img.s:cover(x.o),st=x.o.status==='pre'&&!got(x.o,x.it)?'預購中・':'',li=x.o.seller==='要賣清單匯入';
-  return `<button type="button" class="lir${on?' on':''}" data-lik="${esc(x.key)}"><span class="im">${img?`<img ${IS(img,'t')} alt="">`:''}</span><span class="nm"><b>${esc(x.it.name)}</b><small>${st}${li?'📋 之前清單匯入新增的・':''}${x.it.sell?'💰 已經是打算賣':'自己留'}・剩 ${x.r} 件${x.o.seller&&!li?'・'+esc(String(x.o.seller).slice(0,12)):''}${x.o.buyDate?'・'+fmt(x.o.buyDate):''}</small></span><span class="ck">${on?'✓ 就是這件':'點選'}</span></button>`};
+  return `<button type="button" class="lir${on?' on':''}" data-lik="${esc(x.key)}"><span class="im">${img?`<img ${IS(img,'t')} alt="">`:''}</span><span class="nm"><b>${esc(x.it.name)}</b><small>${st}${li?'📋 之前清單匯入新增的・':''}${x.it.sell?'💰 已經是打算賣':'自己留'+(LI&&LI.sn&&LI.sn.has(x.k)?'（同名另有一筆 💰 打算賣）':'')}・剩 ${x.r} 件${x.o.seller&&!li?'・'+esc(String(x.o.seller).slice(0,12)):''}${x.o.buyDate?'・'+fmt(x.o.buyDate):''}</small></span><span class="ck">${on?'✓ 就是這件':'點選'}</span></button>`};
+/* 點的是「自己留」而且還剩 2 件以上：可以選這次要賣幾件，其餘留著（確認時會分成另一筆「自己留」）。預設＝清單上的庫存 */
+const liM0=(d,x)=>Math.max(1,Math.min(x.r,d.r.nq?x.r:(d.r.qty||1))),liM=(d,x)=>{const m=d.pm&&d.pm.get(x.key);return Math.max(1,Math.min(x.r,m==null?liM0(d,x):m))};
+const liQty=(d,x)=>{if(x.it.sell||x.r<2)return '';const m=liM(d,x),k=x.r-m;return `<div class="liqt" data-liqk="${esc(x.key)}"><span>要賣</span><button type="button" data-lm="-1"${m<=1?' disabled':''}>−</button><b>${m}</b><button type="button" data-lm="1"${m>=x.r?' disabled':''}>＋</button><span>件</span><small>${k>0?'剩 '+x.r+' 件，其餘 '+k+' 件留著（會分成另一筆「自己留」）':'剩的 '+x.r+' 件全部標打算賣'}</small></div>`};
 const liDn=d=>d.r.tw?liName(d.r.title,d.r.spec):d.r.name,liCt=d=>d.cat||d.cat0||LI.cat,liPc=r=>LI.ph==='var'?[r.pic,r.pic2]:[r.pic2,r.pic],
   liVis=i=>{if(LI.hid&&LI.hid.has(i))return false;const f=liNm(LI.f||''),r=LI.rows[i].r;return !f||liNm(r.title+' '+r.spec).includes(f)};
 function liCard(i){const d=LI.rows[i],r=d.r,by=new Map(LI.P.map(x=>[x.key,x])),shown=d.more?d.cand.slice():d.cand.slice(0,4),rest=d.cand.length-shown.length,C=S.cats||[];d.pick.forEach(k=>{const x=by.get(k);if(x&&!shown.includes(x))shown.push(x)});
@@ -4679,17 +4698,17 @@ function liCard(i){const d=LI.rows[i],r=d.r,by=new Map(LI.P.map(x=>[x.key,x])),s
   const pp=liPc(r),u1=pp[0]&&LI.pu?LI.pu.get(liKey(pp[0])):'',u0=pp[1]&&LI.pu?LI.pu.get(liKey(pp[1])):'',pu=u1||u0;
   return `<div class="cd lic" data-li="${i}"${liVis(i)?'':' hidden'}><div class="lih">${pu?`<span class="lip"><img src="${pu}" alt="">${u1&&u0?`<img class="v" src="${u0}" alt="">`:''}</span>`:''}<span class="lit"><b>${esc(r.spec||(r.tw?liName(r.title,''):r.name))}</b>${r.tw?`<span class="tt">${esc(r.title)}</span>`:''}<small>庫存 ${r.qty}${r.price>0?'・售價 NT$'+Math.round(r.price).toLocaleString():''}${r.sec?'・'+esc(r.sec):''}</small></span><span class="lst ${st[0]}">${st[1]}</span></div>
     ${r.note?`<div class="msg" style="margin:0">${esc(r.note)}</div>`:''}
-    ${shown.length?`<div class="lil">收藏櫃裡名字相近的（是哪一件就點它，可以點不只一件）</div>${shown.map(x=>liRow(x,d.pick.has(x.key))).join('')}${rest>0?`<button type="button" class="limore" data-limore="${i}">再看 ${rest} 件名字相近的 ▾</button>`:''}`:'<div class="lil">收藏櫃裡沒有名字相近的</div>'}
+    ${shown.length?`<div class="lil">收藏櫃裡名字相近的（是哪一件就點它，可以點不只一件）</div>${shown.map(x=>liRow(x,d.pick.has(x.key))+(d.pick.has(x.key)?liQty(d,x):'')).join('')}${rest>0?`<button type="button" class="limore" data-limore="${i}">再看 ${rest} 件名字相近的 ▾</button>`:''}`:'<div class="lil">收藏櫃裡沒有名字相近的</div>'}
     <input class="liq" data-liq="${i}" placeholder="🔍 用別的名字在收藏櫃裡找" value="${esc(d.q)}" enterkeyhint="search"><div data-lires="${i}">${liRes(d,res)}</div>
     <div class="lia"><button type="button" data-liadd="${i}" class="${d.add?'on':''}">${d.add?'✓ 會新增成新商品':'＋ 收藏裡沒有，新增'}</button>${d.add&&C.length?`<select data-licat="${i}">${C.map(c=>`<option${liCt(d)===c?' selected':''}>${esc(c)}</option>`).join('')}</select>`:''}</div>
     ${d.add?`<div class="lin"><span>新商品的名字（可以改）</span><input data-linm="${i}" maxlength="80" value="${esc(d.nm==null?liDn(d):d.nm)}"></div>`:''}</div>`}
-const liRes=(d,res)=>d.q.trim()?(res.length?res.map(x=>liRow(x,d.pick.has(x.key))).join(''):'<div class="msg" style="margin:6px 0 0">找不到，換個字試試（例如角色、系列的名字）</div>'):'';
+const liRes=(d,res)=>d.q.trim()?(res.length?res.slice(0,LIFMAX).map(x=>liRow(x,d.pick.has(x.key))).join('')+(res.length>LIFMAX?'<div class="msg" style="margin:6px 0 0">還有 '+(res.length-LIFMAX)+' 件沒列出來，多打幾個字可以縮小範圍</div>':''):'<div class="msg" style="margin:6px 0 0">找不到，換個字試試（例如角色、系列的名字）</div>'):'';
 const liCnt=()=>{const A=LI.rows,m=A.filter(d=>d.pick.size).length,a=A.filter(d=>!d.pick.size&&d.add).length;return {m,a,s:A.length-m-a}};
 function liHead(){const c=liCnt(),e=$('lisum');if(e)e.innerHTML=`共 ${LI.rows.length} 款：<b style="color:#1f6b55">對到收藏 ${c.m}</b>・<b style="color:#6b5210">新增 ${c.a}</b>・跳過 ${c.s}`;const b=$('liok');if(b){b.disabled=!(c.m+c.a);b.textContent='確認匯入'+(c.m+c.a?'（'+(c.m+c.a)+'）':'')}
   const N=LI.rows.filter(d=>!d.cand.length&&!d.pick.size),ba=$('liall');if(ba){const on=N.length>0&&N.every(d=>d.add);ba.hidden=!N.length;ba.textContent=on?'把這 '+N.length+' 款改回跳過':'沒有相近的 '+N.length+' 款 → 全部設成新增';ba.classList.toggle('on',on)}}
 function liDraw(){const C=S.cats||[],nc=LI.rows.filter(d=>d.cand.length).length;LIM.innerHTML=`<div class="mh"><button id="lix">取消</button><span><button class="sv" id="liok">確認匯入</button></span></div>
   <div class="cd"><div class="bsh" style="font-size:16px;font-weight:700;margin:14px 0 2px">匯入要賣的清單</div><div class="msg" style="margin:2px 0">${esc(LI.file)}${LI.zero?'（另有 '+LI.zero+' 款庫存是 0，沒有列）':''}</div><div id="lisum" style="margin:8px 0 4px"></div>
-    <div class="msg" style="margin:4px 0 8px">一款一款看：收藏櫃裡已經有的，點那一件（只會把它標成「打算賣」）；確定沒有的，按「收藏裡沒有，新增」。<b>沒選的就是跳過，不會存。</b>${nc&&nc<LI.rows.length?'<br>收藏櫃裡有相近的 '+nc+' 款排在前面，沒有相近的排在後面。':''}</div>
+    <div class="msg" style="margin:4px 0 8px">一款一款看：收藏櫃裡已經有的，點那一件（只會把它標成「打算賣」；剩 2 件以上可以選這次要賣幾件）；確定沒有的，按「收藏裡沒有，新增」。<b>沒選的就是跳過，不會存。</b>${nc&&nc<LI.rows.length?'<br>收藏櫃裡有相近的 '+nc+' 款排在前面，沒有相近的排在後面。':''}</div>
     <div class="lib"><button type="button" id="liall" hidden></button><label><input type="checkbox" id="lihd"${LI.hid?' checked':''}> 只看還沒決定的</label></div>
     ${LI.rows.length>8?`<input class="liq" id="lif" placeholder="🔍 在這份清單裡找（例如角色、系列的名字）" value="${esc(LI.f||'')}" enterkeyhint="search" style="margin:0 0 10px"><div class="msg" id="lifn" style="margin:-4px 0 8px" hidden></div>`:''}
     ${C.length?`<div class="lio"><span>新增的商品放哪個分類</span><select id="licat0">${C.map(c=>`<option${LI.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select><small>${LI.rows.some(d=>d.cat0)?'自動判斷不出來的才用這個；':''}每一款還可以個別改</small></div>`:''}
@@ -4703,24 +4722,26 @@ LIM.addEventListener('change',e=>{if(!LI||LI.load)return;const t=e.target;if(t.i
   else if(t.id==='liph'){LI.ph=t.value==='var'?'var':'big';const y=LIM.scrollTop;liDraw();LIM.scrollTop=y}
   else if(t.id==='lihd'){LI.hid=t.checked?new Set(LI.rows.map((d,i)=>d.pick.size||d.add?i:-1).filter(i=>i>=0)):null;const y=LIM.scrollTop;liDraw();LIM.scrollTop=t.checked?0:y}});
 LIM.addEventListener('click',e=>{const t=e.target;if(t.closest('#lix')){liClose();return}if(!LI||LI.load)return;
-  const k=t.closest('[data-lik]');if(k){const i=+k.closest('.lic').dataset.li,d=LI.rows[i],key=k.dataset.lik;if(d.pick.has(key))d.pick.delete(key);else{d.pick.add(key);d.add=false}liUp(i);return}
+  const k=t.closest('[data-lik]');if(k){const i=+k.closest('.lic').dataset.li,d=LI.rows[i],key=k.dataset.lik;if(d.pick.has(key)){d.pick.delete(key);d.pm.delete(key)}else{d.pick.add(key);d.add=false}liUp(i);return}
+  const lm=t.closest('[data-lm]');if(lm){const bx=lm.closest('[data-liqk]'),i=+lm.closest('.lic').dataset.li,d=LI.rows[i],x=LI.P.find(y=>y.key===bx.dataset.liqk);if(x){d.pm.set(x.key,Math.max(1,Math.min(x.r,liM(d,x)+(+lm.dataset.lm||0))));liUp(i)}return}
   const mo=t.closest('[data-limore]');if(mo){LI.rows[+mo.dataset.limore].more=true;liUp(+mo.dataset.limore);return}
-  const a=t.closest('[data-liadd]');if(a){const d=LI.rows[+a.dataset.liadd];d.add=!d.add;if(d.add)d.pick.clear();liUp(+a.dataset.liadd);return}
+  const a=t.closest('[data-liadd]');if(a){const d=LI.rows[+a.dataset.liadd];d.add=!d.add;if(d.add){d.pick.clear();d.pm.clear()}liUp(+a.dataset.liadd);return}
   if(t.closest('#liall')){const N=LI.rows.filter(d=>!d.cand.length&&!d.pick.size),on=N.length>0&&N.every(d=>d.add);N.forEach(d=>{d.add=!on});const y=LIM.scrollTop;liDraw();LIM.scrollTop=y;return}
   if(!t.closest('#liok')||LI.busy)return;
   /* 存之前照現在的資料重新找一次：畫面開著的時候同步改過、那件已經賣掉或不見了，就不動它 */
-  const now=new Map(liPool().map(x=>[x.key,x])),M=[],A=[];let gone=0;LI.rows.forEach(d=>{if(d.pick.size)d.pick.forEach(key=>{const x=now.get(key),o=LI.P.find(y=>y.key===key);if(x&&o&&x.it===o.it)M.push(x);else gone++});else if(d.add)A.push(d)});
-  if(gone){LI.P=liPool();const by=new Map(LI.P.map(x=>[x.key,x]));LI.rows.forEach(d=>{d.cand=liCand(d.r,LI.P);d.more=false;[...d.pick].forEach(k=>{if(!by.has(k))d.pick.delete(k)});d.res=d.q?liFind(d.q,LI.P):null});LI.hid=null;LI.f='';liDraw();toast('資料剛更新過，有 '+gone+' 件已經對不到了，請再看一次再按「確認匯入」',7000);return}
+  const now=new Map(liPool().map(x=>[x.key,x])),M=[],A=[],NEED=new Map();let gone=0;LI.rows.forEach(d=>{if(d.pick.size)d.pick.forEach(key=>{const x=now.get(key),o=LI.P.find(y=>y.key===key);if(x&&o&&x.it===o.it){M.push(x);const e=NEED.get(x.it)||{x,m:0};e.m+=liM(d,x);NEED.set(x.it,e)}else gone++});else if(d.add)A.push(d)});
+  if(gone){LI.P=liPool();const by=new Map(LI.P.map(x=>[x.key,x]));LI.sn=new Set(LI.P.filter(x=>x.it.sell).map(x=>x.k));LI.rows.forEach(d=>{d.cand=liCand(d.r,LI.P);d.more=false;[...d.pick].forEach(k=>{if(!by.has(k)){d.pick.delete(k);d.pm.delete(k)}});d.res=d.q?liFind(d.q,LI.P):null});LI.hid=null;LI.f='';liDraw();toast('資料剛更新過，有 '+gone+' 件已經對不到了，請再看一次再按「確認匯入」',7000);return}
   if(!M.length&&!A.length)return;LI.busy=true;const ok=$('liok');if(ok){ok.disabled=true;ok.textContent='處理中…'}
   /* 新增的照片：有商品大圖用大圖，沒有才用款式的小圖；同一張圖只轉一次 */
   const ic=new Map(),im=d=>{const pp=liPc(d.r),pc=pp[0]||pp[1];if(!pc)return null;const k=liKey(pc);if(!ic.has(k))ic.set(k,liImg(pc));return ic.get(k)};
   Promise.all(A.map(im)).then(IM=>putPrev().then(sid=>{if(!LI)return;if(!sid){LI.busy=false;liHead();return snapFail()}
-    let ns=0;new Set(M.map(x=>x.it)).forEach(it=>{if(!it.sell){it.sell=1;ns++}});const al=M.length?new Set(M.map(x=>x.it)).size-ns:0;
+    /* 要賣的件數比剩的少：先把自己留的分出去，再把原本那筆標打算賣；分不開（核對不過）的那件不動 */
+    let ns=0,nk=0,bad=0;NEED.forEach((e,it)=>{if(it.sell)return;const r=e.x.r,m=Math.max(1,Math.min(r,e.m));if(m<r){if(liSplitKeep(e.x.o,it,r-m))nk++;else{bad++;return}}it.sell=1;ns++;derive(e.x.o)});const al=NEED.size-ns-bad;
     /* 只有一欄名字的清單：新增的全部放同一筆訂單；「商品名稱＋款式」的清單：同一個商品的款式放同一筆訂單 */
     const G=new Map();A.forEach((d,j)=>{const g=d.r.tw?d.r.key:'*';if(!G.has(g))G.set(g,[]);G.get(g).push([d,j])});let n=0;const t0=Date.now().toString(36);
     G.forEach(L=>{const o=mig({id:'f'+t0+'li'+(n++),status:'have',src:'其他',seller:'要賣清單匯入',link:'',cat:liCt(L[0][0])||'',items:L.map(([d,j])=>{const it={name:(String(d.nm==null?liDn(d):d.nm).trim()||liDn(d)).slice(0,80),qty:Math.max(1,d.r.qty||1),price:0,np:1,sell:1};const c=liCt(d);if(c)it.cat=c;const nt=d.r.note||(d.r.tw?d.r.title:'');if(nt)it.note=nt;if(IM[j])it.img={s:IM[j]};return it}),
       cur:'TWD',ship:0,pay:'paid',deposit:0,buyDate:'',start:'',dur:'',unit:'month',eta:'',recvDate:today(),love:3,note:'從「'+String(LI.file).slice(0,60)+'」匯入的要賣清單（買進成本不明）',imgs:[],cover:0,soldPrice:'',soldDate:'',pm:'cash',rate:'',fee:'',twPaid:''});derive(o);items.push(o)});
-    const nA=A.length;liClose();save({undo:sid,undoMsg:[ns?'已標 '+ns+' 件打算賣':'',nA?'新增 '+nA+' 款':''].filter(Boolean).join('、')||'選的 '+al+' 件本來就是打算賣'});renderCats();render()}))});
+    const nA=A.length;liClose();save({undo:sid,undoMsg:[ns?'已標 '+ns+' 件打算賣'+(nk?'（'+nk+' 件另外分出自己留的）':''):'',nA?'新增 '+nA+' 款':''].filter(Boolean).join('、')||'選的 '+al+' 件本來就是打算賣'});if(bad)toast('⚠ 有 '+bad+' 件分不開，沒有動，請跟 Claude 說',8000);renderCats();render()}))});
 async function bulkImport(files){
   if(roBlock())return;
   if(IMPM==='sold'){const sx=files.filter(f=>/\.(xlsx|xlsm|csv|tsv)$/i.test(f.name||''));if(sx.length)sxStart(sx,files.length-sx.length);else svStart(files);return}
