@@ -443,7 +443,7 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 .top>.tr{display:flex;gap:6px;justify-content:flex-end;align-items:center}
 #cloud{position:relative}#cloud[hidden]{display:none}
 #cloud.ok{color:var(--mu)}
-.sc .si{position:relative}.edo{position:absolute;left:0;bottom:0;font-size:11px;line-height:1.5;padding:0 .5em;border-radius:.5em;color:#fff;font-weight:700;z-index:1}
+.sc .si{position:relative}.edo{position:absolute;left:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;line-height:1;box-shadow:0 0 0 2px var(--card),0 1px 3px #0003;z-index:1}
 /* 「送」掛在金額左邊，不佔位置，上下兩行金額才會跟一般卡片一樣置中對齊 */
 .gfa{position:relative;display:inline-block}.gfi.gfs{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:3px;font-family:inherit;font-weight:700;font-size:.8em;white-space:nowrap}
 /* v584：賣出紀錄的編輯頁，賣出總額是主要金額 */
@@ -529,7 +529,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v587・12/17';
+const APPV='v588・12/17';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1114,9 +1114,9 @@ const ED=()=>Array.isArray(S.eds)?S.eds:['日版','韓版','台版','陸版'];
 /* v582：每個版本一個顏色（白字），一眼就看得出來；自己新增的版本照名字自動配一個顏色 */
 const EDC={'日版':'#c0574a','韓版':'#4f6fa6','台版':'#5a8a4c','陸版':'#c4792f','港版':'#8a5fa0','美版':'#3d7480'},EDP=['#c06688','#3f8f75','#a8902e','#5f6b7a','#7a4f7a','#9a5a3c'];
 const edC=ed=>EDC[ed]||EDP[[...String(ed)].reduce((a,c)=>a+c.codePointAt(0),0)%EDP.length];
-/* v587：櫃子卡片的版本標籤不放在名字前面（會把名字擠掉），改貼在照片左下角；商品頁標題和列表模式空間夠，照舊放名字前面 */
+/* v587：櫃子卡片的版本標籤不放在名字前面（會把名字擠掉）。v588：改成一個字的小圓圈（日／韓／港…），貼在照片左下角、大半在照片外面，不擋商品；商品頁標題和列表模式空間夠，照舊放名字前面 */
 const edN=(ed,name)=>{name=String(name||'');if(!ed)return name;let n=name,pre='';if(n.startsWith('💰 ')){pre='💰 ';n=n.slice(3)}if(n.startsWith(ed))n=n.slice(ed.length).replace(/^\s+/,'');return pre+(n||name)};
-const edO=c=>c&&c.ed&&!c.grp?'<span class="edo" style="background:'+edC(c.ed)+'">'+esc(c.ed)+'</span>':'';
+const edO=c=>c&&c.ed&&!c.grp?'<span class="edo" style="background:'+edC(c.ed)+'" aria-label="'+esc(c.ed)+'">'+esc([...String(c.ed)][0]||'')+'</span>':'';
 const edH=(ed,name)=>{name=String(name||'');if(!ed)return esc(name);let n=name,pre='';if(n.startsWith('💰 ')){pre='💰 ';n=n.slice(3)}if(n.startsWith(ed))n=n.slice(ed.length).replace(/^\s+/,'');return esc(pre)+'<span class="edt" style="background:'+edC(ed)+'">'+esc(ed)+'</span>'+esc(n||name)};
 let VISX=0;
 const HT=()=>view==='shelf'&&!fMode&&S.cats.includes('漢頓');
