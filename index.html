@@ -530,7 +530,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v589・12/17';
+const APPV='v590・12/17';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1127,8 +1127,9 @@ let VISX=0;
 const HT=()=>view==='shelf'&&!fMode&&S.cats.includes('漢頓');
 const HSE=()=>$('hs').checked&&$('fs').value!=='sold';
 /* visB＝不看「要賣的／只看打算賣／隱藏打算賣」的基本範圍（分類、隱藏、代買、標籤、角色）；上面那排頁籤的件數也用它算，才會跟畫面上看到的一致 */
-const vis=(o,it,fc)=>{if(fMode)return visB(o,it,fc);if(($('hsl').checked||$('fs').value==='sell')&&!(it.sell&&sq(it)<(+it.qty||1)))return false;if($('hsw').checked&&!HT()&&!$('hsl').checked&&$('fs').value!=='sell'&&it.sell&&sq(it)<(+it.qty||1))return false;return visB(o,it,fc)};
-const visB=(o,it,fc)=>{if(fMode)return ip(o,it)==='1'&&FLF[flTab]({o,it});if((it.hide||it.mg)&&!$('hh').checked)return false;if(kindF&&(it.kind||'')!==kindF)return false;if(charF&&(it.ch||'')!==charF)return false;const m=$('hp').value,p=ip(o,it)==='1';const owe=p&&fpdOf(o,it)==='0'&&got(o,it);if(p&&S.ahp!==false&&got(o,it)&&!owe&&!VISX&&!$('hh').checked)return false;if(m==='hide'&&p&&!owe)return false;if(m==='only')return p&&(fc==='all'||ic(o,it)===fc);if(fc==='all'&&(S.hid||[]).includes(ic(o,it)))return false;return fc==='all'||ic(o,it)===fc};
+const vis=(o,it,fc,fpx)=>{if(fMode)return visB(o,it,fc);if(($('hsl').checked||$('fs').value==='sell')&&!(it.sell&&sq(it)<(+it.qty||1)))return false;if($('hsw').checked&&!HT()&&!$('hsl').checked&&$('fs').value!=='sell'&&it.sell&&sq(it)<(+it.qty||1))return false;return visB(o,it,fc,fpx)};
+/* v590：fpx＝櫃子（只顯示漢頓分類）勾了「含代買」時，幫朋友買的不管分類都顯示。只有櫃子的清單和上面那排件數會傳 fpx；總投入等統計（scoped）不傳，算法不變 */
+const visB=(o,it,fc,fpx)=>{if(fMode)return ip(o,it)==='1'&&FLF[flTab]({o,it});if((it.hide||it.mg)&&!$('hh').checked)return false;if(kindF&&(it.kind||'')!==kindF)return false;if(charF&&(it.ch||'')!==charF)return false;const m=$('hp').value,p=ip(o,it)==='1';const owe=p&&fpdOf(o,it)==='0'&&got(o,it);if(p&&S.ahp!==false&&got(o,it)&&!owe&&!VISX&&!$('hh').checked)return false;if(m==='hide'&&p&&!owe)return false;if(m==='only')return p&&(fc==='all'||ic(o,it)===fc);if(fc==='all'&&(S.hid||[]).includes(ic(o,it)))return false;return fc==='all'||ic(o,it)===fc||(!!fpx&&p)};
 function scoped(fc){
   const out=[];items.forEach(o=>{const f=o.items.filter(i=>vis(o,i,fc));if(!f.length)return;if(f.length===o.items.length){out.push(o);return}
     const r=sub(o)?f.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0)/sub(o):0;
@@ -1179,13 +1180,13 @@ function render(){try{cloudUI()}catch(e){}
     $('fpt').innerHTML=!fMode&&T.length?T.map(t=>`<button data-ft="${t[0]}">${esc(t[1])} ✕</button>`).join('')+(T.length>1?'<button class="clr" data-ft="all">清除全部</button>':''):''}
   {const n=['hs','hsl','hsw','hh'].filter(i=>$(i).checked).length+($('hp').value!=='hide'?1:0);$('hpx').checked=$('hp').value==='all';$('fcnt').textContent=n?' · '+n:'';$('fmore').classList.toggle('on',n>0)}
   $('dt').textContent=new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
-  const CN={all:0,pre:0,have:0,sell:0,sold:0},fcN=HT()?'漢頓':$('fc').value;items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(it=>{if(!fMode&&!visB(o,it,fcN))return;const q=+it.qty||1,n=Math.min(q,sq(it)),r=q-n;CN.all+=q;if(o.status==='pre'&&!it.got)CN.pre+=q;else if(o.status!=='pre'||it.got)CN.have+=r;if(it.sell&&r>0)CN.sell+=r;if(r<=0)CN.sold+=n})});
+  const CN={all:0,pre:0,have:0,sell:0,sold:0},fcN=HT()?'漢頓':$('fc').value,fpxN=HT()&&$('hp').value==='all';items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(it=>{if(!fMode&&!visB(o,it,fcN,fpxN))return;const q=+it.qty||1,n=Math.min(q,sq(it)),r=q-n;CN.all+=q;if(o.status==='pre'&&!it.got)CN.pre+=q;else if(o.status!=='pre'||it.got)CN.have+=r;if(it.sell&&r>0)CN.sell+=r;if(r<=0)CN.sold+=n})});
   $('chips').innerHTML=[['all','全部'],['pre','預購中'],['have','已到貨'],['sell','要賣的'],['sold','已售出']].map(c=>`<button class="chip ${$('fs').value===c[0]?'on':''}" data-s="${c[0]}">${c[1]}<small style="opacity:.6;margin-left:4px;font-size:11px">${CN[c[0]]}</small></button>`).join('');
   $('isb').innerHTML=imgQ?`<div class="isb"><img loading="lazy" decoding="async" src="${imgQ.src}" alt=""><span>以圖搜尋：最像的排最前面</span><button type="button">取消</button></div>`:'';
   const W=view==='grid'&&!fMode;{const nc=items.filter(o=>o.cut&&o.status==='wish').length;if(W&&(nc||cutShow))$('isb').innerHTML+=`<div class="cutb"><button type="button" data-cutb="1">${cutShow?'‹ 回到想買':'✂️ 被砍單紀錄 '+nc+' 筆 ›'}</button></div>`;if(!nc&&cutShow&&W)cutShow=false}$('chips').style.display=W?'none':'';
-  const q=$('q').value.trim().toLowerCase(),fs=W?'wish':$('fs').value,fc=HT()?'漢頓':$('fc').value,so=$('so').value;$('fc').style.display=HT()?'none':'';
+  const q=$('q').value.trim().toLowerCase(),fs=W?'wish':$('fs').value,fc=HT()?'漢頓':$('fc').value,fpx=HT()&&$('hp').value==='all',so=$('so').value;$('fc').style.display=HT()?'none':'';
   const okO=o=>{
-    if(fs!=='all'&&fs!=='sell'&&!(fs==='sold'?(o.status==='sold'||soldUnits(o)>0):fs==='have'?(o.status==='have'||(o.status==='pre'&&o.items.some(i=>i.got))):o.status===fs))return false;if(!o.items.some(i=>vis(o,i,fc)))return false;
+    if(fs!=='all'&&fs!=='sell'&&!(fs==='sold'?(o.status==='sold'||soldUnits(o)>0):fs==='have'?(o.status==='have'||(o.status==='pre'&&o.items.some(i=>i.got))):o.status===fs))return false;if(!o.items.some(i=>vis(o,i,fc,fpx)))return false;
     if(!W&&(fs==='all'||fs==='sell')&&o.status==='wish')return false;
     if(W&&(cutShow?!o.cut:(o.cut&&!o.cut.w)))return false;
     if(HSE()&&o.status==='sold')return false;
@@ -1213,7 +1214,7 @@ function render(){try{cloudUI()}catch(e){}
       const mP=isM(o)&&!isGF(it)?rawUnit(o,it)*u/(effRate(o)||1)+txI(o,it)*(u/q):null;
       const shu=isGF(it)?0:o.shipBy==='p'&&sub(o)>0?shipX(o)*(+it.price||0)*u/sub(o):shipPos(o)*u/(paidU(o)||1)-discLine(o,it)*(u/q);
       const gt=o.status==='pre'&&!!it.got;if(o.status==='pre'&&((fs==='have'&&!gt)||(fs==='pre'&&gt)))return;
-      if(!vis(o,it,fc))return;if(fs==='have'&&r<=0)return;if(fs==='sold'&&(n<=0||r>0))return;if(HSE()&&r<=0)return;
+      if(!vis(o,it,fc,fpx))return;if(fs==='have'&&r<=0)return;if(fs==='sold'&&(n<=0||r>0))return;if(HSE()&&r<=0)return;
       cells.push({o,ix:o.items.indexOf(it),ed:it.ed||'',rec:dIsRec(o,it),sl:!!it.sell,sn:n,rn:r,q:u,base:it.name||'未命名',hid:!!(it.hide||it.mg),cat:ic(o,it),name:(it.sell&&r>0?'💰 ':'')+(it.name||'未命名')+(n>0&&r>0?' ×'+u:q>1&&n===0?' ×'+q:''),img:it.img?it.img.s:cover(o),price:giftO(o)?(+it.price||0)*u:isGF(it)?0:mP!=null?mP:(+it.price||0)*u+shu+bagLine(o,it)*(u/q),gift:giftO(o)?giftL(o):isGF(it)?GFL:null,tag:n>=q?'已售出':n>0?'已售 '+n+'/'+q:'',cu:!!it.cu,np:isNP(it),sp:+it.sp||0,st:gt?'have':undefined,ch:it.ch||'',avgNT:it.avg?unitCost(o,it)*u:null});
     });
     else cells.push({o,ix:-1,ed:o.items.length===1?(o.items[0].ed||''):'',q:o.items.length===1?(+o.items[0].qty||1):0,base:o.items.length===1?(o.items[0].name||''):'',hid:o.items.every(i=>i.hide||i.mg),cat:ic(o,o.items[0]),name:(o.items.some(i=>i.sell&&sq(i)<(+i.qty||1))?'💰 ':'')+title(o),img:(o.items.length===1&&o.items[0].img)?o.items[0].img.s:cover(o),price:giftO(o)?sub(o):total(o),gift:giftO(o)?giftL(o):o.items.every(isGF)?GFL:null,np:o.items.every(isNP),ch:o.items.length===1?(o.items[0].ch||''):'',avgNT:(o.items.length===1&&o.items[0].avg)?unitCost(o,o.items[0])*(+o.items[0].qty||1):null});
