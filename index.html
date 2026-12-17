@@ -443,7 +443,8 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 .top>.tr{display:flex;gap:6px;justify-content:flex-end;align-items:center}
 #cloud{position:relative}#cloud[hidden]{display:none}
 #cloud.ok{color:var(--mu)}
-.sc .si{position:relative}.edo{position:absolute;left:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;line-height:1;box-shadow:0 0 0 2px var(--card),0 1px 3px #0003;z-index:1}
+.sc .si{position:relative}.gln .edt{font-size:10.5px;vertical-align:0}
+.edo{position:absolute;left:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;line-height:1;box-shadow:0 0 0 2px var(--card),0 1px 3px #0003;z-index:1}
 /* 「送」掛在金額左邊，不佔位置，上下兩行金額才會跟一般卡片一樣置中對齊 */
 .gfa{position:relative;display:inline-block}.gfi.gfs{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:3px;font-family:inherit;font-weight:700;font-size:.8em;white-space:nowrap}
 /* v584：賣出紀錄的編輯頁，賣出總額是主要金額 */
@@ -529,7 +530,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v588・12/17';
+const APPV='v589・12/17';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1116,7 +1117,11 @@ const EDC={'日版':'#c0574a','韓版':'#4f6fa6','台版':'#5a8a4c','陸版':'#c
 const edC=ed=>EDC[ed]||EDP[[...String(ed)].reduce((a,c)=>a+c.codePointAt(0),0)%EDP.length];
 /* v587：櫃子卡片的版本標籤不放在名字前面（會把名字擠掉）。v588：改成一個字的小圓圈（日／韓／港…），貼在照片左下角、大半在照片外面，不擋商品；商品頁標題和列表模式空間夠，照舊放名字前面 */
 const edN=(ed,name)=>{name=String(name||'');if(!ed)return name;let n=name,pre='';if(n.startsWith('💰 ')){pre='💰 ';n=n.slice(3)}if(n.startsWith(ed))n=n.slice(ed.length).replace(/^\s+/,'');return pre+(n||name)};
-const edO=c=>c&&c.ed&&!c.grp?'<span class="edo" style="background:'+edC(c.ed)+'" aria-label="'+esc(c.ed)+'">'+esc([...String(c.ed)][0]||'')+'</span>':'';
+/* v589：合在一起的卡片（同名的好幾筆、自己留＋幫朋友買）也要顯示版本：裡面有設版本的都一樣就顯示那一個；有兩種以上就並排顯示（最多 3 個） */
+const edsOf=c=>!c?[]:c.grp?(c.eds||[]):c.ed?[c.ed]:[];
+const edO=c=>edsOf(c).slice(0,3).map((e,i)=>'<span class="edo" style="background:'+edC(e)+(i?';left:'+(-5+i*16)+'px':'')+'" aria-label="'+esc(e)+'">'+esc([...String(e)][0]||'')+'</span>').join('');
+const edTags=E=>E.map(e=>'<span class="edt" style="background:'+edC(e)+'">'+esc(e)+'</span>').join('');
+const edHc=c=>c&&c.grp&&c.eds&&c.eds.length>1?edTags(c.eds)+esc(c.name):edH(c.ed,c.name);
 const edH=(ed,name)=>{name=String(name||'');if(!ed)return esc(name);let n=name,pre='';if(n.startsWith('💰 ')){pre='💰 ';n=n.slice(3)}if(n.startsWith(ed))n=n.slice(ed.length).replace(/^\s+/,'');return esc(pre)+'<span class="edt" style="background:'+edC(ed)+'">'+esc(ed)+'</span>'+esc(n||name)};
 let VISX=0;
 const HT=()=>view==='shelf'&&!fMode&&S.cats.includes('漢頓');
@@ -1217,7 +1222,7 @@ function render(){try{cloudUI()}catch(e){}
   {const gk=c=>[c.cat,c.base.trim().toLowerCase(),c.rec&&c.tag==='已售出'?'已售出':'',c.ch||''].join('|'),keys=new Set(cells.filter(c=>c.q&&c.base).map(gk)),n0=cells.length,inL=new Set(l),byName=new Map();cells.forEach(c=>{if(c.q&&c.base){const n=c.base.trim().toLowerCase();if(!byName.has(n))byName.set(n,c)}});VISX=1;try{items.filter(o=>!inL.has(o)&&okO(o)).forEach(mk)}finally{VISX=0}
    cells.splice(n0).forEach(c=>{if(!(c.q&&c.base))return;if(keys.has(gk(c))){cells.push(c);return}const m=byName.get(c.base.trim().toLowerCase());if(m){c.cat=m.cat;c.ch=m.ch;c.tag=m.tag;cells.push(c)}})}
   {const G={},out=[];cells.forEach(c=>{if(!c.q||!c.base){out.push(c);return}const k=[c.cat,c.base.trim().toLowerCase(),c.rec&&c.tag==='已售出'?'已售出':'',c.ch||''].join('|');if(G[k]){G[k].push(c)}else{G[k]=[c];out.push(G[k])}});
-   cells.length=0;out.forEach(x=>{if(!Array.isArray(x)){cells.push(x);return}if(x.length===1){cells.push(x[0]);return}const f=x.find(c=>c.tag!=='已售出')||x[0],so_=x.filter(c=>c.tag==='已售出').length,mix=so_>0&&so_<x.length,gT=x.reduce((a,c)=>a+(c.sn!=null?c.sn+c.rn:c.q),0),gS=x.reduce((a,c)=>a+(c.sn||0),0),sq_=mix?gT:x.reduce((a,c)=>a+c.q,0);cells.push({...f,tag:mix?'':f.tag,grp:x,gmix:mix?[gS,gT]:null,name:f.base+' ×'+sq_,price:x.reduce((a,c)=>a+c.price,0),twg:x.reduce((a,c)=>a+tw(c.o,(+c.price||0)-(cTx(c)||0)),0),gmc:new Set(x.map(c=>c.o.cur||'TWD')).size>1,avgNT:x.every(c=>c.avgNT!=null)?x.reduce((a,c)=>a+c.avgNT,0):null,hid:x.every(c=>c.hid),bdh:(()=>{const seen=new Set();return ((mix?`<span class="bd sold">已售 ${gS}/${gT}</span>`:'')+x.map(c=>c.tag==='已售出'?(mix?'':`<span class="bd sold">${c.tag}</span>`):bd(c.o,c.st)).join('')).match(/<span[^>]*>.*?<\/span>/g)?.filter(h=>{const t=h.replace(/<[^>]*>/g,'');if(seen.has(t))return false;seen.add(t);return true}).join('')||''})()})});
+   cells.length=0;out.forEach(x=>{if(!Array.isArray(x)){cells.push(x);return}if(x.length===1){cells.push(x[0]);return}const f=x.find(c=>c.tag!=='已售出')||x[0],so_=x.filter(c=>c.tag==='已售出').length,mix=so_>0&&so_<x.length,gT=x.reduce((a,c)=>a+(c.sn!=null?c.sn+c.rn:c.q),0),gS=x.reduce((a,c)=>a+(c.sn||0),0),sq_=mix?gT:x.reduce((a,c)=>a+c.q,0),gE=[...new Set(x.map(c=>c.ed).filter(Boolean))];cells.push({...f,ed:gE.length===1?gE[0]:'',eds:gE,tag:mix?'':f.tag,grp:x,gmix:mix?[gS,gT]:null,name:f.base+' ×'+sq_,price:x.reduce((a,c)=>a+c.price,0),twg:x.reduce((a,c)=>a+tw(c.o,(+c.price||0)-(cTx(c)||0)),0),gmc:new Set(x.map(c=>c.o.cur||'TWD')).size>1,avgNT:x.every(c=>c.avgNT!=null)?x.reduce((a,c)=>a+c.avgNT,0):null,hid:x.every(c=>c.hid),bdh:(()=>{const seen=new Set();return ((mix?`<span class="bd sold">已售 ${gS}/${gT}</span>`:'')+x.map(c=>c.tag==='已售出'?(mix?'':`<span class="bd sold">${c.tag}</span>`):bd(c.o,c.st)).join('')).match(/<span[^>]*>.*?<\/span>/g)?.filter(h=>{const t=h.replace(/<[^>]*>/g,'');if(seen.has(t))return false;seen.add(t);return true}).join('')||''})()})});
    cells.forEach(c=>{if(c.ch&&c.ch!==c.cat&&!String(c.name).includes(c.ch))c.name=c.name+'・'+c.ch});
    window.GRP=cells.filter(c=>c.grp)}
   if(fMode){const RK={pre:0,unpaid:1,tohand:1,given:2},st=c=>{const it=fitOf(c);return it?RK[flSt(c.o,it)]:1},dt=c=>c.o.eta||c.o.recvDate||c.o.buyDate||'';cells.sort((a,b)=>st(a)-st(b)||(st(a)===0?dt(a).localeCompare(dt(b)):dt(b).localeCompare(dt(a))))}
@@ -1238,7 +1243,7 @@ function render(){try{cloudUI()}catch(e){}
     return}
   $('main').innerHTML=vw==='grid'
    ?`<div class="cab g4 stk"><div class="shf"><div class="shr">${cells.map(c=>`<div class="sc${c.hid?' hid':''}" data-id="${c.o.id}" data-ix="${c.ix}"${c.grp?` data-grp="${GRP.indexOf(c)}"`:''}>${c.grp?'':HB(c)}<div class="bds">${cb(c)}${qsBd(c)}</div><div class="si">${c.img?`<img loading="lazy" decoding="async" ${IS(c.img,'t')} alt="">`:'<span style="font-size:11px;color:var(--mu)">無圖</span>'}${edO(c)}</div><div class="nm">${esc(edN(c.ed,c.name))}</div><div class="pr">${qsPr(c,cp(c))}${qsTag(c)}</div></div>`).join('')}</div></div></div>`
-   :`${fMode?fTop():''}<div class="list">${cells.map((c,ci)=>{const o=c.o;const fd=fMode&&(()=>{const it=fitOf(c);return it&&flSt(c.o,it)==='given'})();return `<div class="row${c.hid?' hid':''}${fd?' fdone':''}${fs!=='sold'&&(c.grp?c.grp.every(m=>m.tag==='已售出'):c.tag==='已售出')?' so':''}" data-id="${o.id}" data-ix="${c.ix}"${c.grp?` data-grp="${GRP.indexOf(c)}"`:''}><div class="im">${im(c)}</div><div class="mt"><div class="nm">${edH(c.ed,c.name)}</div><small><span class="bds">${fMode?'':cb(c).replace(/<span class="bd sold">.*?<\/span>/g,'')+qsBd(c)}${fMode?'':`<span class="bd cat${c.cat&&S.cats.includes(c.cat)?'':' no'}">${esc(c.cat||'未分類')}</span>`}</span><span class="sl">${esc(o.seller||o.src||'')}${dk(o)?' · '+fmt(dk(o)):''}</span></small>${fchips(c)}</div><div class="pr">${qsPr(c,c.gift||c.np||c.cu?cp(c):c.grp&&c.twg!=null?gpp(c):o.cur==='TWD'&&!(cTx(c)>0)?money(o,c.price):pp(o,c.price,cTx(c)))}${qsTag(c)}${fMode?'':stk(c)}</div>${c.grp?'':HB(c)}</div>`}).join('')}</div>`;
+   :`${fMode?fTop():''}<div class="list">${cells.map((c,ci)=>{const o=c.o;const fd=fMode&&(()=>{const it=fitOf(c);return it&&flSt(c.o,it)==='given'})();return `<div class="row${c.hid?' hid':''}${fd?' fdone':''}${fs!=='sold'&&(c.grp?c.grp.every(m=>m.tag==='已售出'):c.tag==='已售出')?' so':''}" data-id="${o.id}" data-ix="${c.ix}"${c.grp?` data-grp="${GRP.indexOf(c)}"`:''}><div class="im">${im(c)}</div><div class="mt"><div class="nm">${edHc(c)}</div><small><span class="bds">${fMode?'':cb(c).replace(/<span class="bd sold">.*?<\/span>/g,'')+qsBd(c)}${fMode?'':`<span class="bd cat${c.cat&&S.cats.includes(c.cat)?'':' no'}">${esc(c.cat||'未分類')}</span>`}</span><span class="sl">${esc(o.seller||o.src||'')}${dk(o)?' · '+fmt(dk(o)):''}</span></small>${fchips(c)}</div><div class="pr">${qsPr(c,c.gift||c.np||c.cu?cp(c):c.grp&&c.twg!=null?gpp(c):o.cur==='TWD'&&!(cTx(c)>0)?money(o,c.price):pp(o,c.price,cTx(c)))}${qsTag(c)}${fMode?'':stk(c)}</div>${c.grp?'':HB(c)}</div>`}).join('')}</div>`;
 }
 
 /* editor */
@@ -1277,6 +1282,8 @@ function openGD(ids){
   const f=L[0],q=GALL.reduce((a,x)=>a+x.gq,0),nt=Math.round(L.reduce((a,x)=>a+unitCost(x.o,x.it)*(+x.it.qty||1),0)/(L.reduce((a,x)=>a+(+x.it.qty||1),0)||1));
   const img=(L.find(x=>x.it.img)||{it:{}}).it.img;const im=img?img.s:cover(f.o);
   const base=(f.it.name||'未命名').replace(/\s*×\d+$/,'');
+  /* v589：合併頁的標題也顯示版本；每一行的版本不一樣（或有的沒設）時，各行自己標出來 */
+  const gEA=[...L,...FR].map(x=>x.it.ed||''),gE=[...new Set(gEA.filter(Boolean))],gEmix=gE.length>1||(gE.length===1&&gEA.some(e=>!e));
   const hv=lv(f.o,f.it);
   let gprog='';const pr=L.filter(x=>x.o.status==='pre'&&x.o.eta).sort((a,b)=>a.o.eta<b.o.eta?-1:1)[0];
   if(pr){const o=pr.o,d0=new Date(today()+'T00:00'),e=new Date(o.eta+'T00:00'),st=new Date((o.buyDate||o.start||today())+'T00:00');const dl=Math.round((e-d0)/864e5),span=Math.max(1,Math.round((e-st)/864e5)),pct=Math.max(4,Math.min(100,Math.round((1-dl/span)*100)));
@@ -1289,10 +1296,10 @@ function openGD(ids){
     const pay=bal(o)>0?'<span class="np">'+(PAY[o.pay]||'未付款')+'</span>':'<span class="okp">已付清</span>';
     const hd=`<div class="glh"><b>${esc(o.seller||o.src||'未填來源')}</b><span class="g2">${fmt(o.buyDate)?'<span>'+esc(fmt(o.buyDate))+'</span>':''}${o.status!=='pre'?'<span>'+(ST[o.status]||'')+'</span>':(o.eta?'<span>預計 '+fmt(o.eta)+'</span>':'')}${late?'<span class="lp">已逾期</span>':''}${pay}</span></div>`;
     /* 幫朋友買的合成一行：件數、金額加總，不顯示朋友名字 */
-    const fr=g.rows.filter(x=>x.ow[0]==='fr'),R2=g.rows.filter(x=>x.ow[0]!=='fr').map(x=>{const qq=x.gq;return {ix:x.ix,ow:x.ow,qq,p:(+x.it.price||0)*qq,ntp:Math.round(unitCost(o,x.it)*qq),sub2:x.part?'':(x.it.note||''),sp:x.ow[0]==='so'?Math.round(+x.it.sp||0):0,cu:!!x.it.cu||isNP(x.it),mg:!!x.it.mg}});
-    if(fr.length)R2.push({ix:fr[0].ix,ow:['fr','幫朋友買'],qq:fr.reduce((a,x)=>a+(+x.it.qty||1),0),p:fr.reduce((a,x)=>a+(+x.it.price||0)*(+x.it.qty||1),0),ntp:Math.round(fr.reduce((a,x)=>a+unitCost(o,x.it)*(+x.it.qty||1),0)),sub2:''});
+    const fr=g.rows.filter(x=>x.ow[0]==='fr'),R2=g.rows.filter(x=>x.ow[0]!=='fr').map(x=>{const qq=x.gq;return {ix:x.ix,ow:x.ow,qq,p:(+x.it.price||0)*qq,ntp:Math.round(unitCost(o,x.it)*qq),sub2:x.part?'':(x.it.note||''),ed:x.it.ed||'',sp:x.ow[0]==='so'?Math.round(+x.it.sp||0):0,cu:!!x.it.cu||isNP(x.it),mg:!!x.it.mg}});
+    if(fr.length)R2.push({ix:fr[0].ix,ow:['fr','幫朋友買'],qq:fr.reduce((a,x)=>a+(+x.it.qty||1),0),p:fr.reduce((a,x)=>a+(+x.it.price||0)*(+x.it.qty||1),0),ntp:Math.round(fr.reduce((a,x)=>a+unitCost(o,x.it)*(+x.it.qty||1),0)),sub2:'',eds:[...new Set(fr.map(x=>x.it.ed).filter(Boolean))]});
     return `<div class="dcd gl2">${hd}${R2.map(x=>{const qq=x.qq,p=x.p,ntp=x.ntp,sub2=x.sub2;
-      return `<div class="glr go" data-oid="${o.id}" data-oix="${x.ix}"><span class="ow ${x.ow[0]}">${x.ow[1]}</span><span class="glq">${qq} 件</span>${sub2?`<em class="gln">${esc(sub2)}</em>`:'<em class="gln"></em>'}<span class="glp">${x.sp>0?`<b>賣出 NT$${x.sp.toLocaleString()}</b><small>${x.mg?'已併入買進商品':x.cu?'成本不明':'成本 NT$'+ntp.toLocaleString()}</small>`:`<b>NT$${ntp.toLocaleString()}</b>${o.cur!=='TWD'?'<small>'+money(o,p)+'</small>':''}`}</span></div>`}).join('')}</div>`}).join('');
+      return `<div class="glr go" data-oid="${o.id}" data-oix="${x.ix}"><span class="ow ${x.ow[0]}">${x.ow[1]}</span><span class="glq">${qq} 件</span><em class="gln">${gEmix?edTags(x.eds||(x.ed?[x.ed]:[])):''}${sub2?esc(sub2):''}</em><span class="glp">${x.sp>0?`<b>賣出 NT$${x.sp.toLocaleString()}</b><small>${x.mg?'已併入買進商品':x.cu?'成本不明':'成本 NT$'+ntp.toLocaleString()}</small>`:`<b>NT$${ntp.toLocaleString()}</b>${o.cur!=='TWD'?'<small>'+money(o,p)+'</small>':''}`}</span></div>`}).join('')}</div>`}).join('');
   /* 整組都是賣出紀錄（成本不明）：上面那格不顯示沒意義的「單件成本 NT$0」，改顯示賣出合計 */
   const gRec=L.every(x=>dIsRec(x.o,x.it)&&(x.it.cu||isNP(x.it))),gSold=Math.round(L.reduce((a,x)=>a+(sq(x.it)>0?(+x.it.sp||0):0),0));
   /* 版面跟單一商品頁統一：上面一張「分類／標籤／歸屬／角色」、一張「數量／單件成本／賣出或付款」。
@@ -1306,7 +1313,7 @@ function openGD(ids){
   const gs3=`<div class="dcd ds3"><div><small>數量</small><b>${q} 件</b></div><div><small>單件成本</small><b${gRec?' class="sm"':''}>${gRec?'不明':'NT$'+nt.toLocaleString()}</b></div><div><small>${g3[0]}</small><b class="${g3[2]}">${g3[1]}</b></div></div>`;
   DV.innerHTML=`<div class="mh">${dvNb()}<button id="dcx" aria-label="關閉"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
   <div class="dvp"><i class="tp"></i><span class="dch"><span>${f.o.cut&&f.o.status==='wish'?'被砍單':ST[f.o.status]||''}</span></span><div class="dvi">${im?`<img loading="lazy" decoding="async" ${IS(im,'f')} alt="">`:''}</div></div>
-  <div class="dvb"><div class="dvn">${esc(base)}</div><div class="dvs"><span class="dvh">${dH(hv)}</span></div>
+  <div class="dvb"><div class="dvn">${gE.length===1?edH(gE[0],base):edTags(gE)+esc(base)}</div><div class="dvs"><span class="dvh">${dH(hv)}</span></div>
   ${gq4}${gs3}${gprog}${cards}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" id="gname" style="flex:1 1 40%">統一改名字</button><button class="btn" id="gimg" style="flex:1 1 40%">統一商品圖片</button><button class="btn" id="gcost" style="flex:1 1 100%">統一設定成本</button>${L.every(x=>dIsRec(x.o,x.it)&&!x.it.mg&&sq(x.it)>0&&+x.it.sp>0)?'<button class="btn" id="gmb" style="flex:1 1 100%;background:#d9efe7;color:#2f7a66;font-weight:700">🔗 這是我買進的商品賣掉的（併入、不重複算）</button>':''}</div></div>`;
   DV.classList.add('show');DV.scrollTop=0;fitGrid()}
 function openDetail(id,ix){
