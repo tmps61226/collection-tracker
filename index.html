@@ -448,6 +448,11 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 #cloud{position:relative}#cloud[hidden]{display:none}
 #cloud.ok{color:var(--mu)}
 .sc .si{position:relative}.gln .edt{font-size:10.5px;vertical-align:0}
+/* v594：長按選取 →「改版本」的選單：版本標籤放大到跟其他選單的字一樣大，排成兩排，不用往下滑 */
+#catbx .edt{font-size:17px;line-height:1.45;padding:3px 13px;margin:0;border-radius:10px}
+#catbx .edg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+#catbx .edg button{margin:0;text-align:center}
+#catbx .edg+button{text-align:center}
 .edo{position:absolute;left:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;line-height:1;box-shadow:0 0 0 2px var(--card),0 1px 3px #0003;z-index:1}
 /* 「送」掛在金額左邊，不佔位置，上下兩行金額才會跟一般卡片一樣置中對齊 */
 .gfa{position:relative;display:inline-block}.gfi.gfs{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:3px;font-family:inherit;font-weight:700;font-size:.8em;white-space:nowrap}
@@ -534,7 +539,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v593・12/17';
+const APPV='v594・12/17';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -4269,7 +4274,7 @@ function selExit(){selMode=false;selSet.clear();markSel()}
   $('catsh').addEventListener('click',e=>{const b=e.target.closest('[data-cs]');if(!b){if(e.target===$('catsh'))$('catsh').classList.remove('show');return}const c=S.cats[+b.dataset.cs];if(c===undefined||!selSet.size)return;$('catsh').classList.remove('show');
     putPrev().then(sid=>{if(!sid)return snapFail();let n=0;selSet.forEach(k=>{const i=k.lastIndexOf('|'),id=k.slice(0,i),ix=+k.slice(i+1),o=items.find(x=>x.id===id);if(!o)return;if(ix<0){o.cat=c;o.items.forEach(it=>{it.cat=c})}else if(o.items[ix])o.items[ix].cat=c;n++});selExit();save({undo:sid});renderCats();render();toast('已把 '+n+' 件改成「'+c+'」')})});
   /* v586：選取的商品一次設定版本（日版、韓版…或清除） */
-  $('seled').onclick=()=>{if(!selSet.size)return;$('catbx').innerHTML='<div style="font-weight:700;margin:0 4px 12px">把選取的 '+selSet.size+' 件設成哪個版本？</div>'+ED().map((c,i)=>`<button data-es="${i}"><b><span class="edt" style="background:${edC(c)}">${esc(c)}</span></b></button>`).join('')+'<button data-es="-1"><b style="color:var(--mu)">清除版本</b></button>';$('catsh').classList.add('show')};
+  $('seled').onclick=()=>{if(!selSet.size)return;$('catbx').innerHTML='<div style="font-weight:700;margin:0 4px 12px">把選取的 '+selSet.size+' 件設成哪個版本？</div><div class="edg">'+ED().map((c,i)=>`<button data-es="${i}"><b><span class="edt" style="background:${edC(c)}">${esc(c)}</span></b></button>`).join('')+'</div><button data-es="-1"><b style="color:var(--mu)">清除版本</b></button>';$('catsh').classList.add('show')};
   $('catsh').addEventListener('click',e=>{const b=e.target.closest('[data-es]');if(!b)return;const k0=+b.dataset.es,c=k0>=0?ED()[k0]:'';if(k0>=0&&c===undefined||!selSet.size)return;$('catsh').classList.remove('show');
     putPrev().then(sid=>{if(!sid)return snapFail();let n=0;const setI=it=>{if(c)it.ed=c;else delete it.ed};selSet.forEach(k=>{const i=k.lastIndexOf('|'),id=k.slice(0,i),ix=+k.slice(i+1),o=items.find(x=>x.id===id);if(!o)return;if(ix<0)o.items.forEach(setI);else if(o.items[ix])setI(o.items[ix]);n++});selExit();save({undo:sid});render();toast(c?'已把 '+n+' 件設成「'+c+'」':'已清除 '+n+' 件的版本')})});
   $('seldel').onclick=()=>{if(!selSet.size)return;if(!confirm('要刪除選取的 '+selSet.size+' 件嗎？\n（刪除前會先自動備份，可在設定裡「還原」）'))return;
