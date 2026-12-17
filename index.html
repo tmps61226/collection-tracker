@@ -1847,11 +1847,10 @@ function shrink(file,max=640){return new Promise(res=>{const r=new FileReader();
 /* v592：訂單明細圖片（「＋新增」、截圖自動填表存下來的截圖）要放大看得清楚：
    寬最多 1000、高最多 3000（很長的截圖高最多 4000），不再把長邊縮到 640（手機截圖會只剩 294 寬，字糊掉）。
    沒有透明背景的存成 JPEG（iPhone 不能存 WebP，會變成很大的 PNG）；有透明背景的照舊走 shrink（640、保留透明）。
-   已經夠小的 JPEG 原樣保留，不再壓一次 */
+   每張都重新存過（跟以前一樣），所以照片裡夾帶的拍攝資訊（例如地點）不會跟著存進去 */
 const hiK=(w,h)=>Math.min(1,1000/w,(h>w*2.5?4000:3000)/h);
 function shrinkHi(file){return new Promise(res=>{const old=()=>shrink(file).then(res,()=>res(null));const r=new FileReader();r.onerror=()=>res(null);r.onload=()=>{const im=new Image();im.onerror=()=>res(null);im.onload=()=>{try{
-  const w=im.width,h=im.height,k=hiK(w,h),m=/^data:[^;,]*;base64,(.*)$/.exec(r.result),jpg=!!m&&m[1].slice(0,4)==='/9j/';
-  if(jpg&&k===1&&m[1].length<800000){res('data:image/jpeg;base64,'+m[1]);return}
+  const w=im.width,h=im.height,k=hiK(w,h),jpg=/^data:[^;,]*;base64,\/9j\//.test(String(r.result).slice(0,120));
   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);
   if(!jpg){const d=g.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=16)if(d[i]<250){old();return}}
   g.globalCompositeOperation='destination-over';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
