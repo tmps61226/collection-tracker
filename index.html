@@ -562,7 +562,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v603・12/18';
+const APPV='v604・12/18';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -4192,6 +4192,11 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
     {const od=ymd(e.od)||(!opt.shot&&e.ev==='new'&&e.at?iso(new Date(e.at)):'');if(od&&!p.od)p.od=od}
     if(!e.link&&!opt.shot&&e.side!=='sell'&&!(p.links||[]).length&&!p.lk0){p.lk0=1;const g=pkGuess(nm||p.name,e.shop||p.shop,e.amt,p.id,0,0,p.od);if(g&&g.sc>=.8)e.link=g.o.id}
     if(e.link&&items.some(o=>o.id===e.link)&&!(p.links||[]).includes(e.link)){A.forEach(x=>{if(x!==p&&x.links)x.links=x.links.filter(id=>id!==e.link)});p.links=(p.links||[]).concat(e.link)}
+    /* v604：清單裡已有的包裹還沒有真的物流單號（沒有取貨代碼；單號那格是空的，或只是訂單編號——Gmail 自動建的包裹就是這樣），
+       這次截圖上有 → 把託運單號補進去，Track.TW 才接得上（以前只補取貨代碼，託運單號會漏掉）。已經有單號的不動。
+       Gmail 自動建的包裹，物流是先猜的（蝦皮一律先當蝦皮店到店）：單號第一次進來時，物流也跟著同一張截圖上寫的 */
+    if(opt.shot&&!p.code&&(!p.trk||p.trk===p.ono)){const tk=e.trk&&e.trk!==p.ono&&e.trk!==e.code?str(e.trk,40):'';
+      if(e.code||tk){if(p.auto&&e.carrier&&e.carrier!=='其他'&&PK_CAR[e.carrier]!==undefined)p.carrier=e.carrier;if(tk){p.trk=tk;nUp++}}}
     if(e.code)p.code=str(e.code,40);
     lastUp(p,e);if(+e.amt>0&&!(+p.amt>0))p.amt=Math.round(+e.amt);if(!p.pay&&e.pay){if(/取貨付款|貨到付款|取貨時付/.test(e.pay))p.pay='cod';else if(/已付|信用卡|刷卡|轉帳|ATM|Pay|匯款/i.test(e.pay))p.pay='paid'}
     if(st>(+p.st||0)){p.st=st;p.ts=Date.now();if(st===2)nArr++;if(st===3){p.doneAt=ymd(e.d)||ymd(e.at)||today();nGot++;got.push(p)}else if(nNew===0||st>0)nUp++}});
@@ -4232,7 +4237,7 @@ function psDraw(){if(!PS)return;const M=$('dupm'),y=M.scrollTop,A=PKS(),RK={new:
   const cards=PS.L.map((r,i)=>{const e=r.e,p=pkFind(A,e),st=RK[e.ev],cur=p?(+p.st||0):-1,go=r.g&&e.side!=='sell'?items.find(o=>o.id===r.g&&o.status!=='wish'):null,gh=go&&go.status!=='pre',lk=go&&r.gon,canL=e.side!=='sell'&&!(p&&(p.links||[]).length);let act,col='#2f7a66',skip=false;
     if(!p){if(st===3){if(lk)act='已取件 → 記一筆已取件的包裹';else{act='已取件，包裹清單裡沒有這一筆 → '+(r.on?'記一筆已取件的包裹':'要新增請打勾');if(!r.on)col='#8a8372'}}else act='＋ 新增這個包裹'}
     else if(st>cur)act='更新「'+esc(p.name||'')+'」：'+PK_ST[cur]+' → '+PK_ST[st];
-    else{const chg=(e.due&&e.due!==p.due)||(e.place&&!p.place)||(e.code&&!p.code);act=chg?'更新「'+esc(p.name||'')+'」的取貨資料':'「'+esc(p.name||'')+'」已經是'+PK_ST[cur]+'，不用改';if(!chg){col='#8a8372';skip=true}}
+    else{const chg=(e.due&&e.due!==p.due)||(e.place&&!p.place)||(e.code&&!p.code)||(e.trk&&e.trk!==p.ono&&e.trk!==e.code&&!p.code&&(!p.trk||p.trk===p.ono));act=chg?'更新「'+esc(p.name||'')+'」的取貨資料':'「'+esc(p.name||'')+'」已經是'+PK_ST[cur]+'，不用改';if(!chg){col='#8a8372';skip=true}}
     r.skip=skip;if(r.on&&!skip){p?nU++:nN++}
     const nm=e.items.length?e.items[0].n:(e.shop||'（圖上沒有商品名稱）'),sb='border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;background:#efe9dc;color:#2a2622',sb2='border:0;border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;font-weight:600;background:#fff;color:#2a2622';
     return `<div class="cd" style="padding:14px;margin:10px 0;${skip?'opacity:.6':''}"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-pson="${i}"${r.on&&!skip?' checked':''}${skip?' disabled':''} style="width:22px;height:22px;flex:none;margin-top:2px;accent-color:#5fb59a"><div style="min-width:0;flex:1"><b style="font-size:15.5px;line-height:1.35;word-break:break-word">${esc(nm)}</b><div style="color:var(--mu);font-size:13px;margin-top:2px">${esc([e.items.length?e.shop:'',e.carrier,PK_ST[st]].filter(Boolean).join(' · '))}</div>

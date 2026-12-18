@@ -3,6 +3,7 @@
  *
  * 做什麼：每 15 分鐘看一次 Gmail，只讀「賣貨便」、「蝦皮」和「Track.TW」寄來的通知信，
  *         把包裹的進度（新訂單／已出貨／已到店／已取件）寫到你私人倉庫裡的 pkg-inbox.json。
+ *         蝦皮：「您的款項已確認」（剛付款、待出貨）也會讀，不用等到賣家出貨才出現。
  *         收藏櫃打開時會自己讀這個檔，更新「我的包裹」。
  *         另外（有填 TRACK_TOKEN 才會做）：每 2 小時把「我的包裹」裡還沒取件、有物流單號的包裹，
  *         拿去問 Track.TW 現在到哪了，把最新貨態一起寫進 pkg-inbox.json。資料來源：Track.TW（https://track.tw）。
@@ -19,7 +20,7 @@
  *   想看它讀到什麼、但不寫入：函式選「test」按執行，看下面的「執行記錄」。
  */
 var CFG = {
-  query: 'in:anywhere newer_than:4d {from:no-reply@sp88.com from:info@mail.shopee.tw from:stats.spx@shopee.com from:no-reply@track.tw}',
+  query: 'in:anywhere newer_than:10d {from:no-reply@sp88.com from:info@mail.shopee.tw from:stats.spx@shopee.com from:no-reply@track.tw}',
   file: 'pkg-inbox.json',
   keep: 400
 };
@@ -58,7 +59,7 @@ function run() {
 /** 只看判讀結果，不寫入任何地方 */
 function test() {
   var evs = collect_();
-  Logger.log('最近 4 天讀到 ' + evs.length + ' 則包裹通知：');
+  Logger.log('最近 10 天讀到 ' + evs.length + ' 則包裹通知：');
   evs.forEach(function (e) {
     Logger.log([e.at.slice(0, 16), e.src, e.side || '', e.ev, e.no, e.last || '', e.shop || '', (e.items || []).map(function (i) { return i.n + '×' + i.q; }).join('、'), e.place || '', e.due || '', e.code || '', e.amt || ''].join(' | '));
   });
@@ -193,9 +194,23 @@ function parseShopee_(sub, t) {
     if ((m = t.match(/取件完成時間\s*[：:][\s\t]*(\d{4}-\d{2}-\d{2})/))) ev.d = m[1];
     return ev;
   }
-  if (!(m = sub.match(/#\s*([0-9A-Z]{10,})/))) return null;
+  /* 退款／退貨／取消的信不是包裹進度（不要把「退款已完成」當成已取件） */
+  if (/退款|退貨|取消/.test(sub)) return null;
+  /* 「您的款項已確認」：剛下單付款、賣家還沒出貨 → 先建一個「待出貨」的包裹。
+     這封信的主旨沒有訂單編號，從內文的「訂單編號:」或「訂單#…」找（其他信照舊，一定要主旨有 #編號 才算） */
+  var paid = /款項已確認|付款已確認/.test(sub);
+  m = sub.match(/#\s*([0-9A-Z]{10,})/) || (paid && (t.match(/訂單編號\s*[：:][\s\t]*#?\s*([0-9A-Z]{10,})/) || t.match(/訂單\s*#\s*([0-9A-Z]{10,})/)));
+  if (!m) return null;
   ev.no = m[1];
-  if (/已送達|已完成|已取件/.test(sub)) ev.ev = 'picked';
+  if (paid) {
+    ev.ev = 'new';
+    var pm = t.match(/付款方式\s*[：:][\s\t]*([^\t\n]+)/), od = t.match(/訂單日期\s*[：:][\s\t]*(\d{4})年(\d{1,2})月(\d{1,2})日/), ad = t.match(/寄送地址\s*[：:][\s\t]*([^\t\n]+)/);
+    if (pm) ev.pay = pm[1].trim().slice(0, 20);
+    if (od) ev.od = ymd_(od[1], od[2], od[3]);
+    /* 只記取件的門市名稱（○○店／○○門市）；宅配的住址、收件人、電話都不記 */
+    if (ad) { var st = ad[1].trim().match(/^(.{2,30}?(?:店|門市))(?:\s|$)/); if (st && !/[市縣區路街巷號樓]/.test(st[1].replace(/門市$/, ''))) ev.place = st[1].trim(); }
+  }
+  else if (/已送達|已完成|已取件/.test(sub)) ev.ev = 'picked';
   else if (/已出貨|已寄出|出貨通知/.test(sub)) ev.ev = 'ship';
   else if (/已到店|已抵達|待取件|到貨/.test(sub)) ev.ev = 'arrive';
   else return null;
