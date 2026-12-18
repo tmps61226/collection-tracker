@@ -562,7 +562,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v604・12/18';
+const APPV='v605・12/18';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1246,7 +1246,10 @@ function render(){try{cloudUI()}catch(e){}
     const h=[o.items.map(i=>i.name+' '+(i.cat||'')+' '+(i.note||'')+' '+(i.ed||'')+(Array.isArray(i.qs)?' '+i.qs.map(q=>q&&q.s||'').join(' '):'')).join(' '),o.seller,o.src,o.cat,o.note].join(' ').toLowerCase();return h.includes(q)||STAL.some(([re,al])=>re.test(h)&&al.some(w=>w.includes(q)))};
   let l=items.filter(okO);
   const RK={pre:0,have:1,wish:2,sold:3},dk=o=>o.buyDate||o.recvDate||(o.status==='wish'?idD(o):'');
-  l.sort((a,b)=>so==='price'?tw(b,total(b))-tw(a,total(a)):so==='pasc'?tw(a,total(a))-tw(b,total(b)):so==='recv'?((b.recvDate||'').localeCompare(a.recvDate||'')||dk(b).localeCompare(dk(a))):so==='eta'?(!a.eta&&!b.eta?0:!a.eta?1:!b.eta?-1:b.eta.localeCompare(a.eta)):dk(b).localeCompare(dk(a))||(b.recvDate||b.eta||'').localeCompare(a.recvDate||a.eta||''));
+  /* v605：購買日一樣的時候本來用「到貨日／預計到貨」比（晚的在前）——那是給預購中、已到貨用的。兩筆都是想買時改用加入的時間（訂單編號裡的時間，最新加的在前），
+     不然截圖上剛好有寫預計到貨的那一件會一直排第一 */
+  const idT=o=>{const m=/^o(\d{12,14})/.exec((o&&o.id)||'');return m?+m[1]:0},tie=(a,b)=>a.status==='wish'&&b.status==='wish'?idT(b)-idT(a):(b.recvDate||b.eta||'').localeCompare(a.recvDate||a.eta||'');
+  l.sort((a,b)=>so==='price'?tw(b,total(b))-tw(a,total(a)):so==='pasc'?tw(a,total(a))-tw(b,total(b)):so==='recv'?((b.recvDate||'').localeCompare(a.recvDate||'')||dk(b).localeCompare(dk(a))):so==='eta'?(!a.eta&&!b.eta?0:!a.eta?1:!b.eta?-1:b.eta.localeCompare(a.eta)):dk(b).localeCompare(dk(a))||tie(a,b));
   
   /* 朋友頁有自己的搜尋，收藏的搜尋或篩選沒有結果時不能擋住朋友頁 */
   if(!l.length&&!fMode){$('dt').textContent='收藏 '+items.filter(o=>o.status!=='wish').reduce((a,o)=>a+o.items.reduce((b,i)=>b+(+i.qty||1),0),0)+' 件 · 目前顯示 0 件';$('main').innerHTML='<div class="empty">'+(items.length?(W?'還沒有想買的商品<br>按下方 ＋ 新增，選「想買」':'找不到符合的訂單'):'還沒有任何收藏<br>按下方 ＋ 新增第一件')+'</div>';return}
@@ -2065,6 +2068,9 @@ const SHOT_SCHEMA=()=>({type:'OBJECT',properties:{
   pay:{type:'STRING',enum:['unpaid','deposit','paid','cod']},deposit:{type:'NUMBER'},twTotal:{type:'NUMBER'},rate:{type:'NUMBER'},payMethod:{type:'STRING',enum:['cash','card','']},feeAmt:{type:'NUMBER'},eta:{type:'STRING'},category:{type:'STRING'},orig:{type:'STRING'},
   items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},category:{type:'STRING'},qty:{type:'NUMBER'},price:{type:'NUMBER'},img:{type:'INTEGER'},box:{type:'ARRAY',items:{type:'NUMBER'}}},required:['name','qty','price']}}
 },required:['items']});
+/* v605：辨識不知道今天是哪一天，圖上的日期又常常沒寫年份（「一月底出貨」「12/25 前取貨」），它只好自己猜一個年份（猜過 2025）。
+   所以每個會讀日期的辨識，都告訴它今天的日期，和沒寫年份時要怎麼推 */
+const aiYear=()=>`今天是 ${today()}（只用來推算年份，不要把今天當成圖上的日期填進去）。圖上的日期有寫年份就照圖上的；沒寫年份時：「預計到貨／預計出貨／發售」「取貨期限」這種還沒到的日期，取今天或今天之後最近的那一個（例如現在是 12 月，圖上寫「一月底出貨」就是明年的 1 月 31 日，寫「12/25 到貨」就是今年的 12 月 25 日）；「下單／付款／貼文／留言／取件／完成」這種已經發生的日期，取今天或今天之前最近的那一個。只寫「X月底」或只寫月份時填那個月的最後一天，「X月中」填 15 日，「X月初」填 5 日。`;
 function shotPrompt(n){return `你是繁體中文訂單辨識器。以下 ${n} 份內容（圖片、PDF 或文字檔）屬於同一筆預購或訂單，請整合成一筆，依指定格式回傳 JSON。
 圖片可能是：蝦皮／賣貨便訂單、LINE 社群喊單（貼文加留言）、日韓商品頁截圖、代購或使用者自己整理的「清單／明細表」。
 
@@ -2081,7 +2087,7 @@ box 是該品項商品照片在那張圖裡的位置 [ymin,xmin,ymax,xmax]，0�
 ship 填這筆訂單的「運費」（也可能叫運送費、物流費、店到店運費、配送費、國際運費；例如賣貨便畫面「運費 $38」就填 38），單位和 currency 相同，不要把運費算進任何品項的 price。若寫「免運」或運費被「運費折抵／運費券」全額抵掉，ship 填 0；只抵一部分就填實際還要付的運費。若有用「運費抵用券／免運券／運費折抵」（例如賣貨便「運費 $38」下面一行「使用運費抵用券 −$38」），shipCoupon 填 true、shipOff 填被抵掉的運費（這個例子 ship 填 0、shipOff 填 38）；賣家本身寫「免運」、沒有用券，shipCoupon 填 false、shipOff 填 0。disc 填整筆訂單的折扣金額（優惠券、折價券、滿額折、會員折扣、蝦幣折抵等，正數；例如「優惠券 −$50」填 50），運費折抵不算在這裡，沒有就填 0。total 填圖上最後的「應付總金額／訂單金額／總計／實付金額」（運費含在內、已扣掉折扣的實付數字），看不到就填 0。
 
 【日期】
-只讀圖上真的出現的日期，年份用西元四位數 YYYY-MM-DD；手機最上面的狀態列時間（例如 02:22）不是日期，要忽略；不要編造、不要用今天的日期。「訂單成立／下單／付款」的日期填 buyDate；「買家取件成功／已送達／訂單已完成／已收貨」的日期填 recvDate，並且 status 填 have。只看得到取件日期時，buyDate 也填同一天。預計到貨日填 eta（圖上若寫「預計到手／預計到貨／預計收貨／預計出貨／預計發售」都算，一定要抓）；「建立時間／下單時間／成立時間／購買日期」填 buyDate。
+只讀圖上真的出現的日期，年份用西元四位數 YYYY-MM-DD；手機最上面的狀態列時間（例如 02:22）不是日期，要忽略；不要編造、不要用今天的日期。${aiYear()}「訂單成立／下單／付款」的日期填 buyDate；「買家取件成功／已送達／訂單已完成／已收貨」的日期填 recvDate，並且 status 填 have。只看得到取件日期時，buyDate 也填同一天。預計到貨日填 eta（圖上若寫「預計到手／預計到貨／預計收貨／預計出貨／預計發售」都算，一定要抓）；「建立時間／下單時間／成立時間／購買日期」填 buyDate。
 
 【喊單模式】
 若圖片是 LINE 社群／LINE VOOM 的團購貼文加留言串：貼文有商品照片、系列名稱、價格（例如「指定款150$」）、貼文時間與開單者（seller 填 LINE 社群的名稱，就是畫面最上面的社群標題，不是開單的人；看得到開單者時寫成「社群名稱（開單者）」，例如「ECHO SHOP（Z cup）」）。留言串裡每個人用「款式名+數量」喊單（如「漢頓 +1」「花小兔 +2」）。請只找暱稱為「${S.nick||'瓜呱'}」的留言，這些才是我的訂單：每則留言一個品項，name 寫成「系列名 款式名 商品類型」，qty 取自「+數字」（沒寫就是 1），price 取自貼文價格，buyDate 用我留言的時間，貼文若寫「預購」status 填 pre。別人的留言一律忽略。找不到我的留言時 items 留空並在 orig 說明原因。
@@ -2206,6 +2212,18 @@ async function doShot(files,re,O,quiet){
     const app=!re&&Array.isArray(O.items)&&O.items.some(i=>String(i&&i.name||'').trim()||+(i&&i.price)>0);
     const keep=app?JSON.parse(JSON.stringify(Object.assign({},O,{items:null,imgs:null}))):null,oldIt=app?O.items:null;let idx=null,dup=[],added=0;
     {const nd=v=>{const m=String(v||'').match(/(\d{4})\s*[-\/.年]\s*(\d{1,2})\s*[-\/.月]\s*(\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):''};d.eta=nd(d.eta);d.buyDate=nd(d.buyDate);d.recvDate=nd(d.recvDate)}
+    /* v605：年份的保險（辨識還是可能猜錯）。只看還沒到貨的（沒讀到收貨日、狀態不是已到貨）：
+       · 下單日在未來（比今天晚超過 1 天）→ 年份往回推到不晚於今天
+       · 預計到貨比基準日（有讀到下單日就用下單日，沒有就用今天）早超過 180 天 → 年份一定錯了，往後推到不早於基準日的那一年
+       · 早 180 天以內：可能真的逾期、也可能年份錯 → 不動，只在訊息裡提醒
+       · 下單日是 300 天以前、又還沒到貨 → 不動，只提醒 */
+    const yFix=[];
+    {const dOK=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||''),T=today(),sh=(v,k)=>{const y=+v.slice(0,4)+k,m=+v.slice(5,7);return y+'-'+v.slice(5,7)+'-'+String(Math.min(+v.slice(8,10),new Date(y,m,0).getDate())).padStart(2,'0')},dd=(a,b)=>Math.round((new Date(a+'T00:00')-new Date(b+'T00:00'))/864e5),got=dOK(d.recvDate)||d.status==='have';
+      if(dOK(d.buyDate)&&dd(d.buyDate,T)>1){const b0=d.buyDate;for(let k=1;k<=5&&dd(d.buyDate,T)>1;k++)d.buyDate=sh(b0,-k);yFix.push('下單日 '+fmt(b0)+' 還沒到，年份應該讀錯了，已改成 '+fmt(d.buyDate))}
+      else if(dOK(d.buyDate)&&!got&&!w0&&dd(T,d.buyDate)>300)yFix.push('下單日 '+fmt(d.buyDate)+' 是很久以前，請確認年份對不對');
+      if(dOK(d.eta)&&!got){const hasB=dOK(d.buyDate),ref=hasB?d.buyDate:T,gap=dd(ref,d.eta);
+        if(gap>180){const e0=d.eta;for(let k=1;k<=5&&dd(ref,d.eta)>0;k++)d.eta=sh(e0,k);yFix.push('預計到貨 '+fmt(e0)+' 比'+(hasB?'下單日':'今天')+'早很多，年份應該讀錯了，已改成 '+fmt(d.eta))}
+        else if(gap>0)yFix.push('預計到貨 '+fmt(d.eta)+' 比'+(hasB?'下單日':'今天')+'還早，請確認年份對不對')}}
     if(d.sourceType&&SRC.includes(d.sourceType))O.src=d.sourceType;
     if(d.seller)O.seller=d.seller;if(d.link)O.link=d.link;if(/^\d{4}-\d{2}-\d{2}$/.test(d.buyDate||''))O.buyDate=d.buyDate;
     if(CUR[d.currency])O.cur=d.currency;
@@ -2239,7 +2257,7 @@ async function doShot(files,re,O,quiet){
     DE();
     if(!good.length)M('沒辨識出品項（Gemini 回傳：'+d._raw.slice(0,90).replace(/\s+/g,' ')+'…）。請手動填，或換更清楚的截圖再試。');
     else if(app)M('（這次用了 '+(gReq-g0)+' 次請求）'+(added?'已在後面加上 '+added+' 個新品項（原本的 '+oldIt.length+' 個都沒動）':'沒有新的品項，原本的 '+oldIt.length+' 個都沒動')+(dup.length?'；有 '+dup.length+' 個跟原本的一樣（同名同價），沒有重複加：'+dup.slice(0,3).join('、')+(dup.length>3?'…':''):'')+(nc?'；自動截取 '+nc+' 張商品圖':'')+curWarn+'。運費、總額、日期沒有改，請檢查一下再儲存');
-    else M('（這次用了 '+(gReq-g0)+' 次請求）已填入 '+good.length+' 個品項'+(nc?'，自動截取 '+nc+' 張商品圖':'，沒偵測到商品圖，可點縮圖手動加圖')+'；原截圖已保留，請檢查一下再儲存'+(wSay?'。這筆照妳選的維持「想買」'+(d.eta?'（截圖上的預計到貨日先記著，之後改成「預購中」會帶出來）':''):''));
+    else M('（這次用了 '+(gReq-g0)+' 次請求）已填入 '+good.length+' 個品項'+(nc?'，自動截取 '+nc+' 張商品圖':'，沒偵測到商品圖，可點縮圖手動加圖')+'；原截圖已保留，請檢查一下再儲存'+(wSay?'。這筆照妳選的維持「想買」'+(d.eta?'（截圖上的預計到貨日先記著，之後改成「預購中」會帶出來）':''):'')+(yFix.length?'。⚠ '+yFix.join('；'):''));
   return{ok:good.length>0}
   }catch(e){M('辨識失敗：'+nice(e));return{ok:false,err:nice(e),quota:isQuota(e&&e.message)}}
 }
@@ -3641,7 +3659,7 @@ $('mbsh').addEventListener('click',e=>{const sh=$('mbsh');if(e.target===sh||e.ta
 const SV_SCHEMA=()=>({type:'OBJECT',properties:{orders:{type:'ARRAY',items:{type:'OBJECT',properties:{platform:{type:'STRING'},orderNo:{type:'STRING'},buyer:{type:'STRING'},soldDate:{type:'STRING'},goods:{type:'NUMBER'},ship:{type:'NUMBER'},total:{type:'NUMBER'},fee:{type:'NUMBER'},net:{type:'NUMBER'},cancelled:{type:'BOOLEAN'},items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},qty:{type:'NUMBER'},price:{type:'NUMBER'},amount:{type:'NUMBER'}},required:['name','qty']}}},required:['items']}}},required:['orders']});
 const svPrompt=(n,prev)=>`你是繁體中文「賣出訂單」辨識器。以下 ${n} 份內容是我（賣家）賣出商品的訂單明細截圖或照片，可能來自蝦皮、賣貨便、露天拍賣、旋轉拍賣、FB、LINE、IG 或任何平台，也可能是我自己整理的清單。請把每一筆訂單整理出來，依指定格式回傳 JSON。
 1. orders：每一筆訂單一個。同一筆訂單如果跨好幾張圖（往下捲動的連續截圖），要合併成一筆；每一張圖裡看得到的品項都要列出來，一個都不能漏。截圖上下重疊、同一個品項出現在兩張圖時只算一次。一張圖裡有好幾筆訂單就列好幾筆。
-2. platform：平台名稱（蝦皮、賣貨便、露天拍賣、旋轉拍賣、FB、LINE…），看不出來填空字串。orderNo：訂單編號（購物車編號、取消單編號、物流單號都不是訂單編號）。buyer：買家帳號或名稱。soldDate：訂單成立／付款／完成的日期，格式 YYYY-MM-DD，看不到填空字串。
+2. platform：平台名稱（蝦皮、賣貨便、露天拍賣、旋轉拍賣、FB、LINE…），看不出來填空字串。orderNo：訂單編號（購物車編號、取消單編號、物流單號都不是訂單編號）。buyer：買家帳號或名稱。soldDate：訂單成立／付款／完成的日期，格式 YYYY-MM-DD，看不到填空字串。${aiYear()}
 3. items：這筆訂單賣出的每一個品項。name 照圖上的字寫完整品名，後面加上規格／款式（例如「三麗鷗食玩 皇冠漢頓」），不要翻譯、不要自己改寫；qty 是數量；price 是單價（台幣）；amount 是這個品項的小計（單價×數量；圖上有折扣後的小計就以它為準）。
 4. goods：商品金額合計（不含運費）。ship：買家付的運費。total：買家實付總額。fee：平台手續費、金流費、成交手續費的合計，看不到填 0。net：我實際收到的金額（撥款金額／實收進帳／訂單進帳／預計撥款），看不到填 0。
 5. 運費、手續費、折價券、贈品說明都不是商品，不要列進 items。看不清楚的數字填 0，不要亂猜。金額都是一般的整數（例如 650），不要寫成很長的數字或科學記號。圖裡完全沒有賣出的訂單時 orders 留空陣列。
@@ -4217,6 +4235,7 @@ const psPrompt=n=>`你是繁體中文「包裹／物流」辨識器。以下 ${n
 6. status：wait＝訂單成立、待出貨；ship＝已出貨、運送中、配送中；arrive＝已到店、已送達門市、待取貨、可取件；picked＝已取貨、已完成、已簽收、已配達。
 7. mine：這個包裹是「我買的、我要去收」填 true；是「我賣的、寄給買家」填 false；看不出來填 true。
 8. amount：取貨要付的金額或訂單金額（台幣；有「應付總金額」就用它），看不到填 0。orderDate 填下單／訂購日期（YYYY-MM-DD，例如「訂購時間 2026/12/07 01:55」填 2026-12-07），看不到填空字串。賣貨便訂單明細的「配送單號」填在 pickupCode、「賣場名稱」填在 shop、「訂單狀態」以最後一個有時間的階段為準（已取件＝picked、已送達＝arrive、已寄件＝ship）。note：其他有用的一句話（例如「取貨付款」），沒有就填空字串。
+9. 日期的年份：${aiYear()}
 圖裡完全沒有包裹資訊時 packages 留空陣列。`;
 function psParse(j){let t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('').replace(/```json|```/g,'').trim();
   if(!t)throw new Error('Gemini 沒有回傳內容'+(j.promptFeedback&&j.promptFeedback.blockReason?'（被擋：'+j.promptFeedback.blockReason+'）':''));
