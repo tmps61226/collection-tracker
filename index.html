@@ -562,7 +562,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v598・12/18';
+const APPV='v599・12/18';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2193,9 +2193,12 @@ async function doShot(files,re,O,quiet){
     /* 截圖上的台幣如果剛好是「外幣 × 預設匯率／圖上匯率」算出來的參考價，不是刷卡實際扣款，就不填 */
     if(O.cur!=='TWD'&&+d.twTotal>0&&good.length){const T=total(O),calc=[+S.rates[O.cur]||0,+d.rate||0,fxRate(O.cur)].some(r=>r>0&&Math.abs(T*r-d.twTotal)<1);if(calc){d.twTotal=0;d.feeAmt=0}else O.twPaid=+d.twTotal}
     if(O.cur!=='TWD'){if(+d.rate>0)O.rate=+d.rate;if(d.payMethod==='card')O.pm='card';else if(d.payMethod==='cash')O.pm='cash';if(+d.twTotal>0&&+d.feeAmt>0){O.feeLater='1';O.feeAmt=+d.feeAmt}}
-    if(d.eta){O.eta=d.eta;O.start=O.buyDate||O.start;O.status='pre'}else if(['pre','wish','have'].includes(d.status))O.status=d.status;
-    if(/^\d{4}-\d{2}-\d{2}$/.test(d.recvDate||'')){O.recvDate=d.recvDate;if(!d.eta)O.status='have'}
-    if(/^\d{4}-\d{2}-\d{2}$/.test(d.recvDate||'')&&!/^\d{4}-\d{2}-\d{2}$/.test(d.buyDate||''))O.buyDate=d.recvDate;
+    /* v599：辨識前已經是「想買」的（從「＋」選想買、或先按了上面的「想買」），辨識完還是想買——截圖是預購貼文、寫了預計到貨日、寫已取件都一樣。
+       預計到貨日照樣記下來（想買的畫面不顯示，之後改成「預購中」就會帶出來）；收到貨的日期不填 */
+    const wSay=w0&&(!!d.eta||d.status==='pre'||d.status==='have'||/^\d{4}-\d{2}-\d{2}$/.test(d.recvDate||''));
+    if(d.eta){O.eta=d.eta;if(!w0){O.start=O.buyDate||O.start;O.status='pre'}}else if(!w0&&['pre','wish','have'].includes(d.status))O.status=d.status;
+    if(!w0&&/^\d{4}-\d{2}-\d{2}$/.test(d.recvDate||'')){O.recvDate=d.recvDate;if(!d.eta)O.status='have'}
+    if(!w0&&/^\d{4}-\d{2}-\d{2}$/.test(d.recvDate||'')&&!/^\d{4}-\d{2}-\d{2}$/.test(d.buyDate||''))O.buyDate=d.recvDate;
     if(O.status==='have'&&!O.recvDate)O.recvDate=today();
     if(w0&&O.status==='wish')O.buyDate=bd0||today();/* v582：想買的加入日期不被截圖上的日期（例如貼文時間）蓋掉 */
     let curWarn='';
@@ -2208,7 +2211,7 @@ async function doShot(files,re,O,quiet){
     DE();
     if(!good.length)M('沒辨識出品項（Gemini 回傳：'+d._raw.slice(0,90).replace(/\s+/g,' ')+'…）。請手動填，或換更清楚的截圖再試。');
     else if(app)M('（這次用了 '+(gReq-g0)+' 次請求）'+(added?'已在後面加上 '+added+' 個新品項（原本的 '+oldIt.length+' 個都沒動）':'沒有新的品項，原本的 '+oldIt.length+' 個都沒動')+(dup.length?'；有 '+dup.length+' 個跟原本的一樣（同名同價），沒有重複加：'+dup.slice(0,3).join('、')+(dup.length>3?'…':''):'')+(nc?'；自動截取 '+nc+' 張商品圖':'')+curWarn+'。運費、總額、日期沒有改，請檢查一下再儲存');
-    else M('（這次用了 '+(gReq-g0)+' 次請求）已填入 '+good.length+' 個品項'+(nc?'，自動截取 '+nc+' 張商品圖':'，沒偵測到商品圖，可點縮圖手動加圖')+'；原截圖已保留，請檢查一下再儲存');
+    else M('（這次用了 '+(gReq-g0)+' 次請求）已填入 '+good.length+' 個品項'+(nc?'，自動截取 '+nc+' 張商品圖':'，沒偵測到商品圖，可點縮圖手動加圖')+'；原截圖已保留，請檢查一下再儲存'+(wSay?'。這筆照妳選的維持「想買」'+(d.eta?'（截圖上的預計到貨日先記著，之後改成「預購中」會帶出來）':''):''));
   return{ok:good.length>0}
   }catch(e){M('辨識失敗：'+nice(e));return{ok:false,err:nice(e),quota:isQuota(e&&e.message)}}
 }
