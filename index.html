@@ -562,7 +562,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v607・12/19';
+const APPV='v608・12/19';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1675,10 +1675,10 @@ const h=e.target.closest('[data-dh]');if(h&&dvState){const o=items.find(x=>x.id=
     if(!confirm(on?'把全部 '+L.length+' 筆「'+it.name+'」的成本，改成平均值計算？\n（每筆原本的價格不會被改掉，隨時可以取消）':'取消「'+it.name+'」的均價，每筆改回自己的原價？'))return;
     putPrev().then(sid=>{if(!sid)return snapFail();L.forEach(i=>{if(on)i.avg=1;else delete i.avg});const id1=dvState.id,ix1=dvState.ix;save({undo:sid});render();reopenKeep(id1,ix1);toast(on?'已分攤均價':'已取消均價')});return}
   if(b.id==='dcutw'&&dvState){const o=items.find(x=>x.id===dvState.id);if(o&&o.cut&&o.status==='wish'){putPrev().then(sid=>{if(!sid)return snapFail();if(o.cut.w)delete o.cut.w;else o.cut.w=1;const id1=dvState.id;save({undo:sid,undoMsg:o.cut.w?'已放進想買':'已從想買拿掉，只留被砍單紀錄'});render();reopenKeep(id1,dvState.ix)});return}}
-  if((b.id==='dcut'||b.id==='dcutw')&&dvState){const o=items.find(x=>x.id===dvState.id);if(!o)return;const on=!(o.cut&&o.status==='wish'),w=b.id==='dcutw';
-    if(on){if(o.status!=='pre')return;if(!confirm('這筆被砍單了？\n\n・不會再出現在收藏、預購、尾款和統計裡\n・記錄會留在「想買」→「✂️ 被砍單紀錄」'+(w?'\n・「想買」清單也看得到':'')+'\n・之後可以按「改回預購中」'))return}
+  if((b.id==='dcut'||b.id==='dcutw')&&dvState){const o=items.find(x=>x.id===dvState.id);if(!o)return;const on=!(o.cut&&o.status==='wish'),w=b.id==='dcutw',tt=title(o),nm='「'+(tt.length>10?tt.slice(0,10)+'…':tt)+'」';/* v608：確認和提示都寫出是哪一個商品（以前只寫「這筆」，畫面停在別筆時看不出來） */
+    if(on){if(o.status!=='pre')return;if(!confirm('「'+tt.slice(0,30)+'」被砍單了？\n\n・不會再出現在收藏、預購、尾款和統計裡\n・記錄會留在「想買」→「✂️ 被砍單紀錄」'+(w?'\n・「想買」清單也看得到':'')+'\n・之後可以按「改回預購中」'))return}
     putPrev().then(sid=>{if(!sid)return snapFail();if(on){o.cut={d:today(),st:o.status};if(w)o.cut.w=1;o.status='wish'}else{o.status=(o.cut&&o.cut.st)||'pre';delete o.cut}
-      const id1=dvState.id;save({undo:sid,undoMsg:on?'已標記被砍單':'已改回預購中'});if(on){dvState=null;DV.classList.remove('show');render()}else{render();reopenKeep(id1,dvState.ix)}});return}
+      const id1=dvState.id;save({undo:sid,undoMsg:on?'已把'+nm+'標記被砍單':nm+'已改回預購中'});if(on){dvState=null;DV.classList.remove('show');render()}else{render();reopenKeep(id1,dvState.ix)}});return}
   if(b.id==='ded'){DV.classList.remove('show');openEd(dvState.id)}
   if(b.id==='ddl'&&confirm('確定要刪除這筆訂單？')){const id=dvState.id;dvState=null;DV.classList.remove('show');delOrder(id)}});
 let ADV={};
