@@ -562,7 +562,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v605・12/18';
+const APPV='v606・12/18';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -594,13 +594,18 @@ function qsCard(o,it){const L=qsList(o,it),pr=L.filter(q=>q.v!=null),lo=pr.lengt
 /* v582：比價用截圖填。只問這一家：賣家（LINE 社群填社群標題）、這個商品一件的價格、幣別、連結、備註；結果填進表單，她看過再按儲存 */
 let QSB=false,QSJ=0;
 /* v602：比價的每一家多記「平台」（q.t：在哪個 App／網站看到的，之後才知道回哪裡找），截圖辨識會順便認；用過的截圖按儲存時存進這件商品的照片 */
-const QST=['LINE社群','Threads','IG','FB','蝦皮','賣貨便','露天拍賣','噗浪','其他'],qsTs=()=>QST.slice(0,-1).concat((S.srcX||[]).filter(x=>!QST.includes(x)),['其他']);
-const qsPf=v=>{const t=String(v||'').trim(),l=t.toLowerCase();if(!t)return '';if(/threads|串文/.test(l))return 'Threads';if(/instagram|^ig$/.test(l))return 'IG';if(/facebook|^fb$|臉書/.test(l))return 'FB';if(/^line/.test(l))return 'LINE社群';if(/shopee|蝦皮/.test(l))return '蝦皮';if(/賣貨便/.test(l))return '賣貨便';if(/露天/.test(l))return '露天拍賣';if(/plurk|噗浪/.test(l))return '噗浪';return qsTs().includes(t)?t:''};
+/* v606：比價的「平台」跟訂單的「購買來源」用同一份清單（設定 →「購買來源」那一份）。
+   以前比價自己有一份固定的（IG、FB、露天拍賣、噗浪…），跟設定裡的對不起來，「就買這家」還會把那個名字帶進訂單。
+   「朋友送我」「寶寶買的」是送的，不是可以比價的地方，所以不放 */
+const qsTs=()=>SRC.slice(0,-1).filter(x=>!(S.srcHide||[]).includes(x)).concat(S.srcX||[]).filter(x=>!GIFTS.includes(x)).concat(['其他']);
+/* 辨識回來的平台 → 她清單裡的那個名字：先找一模一樣的（不分大小寫）；找不到再用別名（IG＝Instagram、FB＝Facebook＝臉書、Shopee＝蝦皮…）找清單裡同一個平台的那一項；清單裡沒有就留「沒選」 */
+const QSAL=[[/threads|串文/,/threads/i],[/instagram|^ig$/,/^(ig|instagram)$/i],[/facebook|^fb$|臉書/,/^(fb|facebook|臉書)$/i],[/^line/,/^line\s*社群$/i],[/shopee|蝦皮/,/^(蝦皮|shopee)/i],[/賣貨便/,/賣貨便/],[/露天|ruten/,/露天/],[/plurk|噗浪/,/噗浪|plurk/i],[/mercari|メルカリ/,/mercari|メルカリ/i],[/閑魚|闲鱼|咸魚|xianyu/,/閑魚|闲鱼|咸魚/],[/小紅書|小红书|xiaohongshu|rednote/,/小紅書|小红书/]];
+const qsPf=v=>{const nz=x=>String(x||'').toLowerCase().replace(/\s+/g,''),t=nz(v);if(!t)return '';const L=qsTs(),ex=L.find(x=>nz(x)===t);if(ex)return ex;const g=QSAL.find(a=>a[0].test(t));return (g&&L.find(x=>g[1].test(x.trim())))||''};
 let QSF=[],QSCW='';
 const QS_SCHEMA={type:'OBJECT',properties:{found:{type:'BOOLEAN'},seller:{type:'STRING'},price:{type:'NUMBER'},currency:{type:'STRING'},link:{type:'STRING'},note:{type:'STRING'},platform:{type:'STRING'}},required:['found','seller','price']};
 const qsPrompt=(name,cur)=>'你是繁體中文的比價小幫手。這些圖片是同一家賣家的截圖（多半是 LINE 社群的團購貼文、聊天室，Threads／IG／FB 的貼文，或購物網站的商品頁）。我想買的商品是「'+name+'」。請找出這一家賣這個商品的價格，依指定格式回傳 JSON：\n'+
  'seller：賣家名稱。LINE 社群／聊天室的截圖填畫面最上面的社群標題（不是開單的人），去掉 emoji 和裝飾符號；看得到開單者時寫成「社群名稱（開單者）」，例如「ECHO SHOP（Z cup）」。Threads／IG／FB 的貼文填發文的帳號；看得到它發在哪個主題或社團時寫成「帳號（主題）」。購物網站填店名或網站名稱。\n'+
- 'platform：這張截圖是哪個 App 或網站的畫面，只能填這幾個之一：LINE社群、Threads、IG、FB、蝦皮、賣貨便、露天拍賣、噗浪、其他。看畫面的介面來判斷（例如上面寫「串文」或有 threads 字樣的是 Threads；最上面是社群名稱和人數的聊天畫面是 LINE社群）；看不出來就填空字串，不要猜。\n'+
+ 'platform：這張截圖是哪個 App 或網站的畫面，只能從我的來源清單裡挑一個，名字要照抄：'+qsTs().join('、')+'。看畫面的介面來判斷（例如上面寫「串文」或有 threads 字樣的是 Threads；最上面是社群名稱和人數的聊天畫面是 LINE 的社群）；清單裡沒有合適的、或看不出來，就填空字串，不要硬選、不要猜。\n'+
  'price：這個商品「一件」的價格，只填數字；同一篇有好幾款不同價格時，挑跟「'+name+'」最像的那款；看不到價格填 0。\n'+
  'currency：圖上這個價格的幣別代碼（TWD、JPY、KRW、CNY、USD、HKD）。照圖上寫的來判斷，不要因為商品是日本或韓國的就猜日幣、韓圜：繁體中文的貼文或聊天（台灣賣家）寫「$」「元」「NT」或只寫數字，都填 TWD；有寫「¥」「円」「日幣」才填 JPY，有寫「₩」「韓元」「韓幣」才填 KRW；真的看不出來填空字串。\n'+
  'link：圖上看得到的網址（https 開頭），沒有就空白。\n'+
@@ -1314,6 +1319,23 @@ function storeRow(){
   return `<div class="fr"><span>店家（選填）</span><input data-f="seller" list="storelist" value="${esc(cur.seller)}" placeholder="選一個或自己輸入"></div><datalist id="storelist">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
 }
 const fr=(label,key,type='text',ph='')=>`<div class="fr"><span>${label}</span><input data-f="${key}" type="${type}" value="${esc(cur[key])}" placeholder="${ph}" ${type==='number'?'inputmode="decimal"':''}>${type==='date'?(cur[key]?`<button type="button" class="dtb" data-dtc="${key}">清除</button>`:`<button type="button" class="dtb" data-dtt="${key}">今天</button>`):''}</div>`;
+/* v606：設定裡直接改購買來源的名字。用這個來源的訂單（來源類型）和比價（平台）一起改；改成清單裡已經有的名字＝併進去。
+   內建的來源名字是寫死的：改名＝把內建那個收起來、換成自訂的新名字（所以會排到自訂的那一段）。賣出紀錄的「○○（賣出）」是賣的平台，不是購買來源，不動 */
+async function srcRename(t){const old=t.dataset.sr,v=t.value.replace(/\s+/g,' ').trim().slice(0,20),back=()=>{t.value=old};
+  if(!v||v===old){back();return}
+  if(v==='其他'||GIFTS.includes(v)||/（賣出）$/.test(v)||v==='__new'){toast('「'+v+'」這個名字不能用');back();return}
+  if(!writable(true)){back();return}
+  const vis=SRC.slice(0,-1).filter(x=>!(S.srcHide||[]).includes(x)).concat(S.srcX||[]),dup=vis.includes(v);
+  const n=items.filter(o=>o.src===old).length,m=items.reduce((a,o)=>a+o.items.reduce((b,it)=>b+(Array.isArray(it.qs)?it.qs.filter(q=>q&&q.t===old).length:0),0),0),use=n||m?'用「'+old+'」的 '+[n?n+' 筆訂單':'',m?m+' 家比價':''].filter(Boolean).join('、'):'';
+  const ask=dup?'清單裡已經有「'+v+'」了，要把「'+old+'」併進去嗎？\n'+(use?use+'會改成「'+v+'」，':'')+'「'+old+'」會從清單拿掉。':use?'把「'+old+'」改成「'+v+'」？\n'+use+'會一起改。':'';
+  if(ask&&!confirm(ask)){back();return}
+  const sid=n||m?await putPrev():null;if((n||m)&&!sid){snapFail();back();return}
+  const X=(S.srcX||[]).slice(),H=(S.srcHide||[]).slice(),k=X.indexOf(old);
+  if(SRC.includes(old)&&!H.includes(old))H.push(old);if(k>=0)X.splice(k,1);
+  if(!dup){if(SRC.includes(v)){const h=H.indexOf(v);if(h>=0)H.splice(h,1)}else X.splice(k>=0?k:X.length,0,v)}
+  S.srcX=X;S.srcHide=H;
+  items.forEach(o=>{if(o.src===old)o.src=v;o.items.forEach(it=>{if(Array.isArray(it.qs))it.qs.forEach(q=>{if(q&&q.t===old)q.t=v})})});
+  await save(sid?{undo:sid,undoMsg:(dup?'「'+old+'」已併進「'+v+'」':'「'+old+'」已改成「'+v+'」')+(n?'（'+n+' 筆訂單）':'')}:{});{const y=SO.scrollTop;drawSet();SO.scrollTop=y}render();if(!sid)toast(dup?'「'+old+'」已併進「'+v+'」':'已改成「'+v+'」')}
 const srcOpts=()=>{const l=SRC.slice(0,-1).filter(x=>!(S.srcHide||[]).includes(x)||(cur&&cur.src===x)).concat(S.srcX||[],SRC.slice(-1));if(cur&&cur.src&&!l.includes(cur.src))l.splice(l.length-1,0,cur.src);return l.map(x=>[x,x]).concat([['__new','＋ 自訂來源…']])};
 const sel=(label,key,opts)=>`<div class="fr"><span>${label}</span><select data-f="${key}">${opts.map(o=>`<option value="${esc(o[0])}" ${cur[key]===o[0]?'selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`;
 let dvState=null;
@@ -2393,7 +2415,7 @@ function drawSet(){
   <div class="cd"><h3>標籤（娃娃、扭蛋、公仔、小物…）</h3>${KD().map((k,i)=>`<div class="cr"><input data-ki="${i}" value="${esc(k)}">${i?`<button data-kt="${i}">置頂</button>`:''}<button data-kd="${i}">刪除</button></div>`).join('')}<div class="cr"><input id="newkind" placeholder="新增標籤"><button id="addkind">新增</button></div><div class="msg">每個品項可以在編輯頁選標籤，首頁會顯示目前分類（例如漢頓）裡各標籤的總數，點數字卡可以只看那個標籤。<button id="autokind" class="chip">依品名自動貼標籤</button></div></div>
   <div class="cd"><h3>角色（美樂蒂、漢頓…）</h3>${CH().map((k,i)=>`<div class="cr"><input data-chi="${i}" value="${esc(k)}">${i?`<button data-cht="${i}">置頂</button>`:''}<button data-chd="${i}">刪除</button></div>`).join('')}<div class="cr"><input id="newchar" placeholder="新增角色"><button id="addchar">新增</button></div><div class="msg">品項編輯頁可以選角色，首頁會出現角色數字卡，點一下只看那個角色。</div></div>
   <div class="cd"><h3>收藏櫃不顯示的分類</h3>${S.cats.map((c,i)=>`<div class="fr"><span>${esc(c)}</span><input data-hid="${esc(c)}" type="checkbox" ${(S.hid||[]).includes(c)?'checked':''} style="flex:none;width:auto"></div>`).join('')}<div class="msg">勾選的分類平常不會出現在收藏櫃和統計裡；在上面「全部分類」直接選那個分類，還是看得到。</div></div>
-  <div class="cd"><h3>購買來源</h3>${SRC.slice(0,-1).filter(x=>!(S.srcHide||[]).includes(x)).map(c=>`<div class="cr"><input value="${esc(c)}" readonly><button data-bd="${esc(c)}">刪除</button></div>`).join('')}${(S.srcX||[]).map((c,i)=>`<div class="cr"><input value="${esc(c)}" readonly><button data-xd="${i}">刪除</button></div>`).join('')}<div class="cr"><input id="newsrc" placeholder="新增來源（例如：Yahoo拍賣）"><button id="addsrc">新增</button></div><div class="msg">刪除後，已經用這個來源的訂單不受影響。${(S.srcHide||[]).length?'<button id="srcreset" class="chip">還原已刪除的內建來源</button>':''}</div></div>
+  <div class="cd"><h3>購買來源</h3>${SRC.slice(0,-1).filter(x=>!(S.srcHide||[]).includes(x)).map(c=>`<div class="cr"><input value="${esc(c)}" ${GIFTS.includes(c)?'readonly style="color:var(--mu)"':`data-sr="${esc(c)}" maxlength="20" enterkeyhint="done"`}><button data-bd="${esc(c)}">刪除</button></div>`).join('')}${(S.srcX||[]).map((c,i)=>`<div class="cr"><input value="${esc(c)}" data-sr="${esc(c)}" maxlength="20" enterkeyhint="done"><button data-xd="${i}">刪除</button></div>`).join('')}<div class="cr"><input id="newsrc" placeholder="新增來源（例如：Yahoo拍賣）"><button id="addsrc">新增</button></div><div class="msg">名字可以直接點進去改，用這個來源的訂單和比價會一起改（「朋友送我」「寶寶買的」是固定的，不能改）。刪除後，已經用這個來源的訂單不受影響。比價「加一家」的平台也是用這份清單。${(S.srcHide||[]).length?'<button id="srcreset" class="chip">還原已刪除的內建來源</button>':''}</div></div>
   <div class="cd"><h3>朋友代買</h3><div class="fr"><span>朋友的東西到貨後自動隱藏</span><input id="ahp" type="checkbox" ${S.ahp!==false?'checked':''} style="flex:none;width:auto"></div><div class="msg">開啟後，幫朋友買的品項一旦標為「已到貨」，就不再出現在收藏櫃（含「含代買」「只看代買」），所以「只看代買」會剩下還沒到的。想看時，勾上方的「顯示已隱藏」。</div></div>
   <div class="cd"><h3>我的暱稱（喊單截圖用來找我的留言）</h3><div class="fr"><span>暱稱</span><input id="nick" value="${esc(S.nick||'瓜呱')}" placeholder="例如：瓜呱"></div></div>
   <div class="cd"><h3>隱藏總投入</h3><div class="fr"><span>首頁不顯示「總投入」金額</span><input id="hideamt" type="checkbox" ${S.hide?'checked':''} style="flex:none;width:auto"></div><div class="msg">開啟後，總投入、價格、總額、淨賺都顯示 ＊＊＊。輸入價格時還是看得到自己打的數字。首頁右上角的眼睛也可以隨時切換。</div></div>
@@ -2435,6 +2457,7 @@ $('gear').onclick=()=>{drawSet();SO.classList.add('show')};
 SO.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='ttlin'){S.title=t.value.trim();save();render();return}
+  if(t.dataset.sr!==undefined){srcRename(t);return}
   if(t.dataset.ci!==undefined){const i=+t.dataset.ci,old=S.cats[i],v=t.value.trim();if(v&&v!==old){S.cats[i]=v;S.hid=(S.hid||[]).map(x=>x===old?v:x);items.forEach(o=>{if(o.cat===old)o.cat=v;o.items.forEach(i=>{if(i.cat===old)i.cat=v})});save();renderCats();render()}else t.value=old}
   if(t.dataset.chi!==undefined){const i=+t.dataset.chi,old=CH()[i],v=t.value.trim();if(v&&v!==old){S.chars=[...CH()];S.chars[i]=v;items.forEach(o=>o.items.forEach(it=>{if(it.ch===old)it.ch=v}));save();render()}return}
   if(t.dataset.ki!==undefined){const i=+t.dataset.ki,old=KD()[i],v=t.value.trim();if(v&&v!==old){S.kinds=[...KD()];S.kinds[i]=v;items.forEach(o=>o.items.forEach(it=>{if(it.kind===old)it.kind=v}));save();render()}return}
