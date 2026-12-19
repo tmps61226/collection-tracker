@@ -493,6 +493,8 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 .dqb{margin-left:auto;display:flex;gap:6px}.dqb a,.dqb button{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:999px;padding:5px 11px;font-size:12.5px;text-decoration:none;cursor:pointer;line-height:1.2}.dqb .dqbuy{background:var(--tx);color:var(--card);border-color:var(--tx)}
 .dqad{display:flex;gap:8px;margin-top:8px}.dqadd{flex:1;border:1.5px dashed var(--ln);background:none;border-radius:14px;padding:10px 6px;color:var(--tx);font-size:14px;cursor:pointer}
 #qsh .qshot{display:block;width:100%;text-align:center;margin:10px 0 2px;border:1.5px dashed var(--ln);background:var(--card);border-radius:14px;padding:11px;font-size:15px;box-shadow:none;color:var(--tx)}#qsh .qsm{font-size:13px;color:var(--mu);margin:6px 2px 0;min-height:0}#qsh .qsm.er{color:#c0574a}#qsh .qsm.ok{color:#3f8f5f}
+.dq3{font-size:12.5px;color:#8a6a2a;margin-top:5px;font-weight:600}.dq3.hot{color:#c0574a}.dq3.past{color:var(--mu);font-weight:400}.qsn.qse{color:#8a6a2a}.qsn.qse.hot{color:#c0574a;font-weight:700}
+#qsh .qspc .qsex{display:inline-block;width:auto;flex:none;margin:0;border:0;border-radius:12px;padding:10px 12px;font:inherit;font-size:13.5px;font-weight:600;background:#efe9dc;color:#2a2622;text-align:center;box-shadow:none}
 .bd.qsb{background:#c0574a;color:#fff}.qsnp{font-size:12px;color:var(--mu)}
 .qsn{display:block;font-size:11px;color:#c0574a;margin-top:1px;font-family:var(--num);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #qsh .box select{display:block;width:100%;box-sizing:border-box;margin-top:4px;border:1px solid var(--ln);border-radius:12px;padding:11px 12px;font-size:16px;background:var(--card);color:var(--tx)}#qsh .box label.qskp{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--tx);margin:8px 2px 2px}#qsh .box label.qskp[hidden]{display:none}#qsh .box label.qskp input{display:inline-block;width:20px;height:20px;margin:0;padding:0;flex:none;accent-color:#8a7361}.cutc{opacity:.62}.cutc .glh b,.cutc .glp b,.cutc .glp small,.cutc .glq{text-decoration:line-through;color:var(--mu)}.glr .ow.cut{background:#e7e2d8;color:#6f675c}.dq2 em.cutm{background:#e7e2d8;color:#6f675c}.cbg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 2px 14px}.sheet .cbg button.cbm{position:relative;display:block;width:auto;padding:0;margin:0;border-radius:14px;overflow:hidden;aspect-ratio:1;background:var(--tile);box-shadow:none;border:2px solid transparent}.sheet .cbg button.cbm img{width:100%;height:100%;object-fit:cover;display:block}.sheet .cbg button.cbm i{position:absolute;right:5px;top:5px;width:24px;height:24px;border-radius:50%;background:#fffd;border:1.5px solid #b9b2a4;font-style:normal;font-size:15px;line-height:22px;text-align:center;color:transparent}.sheet .cbg button.cbm.on{border-color:#5fb59a}.sheet .cbg button.cbm.on i{background:#5fb59a;border-color:#5fb59a;color:#fff}.dqt{font-style:normal;display:inline-block;background:#e6e1f5;color:#5a4a96;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700;margin-right:6px;vertical-align:1px}#qsh .box .qspc{display:flex;gap:8px;margin:4px 2px 0}#qsh .box .qspc input{flex:1;min-width:0;margin-top:0}#qsh .box .qspc select{flex:none;width:auto;margin-top:0}.dqtw{display:block;font:12px var(--num);color:var(--mu);text-align:right;margin-top:1px}#qsh{z-index:8}#qsh .box label{display:block;font-size:13px;color:var(--mu);margin:10px 2px 0}#qsh .box input{display:block;width:100%;box-sizing:border-box;margin-top:4px;border:1px solid var(--ln);border-radius:12px;padding:11px 12px;font-size:16px;background:var(--card);color:var(--tx)}
@@ -565,7 +567,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v609・12/19';
+const APPV='v610・12/19';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -588,12 +590,17 @@ const qsN=v=>v===''||v==null||isNaN(+v)||+v<=0?null:+v,qsUrl=l=>/^https?:\/\/\S+
    排序、「最便宜」都先換成台幣（v）：台幣＝1；跟訂單同幣別＝這筆訂單的匯率；其他幣別＝即時匯率，沒有就用設定裡的預設匯率；都沒有就不比（排後面） */
 const qsTW=(o,p,c)=>{const n=qsN(p);if(n==null)return null;const r=c==='TWD'?1:c===(o.cur||'TWD')?effRate(o):(fxRate(c)||+S.rates[c]||({HKD:4}[c])||0);return r>0?n*r:null};
 const qsMoney=(c,n)=>(CUR[c]||'')+Math.round(n).toLocaleString();
-function qsList(o,it){const oc=o.cur||'TWD',L=[{k:-1,s:o.seller||'',p:it.price,l:o.link||'',n:'',t:o.src||'',c:oc}].concat((Array.isArray(it.qs)?it.qs:[]).map((q,k)=>({k,s:(q&&q.s)||'',p:q&&q.p,l:(q&&q.l)||'',n:(q&&q.n)||'',t:(q&&typeof q.t==='string'&&q.t)||'',c:q&&CUR[q.c]?q.c:oc})));
+/* v610：結單日。比價的每一家可以記自己的結單日（q.e，例 '2026-12-25'；這筆自己的賣家那一家記在 it.qe）。
+   各家價格那一列寫「12/25 結單・剩 6 天」，想買的卡片外面寫最近的那一個；每天中午的 LINE 提醒（.github/line-remind.mjs）會在前一天和當天提醒。
+   用截圖加一家時，貼文裡有寫結單／收單／截止日會自動填 */
+const qeOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||''),qeD=s=>qeOK(s)?Math.round((new Date(s+'T00:00')-new Date(today()+'T00:00'))/864e5):null,qeMD=s=>(+s.slice(5,7))+'/'+(+s.slice(8));
+const qeTxt=s=>{const d=qeD(s);return d===null?'':d<0?qeMD(s)+' 已結單':d===0?'今天結單（'+qeMD(s)+'）':d===1?'明天結單（'+qeMD(s)+'）':qeMD(s)+' 結單・剩 '+d+' 天'};
+function qsList(o,it){const oc=o.cur||'TWD',L=[{k:-1,s:o.seller||'',p:it.price,l:o.link||'',n:'',t:o.src||'',c:oc,e:qeOK(it.qe)?it.qe:''}].concat((Array.isArray(it.qs)?it.qs:[]).map((q,k)=>({k,s:(q&&q.s)||'',p:q&&q.p,l:(q&&q.l)||'',n:(q&&q.n)||'',t:(q&&typeof q.t==='string'&&q.t)||'',c:q&&CUR[q.c]?q.c:oc,e:q&&qeOK(q.e)?q.e:''})));
   L.forEach(q=>{q.v=qsTW(o,q.p,q.c)});
   return L.filter(q=>q.k>=0||q.s||qsN(q.p)!=null).sort((a,b)=>{const x=a.v,y=b.v,px=qsN(a.p)==null,py=qsN(b.p)==null;return px-py||(x==null)-(y==null)||(x||0)-(y||0)||a.k-b.k})}
 function qsCard(o,it){const cx=!!(o.cut&&o.status==='wish'),L=qsList(o,it),pr=L.filter(q=>q.v!=null&&!(cx&&q.k<0)),lo=pr.length>1?pr[0].v:null,mix=new Set(L.filter(q=>qsN(q.p)!=null).map(q=>q.c)).size>1;
   return `<div class="dcd dqs"><div class="dqh"><b>各家價格</b><span>${pr.length>1?'由便宜排到貴':'記下別家的價格來比'}</span></div>${L.map(q=>{const v=qsN(q.p),isLo=lo!=null&&q.v===lo;
-    return `<div class="dqr${isLo?' lo':''}${v==null?' np':''}"><div class="dq1"><span class="dqn">${q.t?'<i class="dqt">'+esc(q.t)+'</i>':''}${esc(q.s||'（沒填社群）')}</span><b>${v==null?'沒填價格':qsMoney(q.c,v)+(mix&&q.c!=='TWD'&&q.v!=null?'<small class="dqtw">≈ NT$'+Math.round(q.v).toLocaleString()+'</small>':'')}</b></div><div class="dq2">${cx&&q.k<0?'<em class="cutm">✂️ 被砍單</em>':isLo?'<em>最便宜</em>':''}${q.n?'<span>'+esc(q.n)+'</span>':''}<span class="dqb">${qsUrl(q.l)?'<a href="'+esc(q.l)+'" target="_blank" rel="noopener">開啟</a>':''}<button type="button" data-qed="${q.k}">編輯</button>${cx&&q.k<0?'':`<button type="button" class="dqbuy" data-qbuy="${q.k}">就買這家</button>`}</span></div></div>`}).join('')}<div class="dqad"><button type="button" class="dqadd" data-qed="new">＋ 自己打</button><button type="button" class="dqadd" data-qed="shot">📷 截圖加一家</button></div></div>`}
+    return `<div class="dqr${isLo?' lo':''}${v==null?' np':''}"><div class="dq1"><span class="dqn">${q.t?'<i class="dqt">'+esc(q.t)+'</i>':''}${esc(q.s||'（沒填社群）')}</span><b>${v==null?'沒填價格':qsMoney(q.c,v)+(mix&&q.c!=='TWD'&&q.v!=null?'<small class="dqtw">≈ NT$'+Math.round(q.v).toLocaleString()+'</small>':'')}</b></div>${q.e&&!(cx&&q.k<0)?`<div class="dq3${qeD(q.e)<0?' past':qeD(q.e)<=2?' hot':''}">⏰ ${qeTxt(q.e)}</div>`:''}<div class="dq2">${cx&&q.k<0?'<em class="cutm">✂️ 被砍單</em>':isLo?'<em>最便宜</em>':''}${q.n?'<span>'+esc(q.n)+'</span>':''}<span class="dqb">${qsUrl(q.l)?'<a href="'+esc(q.l)+'" target="_blank" rel="noopener">開啟</a>':''}<button type="button" data-qed="${q.k}">編輯</button>${cx&&q.k<0?'':`<button type="button" class="dqbuy" data-qbuy="${q.k}">就買這家</button>`}</span></div></div>`}).join('')}<div class="dqad"><button type="button" class="dqadd" data-qed="new">＋ 自己打</button><button type="button" class="dqadd" data-qed="shot">📷 截圖加一家</button></div></div>`}
 /* v582：比價用截圖填。只問這一家：賣家（LINE 社群填社群標題）、這個商品一件的價格、幣別、連結、備註；結果填進表單，她看過再按儲存 */
 let QSB=false,QSJ=0;
 /* v602：比價的每一家多記「平台」（q.t：在哪個 App／網站看到的，之後才知道回哪裡找），截圖辨識會順便認；用過的截圖按儲存時存進這件商品的照片 */
@@ -605,7 +612,7 @@ const qsTs=()=>SRC.slice(0,-1).filter(x=>!(S.srcHide||[]).includes(x)).concat(S.
 const QSAL=[[/threads|串文/,/threads/i],[/instagram|^ig$/,/^(ig|instagram)$/i],[/facebook|^fb$|臉書/,/^(fb|facebook|臉書)$/i],[/^line/,/^line\s*社群$/i],[/shopee|蝦皮/,/^(蝦皮|shopee)/i],[/賣貨便/,/賣貨便/],[/露天|ruten/,/露天/],[/plurk|噗浪/,/噗浪|plurk/i],[/mercari|メルカリ/,/mercari|メルカリ/i],[/閑魚|闲鱼|咸魚|xianyu/,/閑魚|闲鱼|咸魚/],[/小紅書|小红书|xiaohongshu|rednote/,/小紅書|小红书/]];
 const qsPf=v=>{const nz=x=>String(x||'').toLowerCase().replace(/\s+/g,''),t=nz(v);if(!t)return '';const L=qsTs(),ex=L.find(x=>nz(x)===t);if(ex)return ex;const g=QSAL.find(a=>a[0].test(t));return (g&&L.find(x=>g[1].test(x.trim())))||''};
 let QSF=[],QSCW='';
-const QS_SCHEMA={type:'OBJECT',properties:{found:{type:'BOOLEAN'},seller:{type:'STRING'},price:{type:'NUMBER'},currency:{type:'STRING'},link:{type:'STRING'},note:{type:'STRING'},platform:{type:'STRING'}},required:['found','seller','price']};
+const QS_SCHEMA={type:'OBJECT',properties:{found:{type:'BOOLEAN'},seller:{type:'STRING'},price:{type:'NUMBER'},currency:{type:'STRING'},link:{type:'STRING'},note:{type:'STRING'},platform:{type:'STRING'},deadline:{type:'STRING'}},required:['found','seller','price']};
 const qsPrompt=(name,cur)=>'你是繁體中文的比價小幫手。這些圖片是同一家賣家的截圖（多半是 LINE 社群的團購貼文、聊天室，Threads／IG／FB 的貼文，或購物網站的商品頁）。我想買的商品是「'+name+'」。請找出這一家賣這個商品的價格，依指定格式回傳 JSON：\n'+
  'seller：賣家名稱。LINE 社群／聊天室的截圖填畫面最上面的社群標題（不是開單的人），去掉 emoji 和裝飾符號；看得到開單者時寫成「社群名稱（開單者）」，例如「ECHO SHOP（Z cup）」。Threads／IG／FB 的貼文填發文的帳號；看得到它發在哪個主題或社團時寫成「帳號（主題）」。購物網站填店名或網站名稱。\n'+
  'platform：這張截圖是哪個 App 或網站的畫面，只能從我的來源清單裡挑一個，名字要照抄：'+qsTs().join('、')+'。看畫面的介面來判斷（例如上面寫「串文」或有 threads 字樣的是 Threads；最上面是社群名稱和人數的聊天畫面是 LINE 的社群）；清單裡沒有合適的、或看不出來，就填空字串，不要硬選、不要猜。\n'+
@@ -613,6 +620,7 @@ const qsPrompt=(name,cur)=>'你是繁體中文的比價小幫手。這些圖片�
  'currency：圖上這個價格的幣別代碼（TWD、JPY、KRW、CNY、USD、HKD）。照圖上寫的來判斷，不要因為商品是日本或韓國的就猜日幣、韓圜：繁體中文的貼文或聊天（台灣賣家）寫「$」「元」「NT」或只寫數字，都填 TWD；有寫「¥」「円」「日幣」才填 JPY，有寫「₩」「韓元」「韓幣」才填 KRW；真的看不出來填空字串。\n'+
  'link：圖上看得到的網址（https 開頭），沒有就空白。\n'+
  'note：很短的備註，例如「現貨」「預購」「12/20 截止」「要湊團」，沒有就空白，最多 20 字。\n'+
+ 'deadline：這一家的結單日（圖上寫「結單」「收單」「截止」「喊單到」「下單到」哪一天為止的那個日期），格式 YYYY-MM-DD；圖上沒寫就填空字串，不要猜。出貨、到貨、發售的日期不是結單日。今天是 '+today()+'，圖上沒寫年份時，取今天或今天之後最近的那一個。\n'+
  'found：圖上有沒有這個商品（或很像的商品）。\n只讀圖上真的看得到的，不要編造；手機最上面狀態列的時間不是價格。';
 async function qsShot(files,o,it){const m=$('qs_m'),say=(t,c)=>{if(m){m.textContent=t;m.className='qsm'+(c?' '+c:'')}};
   const k=(localStorage.getItem('gk')||'').replace(/[^\x21-\x7e]/g,'');if(!k){say('還沒填 Gemini 金鑰，請先到設定貼上；或直接在下面自己打','er');return}
@@ -629,19 +637,22 @@ async function qsShot(files,o,it){const m=$('qs_m'),say=(t,c)=>{if(m){m.textCont
     if(!d||typeof d!=='object'){say('看不懂辨識結果，請再試一次或自己打','er');return}
     const sv=String(d.seller||'').replace(/\s+/g,' ').trim().slice(0,60),pv=+d.price>0?Math.round(+d.price*100)/100:'',lv=String(d.link||'').trim(),nv=String(d.note||'').replace(/\s+/g,' ').trim().slice(0,40),cu=String(d.currency||'').toUpperCase();
     const put=(id,v)=>{const i=$(id);if(i&&v!==''&&v!=null)i.value=v};put('qs_s',sv);put('qs_p',pv);if(qsUrl(lv))put('qs_l',lv);put('qs_n',nv);put('qs_t',qsPf(d.platform));
+    let ev=String(d.deadline||'').trim().slice(0,10);if(qeOK(ev)&&!isNaN(new Date(ev+'T00:00'))){for(let k=0;k<5&&qeD(ev)<-180;k++)ev=(+ev.slice(0,4)+1)+ev.slice(4);put('qs_e',ev)}else ev='';
     QSF=files.slice(0,4);{const kp=$('qs_k');if(kp){kp.hidden=false;kp.querySelector('span').textContent='把這 '+QSF.length+' 張截圖存進這件商品的照片（之後滑照片就看得到）'}}
-    const warn=[],oc=o.cur||'TWD';if(CUR[cu]){if($('qs_c'))put('qs_c',cu);else if(pv!==''&&cu!==oc)warn.push('截圖上的價格是'+(CURN[cu]||cu)+'，這筆是用'+(CURN[oc]||oc)+'記的，請確認價格')}if(d.found===false)warn.push('截圖裡好像沒有「'+(it.name||'這個商品')+'」，請確認是不是同一個');if(pv==='')warn.push('沒看到價格，請自己填（旁邊的幣別也看一下）');if(!sv)warn.push('沒看到社群名稱，請自己填');
+    const warn=[],oc=o.cur||'TWD';if(CUR[cu]){if($('qs_c'))put('qs_c',cu);else if(pv!==''&&cu!==oc)warn.push('截圖上的價格是'+(CURN[cu]||cu)+'，這筆是用'+(CURN[oc]||oc)+'記的，請確認價格')}if(ev&&qeD(ev)<0)warn.push('結單日 '+qeMD(ev)+' 已經過了，請確認日期');if(d.found===false)warn.push('截圖裡好像沒有「'+(it.name||'這個商品')+'」，請確認是不是同一個');if(pv==='')warn.push('沒看到價格，請自己填（旁邊的幣別也看一下）');if(!sv)warn.push('沒看到社群名稱，請自己填');
     say(warn.length?warn.join('；'):'✓ 已經幫妳填好，看一下沒問題就按「儲存」',warn.length?'er':'ok')}
   catch(e){if(job===QSJ)say('辨識失敗：'+nice(e),'er')}finally{if(job===QSJ)QSB=false}}
 /* 想買卡片（外面）：有比價就標「比價」，價格顯示各家最低，下面寫幾家 */
 function qsSum(c){const o=c&&c.o;if(!o||o.status!=='wish'||c.grp)return null;const it=o.items[c.ix>=0?c.ix:o.items.length===1?0:-1];if(!it||!Array.isArray(it.qs)||!it.qs.length)return null;const cx=!!o.cut,L=qsList(o,it).filter(q=>!(cx&&q.k<0)),pr=L.filter(q=>qsN(q.p)!=null);/* v607：被砍單的那一家不算在比價裡 */return L.length?{n:L.length,lo:pr.length?qsN(pr[0].p):null,lq:pr[0]||null,np:pr.length,it}:null}
-const qsTag=c=>{const q=qsSum(c);return q?`<small class="qsn">${q.lo!=null&&q.np>1?q.n+' 家比價・最低':'比價 '+q.n+' 家'}</small>`:''};
+function qeNear(c){const o=c&&c.o;if(!o||o.status!=='wish'||c.grp)return '';const it=o.items[c.ix>=0?c.ix:o.items.length===1?0:-1];if(!it||(!qeOK(it.qe)&&!Array.isArray(it.qs)))return '';const cx=!!o.cut;return qsList(o,it).filter(q=>q.e&&!(cx&&q.k<0)&&qeD(q.e)>=0).map(q=>q.e).sort()[0]||''}
+const qeTag=c=>{const e=qeNear(c);if(!e)return '';const d=qeD(e);return `<small class="qsn qse${d<=2?' hot':''}">⏰ ${d===0?'今天結單':d===1?'明天結單':d<=7?'剩 '+d+' 天結單':qeMD(e)+' 結單'}</small>`};
+const qsTag=c=>{const q=qsSum(c);return (q?`<small class="qsn">${q.lo!=null&&q.np>1?q.n+' 家比價・最低':'比價 '+q.n+' 家'}</small>`:'')+qeTag(c)};
 const qsPr=(c,dflt)=>{const q=qsSum(c);if(!q)return dflt;if(q.lo==null)return '<span class="qsnp">還沒填價格</span>';const n=+q.it.qty||1;
   /* 最便宜那一家的幣別跟這筆一樣：照舊；不一樣（例如這筆記韓圜、那家報台幣）：用那一家的幣別顯示 */
   return q.lq.c===(c.o.cur||'TWD')?pp(c.o,q.lo*n,0):qsMoney(q.lq.c,q.lo*n)+(q.lq.c!=='TWD'&&q.lq.v!=null?`<span class="tw"><i class="nt">NT$</i>${Math.round(q.lq.v*n).toLocaleString()}</span>`:'')};
 const qsBd=c=>qsSum(c)?'<span class="bd qsb">比價</span>':'';
 function qsForm(oid,ix,k,pick){const o=items.find(x=>x.id===oid);if(!o||!writable(true))return;const it=o.items[ix];if(!it)return;const isNew=k==='new',isCur=k===-1;QSF=[];
-  if(!isNew&&!isCur&&!(Array.isArray(it.qs)&&it.qs[k]))return;const q=isNew?{}:isCur?{s:o.seller||'',p:it.price,l:o.link||''}:it.qs[k];
+  if(!isNew&&!isCur&&!(Array.isArray(it.qs)&&it.qs[k]))return;const q=isNew?{}:isCur?{s:o.seller||'',p:it.price,l:o.link||'',e:it.qe}:it.qs[k];
   const tOpt=qsTs(),tSel=isCur?'':`<label>平台（之後要回去找的地方）<select id="qs_t"><option value="">沒選</option>${(q.t&&!tOpt.includes(q.t)?[q.t]:[]).concat(tOpt).map(t=>`<option${q.t===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
   let el=$('qsh');if(!el){el=document.createElement('div');el.className='sheet';el.id='qsh';document.body.appendChild(el)}
   el.innerHTML=`<div class="box"><b class="qsh1">${isNew?'加一家':'編輯「'+esc(q.s||'這家')+'」'}</b><div class="qsh2">${esc(it.name||'')}</div>
@@ -649,22 +660,23 @@ function qsForm(oid,ix,k,pick){const o=items.find(x=>x.id===oid);if(!o||!writabl
   <label>社群／賣家<input id="qs_s" maxlength="60" autocomplete="off" placeholder="例如 ECHO SHOP（Z cup）" value="${esc(q.s||'')}"></label>${tSel}
   ${isCur?`<label>價格（${esc(CURN[o.cur||'TWD']||o.cur||'台幣')}）<input id="qs_p" inputmode="decimal" autocomplete="off" placeholder="只填數字" value="${esc(q.p==null?'':String(q.p))}"></label>`
     :`<label for="qs_p">價格</label><div class="qspc"><input id="qs_p" inputmode="decimal" autocomplete="off" placeholder="只填數字" value="${esc(q.p==null?'':String(q.p))}"><select id="qs_c" aria-label="幣別">${Object.keys(CUR).map(c=>`<option value="${c}"${(isNew?'TWD':CUR[q.c]?q.c:(o.cur||'TWD'))===c?' selected':''}>${esc(CURN[c]||c)}</option>`).join('')}</select></div>`}
+  <label for="qs_e">結單日（選填，快到了會提醒妳）</label><div class="qspc"><input id="qs_e" type="date" value="${esc(qeOK(q.e)?q.e:'')}"><button type="button" data-qs="ex" class="qsex">清除</button></div>
   <label>連結（選填，之後可以點開回去喊單）<input id="qs_l" type="url" autocomplete="off" placeholder="https://" value="${esc(q.l||'')}"></label>
   ${isCur?'':`<label>備註（選填）<input id="qs_n" maxlength="40" autocomplete="off" placeholder="例如 現貨、要湊團、12/20 截止" value="${esc(q.n||'')}"></label>`}
   <div class="qsbt">${!isNew&&!isCur?'<button type="button" data-qs="del" class="dl">刪除</button>':''}<i></i><button type="button" data-qs="cx">取消</button><button type="button" data-qs="ok" class="pri">儲存</button></div></div>`;
   el.classList.add('show');const fi=$('qs_f');if(fi)fi.onchange=()=>{const f=[...fi.files].slice(0,4);fi.value='';if(f.length)qsShot(f,o,it)};
   if(pick&&fi)fi.click();else if(isNew)setTimeout(()=>{const i=$('qs_s');if(i)i.focus()},60);
   const done=(ok,m)=>{el.classList.remove('show');render();reopenKeep(o.id,ix);if(ok)toast(m)};
-  el.onclick=e=>{if(e.target===el){el.classList.remove('show');QSJ++;QSB=false;return}const b=e.target.closest('[data-qs]');if(!b)return;const a=b.dataset.qs;if(a==='cx'){el.classList.remove('show');QSJ++;QSB=false;return}if(a==='shot'){if(QSB)return;const f=$('qs_f');if(f)f.click();return}if(QSB){toast('還在辨識截圖，等一下');return}
+  el.onclick=e=>{if(e.target===el){el.classList.remove('show');QSJ++;QSB=false;return}const b=e.target.closest('[data-qs]');if(!b)return;const a=b.dataset.qs;if(a==='cx'){el.classList.remove('show');QSJ++;QSB=false;return}if(a==='shot'){if(QSB)return;const f=$('qs_f');if(f)f.click();return}if(a==='ex'){const i=$('qs_e');if(i)i.value='';return}if(QSB){toast('還在辨識截圖，等一下');return}
     if(a==='del'){if(!confirm('刪除「'+(q.s||'這家')+'」的價格？'))return;mutOrders([o],()=>{it.qs.splice(k,1);if(!it.qs.length)delete it.qs}).then(ok=>done(ok,'已刪除'));return}
     const sv=$('qs_s').value.replace(/\s+/g,' ').trim().slice(0,60),pv=$('qs_p').value.replace(/[,，\s]/g,'').replace(/^(NT\$|\$|NT)/i,'').replace(/元$/,''),lv=$('qs_l').value.trim(),nv=$('qs_n')?$('qs_n').value.replace(/\s+/g,' ').trim().slice(0,40):'';
     if(pv!==''&&!(+pv>=0&&+pv<1e9)){toast('價格請填數字');return}if(lv&&!qsUrl(lv)){toast('連結要是 https:// 開頭的網址');return}
     if(!isCur&&!sv&&pv===''){toast('至少填社群名稱或價格');return}
-    const pn=pv===''?'':Math.round(+pv*100)/100,tv=$('qs_t')?String($('qs_t').value||'').slice(0,20):'',cv=$('qs_c')&&CUR[$('qs_c').value]?$('qs_c').value:'',kf=QSF.length&&$('qs_kc')&&$('qs_kc').checked?QSF.slice():[];
+    const pn=pv===''?'':Math.round(+pv*100)/100,tv=$('qs_t')?String($('qs_t').value||'').slice(0,20):'',cv=$('qs_c')&&CUR[$('qs_c').value]?$('qs_c').value:'',ev=$('qs_e')&&qeOK($('qs_e').value)?$('qs_e').value:'',kf=QSF.length&&$('qs_kc')&&$('qs_kc').checked?QSF.slice():[];
     if(el.dataset.busy==='1')return;el.dataset.busy='1';let nk=0,full=0;
     /* 截圖先轉成照片（跟「＋新增」的圖一樣縮到 1000 px 以內、重新存過），再跟這一家的資料一起存；照片最多 IMGMAX 張，放不下的不存 */
     Promise.all(kf.map(f=>shrinkHi(f).catch(()=>null))).then(IM=>{IM=IM.filter(Boolean);
-      return mutOrders([o],()=>{if(isCur){o.seller=sv;o.link=lv;it.price=pn;delete it.cu;delete it.np;if(+pn>0)delete it.gf}else{const r={s:sv,p:pn};if(lv)r.l=lv;if(nv)r.n=nv;if(tv)r.t=tv;if(cv)r.c=cv;if(isNew){if(!Array.isArray(it.qs))it.qs=[];it.qs.push(r)}else it.qs[k]=r}
+      return mutOrders([o],()=>{if(isCur){o.seller=sv;o.link=lv;it.price=pn;delete it.cu;delete it.np;if(+pn>0)delete it.gf;if(ev)it.qe=ev;else delete it.qe}else{const r={s:sv,p:pn};if(lv)r.l=lv;if(nv)r.n=nv;if(tv)r.t=tv;if(cv)r.c=cv;if(ev)r.e=ev;if(isNew){if(!Array.isArray(it.qs))it.qs=[];it.qs.push(r)}else it.qs[k]=r}
         if(IM.length){if(!Array.isArray(o.imgs))o.imgs=[];IM.forEach(x=>{if(o.imgs.length<IMGMAX){o.imgs.push({s:x});nk++}else full++})}})})
       .then(ok=>{delete el.dataset.busy;QSF=[];done(ok,(isNew?'已加進比價':'已更新')+(nk?'，'+nk+' 張截圖存進照片了':'')+(full?'（照片已經 '+IMGMAX+' 張，有 '+full+' 張沒存）':''))},()=>{delete el.dataset.busy})}}
 const fmt=s=>{if(!s)return'';const d=new Date(s+'T00:00');return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()};
@@ -1405,7 +1417,7 @@ function openDetail(id,ix){
   const R=(l,v)=>(v||v===0)&&v!==''?`<div class="dr${/^\s*(NT\$|HK\$|US\$|CN¥|¥|₩|-|＋|\+)/.test(String(v))?' amt':''}"><span>${l}</span><b>${v}</b></div>`:'';
   const q=+it.qty||1,n=sq(it),late=o.status==='pre'&&o.eta&&o.eta<today();
   let list='',rows='';
-  {const pp=pkOf(o.id);if(pp)rows+=R('📦 包裹',esc([pp.carrier,pkSN(pp,+pp.st||0),pkF2F(pp)&&o.f2f?'':pp.place,(+pp.st===2&&pkDue(pp))?(pkF2F(pp)?'面交日 '+pkDueF(pp):'期限 '+pkDue(pp)):''].filter(Boolean).join('・')))}
+  {const pp=pkOf(o.id);if(pp)rows+=R('📦 包裹',esc([pp.carrier,pkSN(pp,+pp.st||0),pkF2F(pp)&&o.f2f?'':pp.place,(+pp.st===2&&pkDue(pp))?(pkF2F(pp)?'面交日 '+pkDueF(pp):'期限 '+pkDueT(pp)):''].filter(Boolean).join('・')))}
   if(single){if(it.note)rows+=R('備註',esc(it.note));slFit(it).forEach(x=>{const v=(+x.u||1)+' 件・NT$'+Math.round(+x.s||0).toLocaleString(),l='賣出・'+esc([fmt(x.d),x.pf].filter(Boolean).join('・'));rows+=`<div class="dr go" ${x.n?'data-sor="'+esc(x.n)+'"':'data-sod="'+esc((x.d||'')+'|'+(x.pf||''))+'"'} style="cursor:pointer"><span>${l}</span><b>${v} ›</b></div>`})}
   else list=`<div class="dcd">`+o.items.map(i=>`<div class="dr di"><span>${esc(i.name||'未命名')} ×${+i.qty||1}${o.status==='pre'&&i.got?'<small class="inote" style="color:var(--gr)">✓ 已到貨</small>':''}${i.note?`<small class="inote">${esc(i.note)}</small>`:''}</span>${i.ch?`<em class="dich">${esc(i.ch)}</em>`:''}<b>${i.cu&&sq(i)>0?'<small style="color:var(--mu);font-weight:400">'+(i.mg?'已併入・':'')+'賣出 </small>NT$'+Math.round(+i.sp||0).toLocaleString():isGF(i)&&!giftO(o)?'<span style="color:var(--mu)">🎁 送的</span>':isNP(i)?'<span style="color:var(--mu)">忘記價格</span>':pp(o,(+i.price||0)*(+i.qty||1))}</b></div>`).join('')+`</div>`;
   /* E 版型：明細只放資料（有值才出現），可以改的功能都收在最下面「⋯」的清單裡 */
@@ -1509,7 +1521,7 @@ function cutBuyDraw(){const o=CB&&items.find(x=>x.id===CB.id);if(!o)return;const
 $('mbsh').addEventListener('click',e=>{if(!CB)return;const m=e.target.closest('[data-cbm]');if(m){const i=+m.dataset.cbm;CB.sel.has(i)?CB.sel.delete(i):CB.sel.add(i);const y=$('mbbx').scrollTop;cutBuyDraw();$('mbbx').scrollTop=y;return}if(e.target.closest('[data-cbgo]'))cutBuyGo()});
 function cutBuyGo(){const c=CB;CB=null;$('mbsh').classList.remove('show');const o=c&&items.find(x=>x.id===c.id);if(!o||!(o.cut&&o.status==='wish'))return;
   const L=c.ix>=0?[o.items[c.ix]]:o.items.length===1?[o.items[0]]:o.items,q=c.qk>=0&&L.length===1&&Array.isArray(L[0].qs)?L[0].qs[c.qk]:null;if(c.qk>=0&&!q)return;
-  const cp=it=>{const n=JSON.parse(JSON.stringify(it));['qs','sq','sp','sl','mgi','sell','np','cu','got','tx','fpa','gf','cw','avg','ap'].forEach(k=>delete n[k]);n.price='';if(+n.op>0)n.oc=opCur(o,it);return n};
+  const cp=it=>{const n=JSON.parse(JSON.stringify(it));['qs','qe','sq','sp','sl','mgi','sell','np','cu','got','tx','fpa','gf','cw','avg','ap'].forEach(k=>delete n[k]);n.price='';if(+n.op>0)n.oc=opCur(o,it);return n};
   DV.classList.remove('show');openEd(null);if(!cur||!cur._new)return;
   const mv=[...c.sel].sort((a,b)=>a-b).map(i=>o.imgs[i]).filter(Boolean);
   Object.assign(cur,{status:c.how==='have'?'have':'pre',src:'',seller:'',link:'',cat:o.cat,love:o.love,cur:o.cur||'TWD',rate:'',items:L.map(cp),imgs:JSON.parse(JSON.stringify(mv)),cover:0,recvDate:c.how==='have'?today():''});
@@ -1581,7 +1593,7 @@ DV.addEventListener('click',e=>{
   {const qe=e.target.closest('[data-qed]'),qb=e.target.closest('[data-qbuy]');if((qe||qb)&&dvState){const ix=dvState.ix>=0?dvState.ix:0;
     if(qe){const v=qe.dataset.qed;qsForm(dvState.id,ix,v==='new'||v==='shot'?'new':+v,v==='shot');return}
     const o=items.find(x=>x.id===dvState.id);if(!o||o.status!=='wish')return;const k=+qb.dataset.qbuy;if(o.cut){if(k>=0)cutBuy(o,dvState.ix,'pre',k);return}DV.classList.remove('show');openEd(o.id);const it=cur.items[ix];
-    if(k>=0&&it&&Array.isArray(it.qs)&&it.qs[k]){const q=it.qs[k],oc0=cur.cur||'TWD',qc=CUR[q.c]?q.c:oc0,old={s:cur.seller||'',p:it.price==null?'':it.price};if(qsUrl(cur.link))old.l=cur.link;if(cur.src)old.t=String(cur.src).slice(0,20);
+    if(k>=0&&it&&Array.isArray(it.qs)&&it.qs[k]){const q=it.qs[k],oc0=cur.cur||'TWD',qc=CUR[q.c]?q.c:oc0,old={s:cur.seller||'',p:it.price==null?'':it.price};if(qsUrl(cur.link))old.l=cur.link;if(cur.src)old.t=String(cur.src).slice(0,20);if(qeOK(it.qe))old.e=it.qe;if(qeOK(q.e))it.qe=q.e;else delete it.qe;
       if(old.s||qsN(old.p)!=null)it.qs[k]=old;else{it.qs.splice(k,1);if(!it.qs.length)delete it.qs}
       cur.seller=q.s||'';it.price=q.p==null?'':q.p;delete it.cu;delete it.np;cur.link=qsUrl(q.l)?q.l:'';if(typeof q.t==='string'&&q.t)cur.src=q.t;
       if(qc!==oc0){if(cur.items.length===1&&!['ship','disc','taxf','deposit','twPaid'].some(f=>+cur[f]>0)&&!(+it.tx)){(it.qs||[]).forEach(x=>{if(x&&!CUR[x.c])x.c=oc0});if(+it.op>0)it.oc=opCur(cur,it);cur.cur=qc;cur.rate='';delete cur.rateA;QSCW=''}else QSCW='這一家報的是'+(CURN[qc]||qc)+'，這筆訂單是用'+(CURN[oc0]||oc0)+'記的，價格和幣別請自己確認。'}else QSCW=''}else QSCW='';
@@ -3320,7 +3332,7 @@ function vOrder(o,k,lvl,ext){ext=ext||{n:0};const P={hard:[],full:[]},lab='第 '
   o.items.forEach((it,j)=>{const E=t=>F('的第 '+(j+1)+' 個品項'+t);if(it.name!=null&&typeof it.name!=='string')E('名稱格式錯誤');
     if(!intOk(it.qty,1,99999,true))E('數量不正確（'+it.qty+'，必須是 1 以上的整數）');const q=+it.qty||1;
     if(it.sq!=null&&it.sq!==''&&!(intOk(it.sq,0,99999)&&+it.sq<=q))E('售出數量不正確（'+it.sq+'）');
-    if(!numOk(it.price,-1e9,1e9,true))E('價格不正確');if(!numOk(it.sp,0,1e9,true))E('賣出金額不正確');if(!numOk(it.tx,-1e9,1e9,true))E('退稅金額不正確');if(!numOk(it.fpa,0,1e9,true))E('朋友實付金額不正確');if(!numOk(it.cw,0,1e9,true))E('自訂單件成本不正確');if(it.ed!=null&&(typeof it.ed!=='string'||it.ed.length>20))E('版本不正確');if(it.qs!=null&&(!Array.isArray(it.qs)||it.qs.length>50||!it.qs.every(q=>isRec(q)&&typeof(q.s??'')==='string'&&String(q.s??'').length<=80&&numOk(q.p,0,1e9,true)&&(q.l==null||(typeof q.l==='string'&&q.l.length<=600))&&(q.n==null||(typeof q.n==='string'&&q.n.length<=60))&&(q.t==null||(typeof q.t==='string'&&q.t.length<=20))&&(q.c==null||(typeof q.c==='string'&&!!CUR[q.c])))))E('比價資料不正確');
+    if(!numOk(it.price,-1e9,1e9,true))E('價格不正確');if(!numOk(it.sp,0,1e9,true))E('賣出金額不正確');if(!numOk(it.tx,-1e9,1e9,true))E('退稅金額不正確');if(!numOk(it.fpa,0,1e9,true))E('朋友實付金額不正確');if(!numOk(it.cw,0,1e9,true))E('自訂單件成本不正確');if(it.ed!=null&&(typeof it.ed!=='string'||it.ed.length>20))E('版本不正確');if(it.qs!=null&&(!Array.isArray(it.qs)||it.qs.length>50||!it.qs.every(q=>isRec(q)&&typeof(q.s??'')==='string'&&String(q.s??'').length<=80&&numOk(q.p,0,1e9,true)&&(q.l==null||(typeof q.l==='string'&&q.l.length<=600))&&(q.n==null||(typeof q.n==='string'&&q.n.length<=60))&&(q.t==null||(typeof q.t==='string'&&q.t.length<=20))&&(q.c==null||(typeof q.c==='string'&&!!CUR[q.c]))&&(q.e==null||(typeof q.e==='string'&&q.e.length<=10)))))E('比價資料不正確');if(it.qe!=null&&!(typeof it.qe==='string'&&it.qe.length<=10))E('結單日不正確');
     if(it.fpd!=null&&!['','0','1','g'].includes(String(it.fpd)))E('朋友付款狀態不正確');
     if(it.img!=null)vImg(it.img,E,ext)});
   if(o.imgs!=null){if(!Array.isArray(o.imgs))F('的圖片清單格式錯誤');else o.imgs.forEach((m,j)=>vImg(m,t=>F('的第 '+(j+1)+' 張明細圖片'+t.replace(/^的圖片/,'')),ext))}
@@ -4148,6 +4160,15 @@ const PKS=()=>Array.isArray(S.pkgs)?S.pkgs:[];
 const pkDays=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return null;return Math.round((new Date(s+'T00:00')-new Date(today()+'T00:00'))/864e5)};
 const pkDue=p=>{const d=pkDays(p.due);return d===null?'':d<0?'已過期 '+(-d)+' 天':d===0?'今天截止':'剩 '+d+' 天（'+(+p.due.slice(5,7))+'/'+(+p.due.slice(8))+'）'};
 const pkOf=oid=>PKS().find(p=>(p.links||[]).includes(oid));
+/* v610：包裹到店了卻沒有取貨期限（蝦皮不寄到店通知信，Track.TW 的貨態也不帶期限）→ 用「到店日＋那家物流規定的天數」估一個，存進 p.due、標 p.dueE=1，畫面上寫「預估」。
+   之後有真正的期限（通知信、截圖、自己改）就蓋掉、拿掉標記。只估兩家（2026/12 查的）：
+   蝦皮店到店＝到店那天算第 1 天、第 5 天是最後一天（到店日＋4）；7-11＝到店後 7 天（到店日＋7，跟賣貨便到店通知信上的期限一致）。其他物流不估。
+   每天中午的 LINE 提醒會在期限前一天和當天提醒還沒取的包裹（自己的） */
+const PK_PD={'蝦皮店到店':4,'7-11':7},PK_PDH={'蝦皮店到店':'蝦皮店到店：到店那天算第 1 天，第 5 天是最後一天','7-11':'7-11：到店後 7 天'};
+const pkAddD=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+function pkEst(p,arr){if(!p||(+p.st||0)!==2||p.due||p.carrier==='面交')return false;const n=PK_PD[p.carrier];if(!n||!/^\d{4}-\d{2}-\d{2}$/.test(arr||'')||isNaN(new Date(arr+'T00:00')))return false;p.due=pkAddD(arr,n);p.dueE=1;return true}
+function pkEstAll(){let n=0;PKS().forEach(p=>{if(p&&(+p.st||0)===2&&!p.due&&/配達|到店|已到|到達|可取/.test(p.last||'')&&!/期限|提醒|即將|未取|逾期|退回|退貨/.test(p.last||'')&&pkEst(p,String(p.lastAt||'').slice(0,10)))n++});return n}
+const pkDueT=p=>{const s=pkDue(p);return p.dueE&&s?(/）$/.test(s)?s.slice(0,-1)+'・預估）':s+'（預估）'):s};
 /* 包裹對到收藏櫃裡哪一筆「預購中」的訂單：看品名（兩個字一組的重疊程度）、賣家、金額。回傳最像的那一筆和分數；沒有夠像的回傳 null。
    已經連到別的包裹的訂單不算。用途：截圖／Gmail 進來的包裹自動建議連動；按「收到貨了」時問要不要一起改成已到貨 */
 function pkGuess(name,shop,amt,selfId,any,all,od){const pt=dNmC((name||'')+' '+(shop||'')),pn=dNmC(name||''),pb=svBi(pt),nb=svBi(pn),ps=dNmC(String(shop||'').replace(/[（(].*?[）)]/g,''));if(pt.length<2)return null;
@@ -4185,7 +4206,7 @@ function renderPk(){const el=$('pkb');if(!el)return;const O=PKS().filter(p=>(+p.
   const pick=O.filter(pkMy2),dd=pick.map(p=>pkDays(p.due)).filter(d=>d!==null).sort((a,b)=>a-b)[0];
   const urg=dd!==undefined&&dd<=2?(dd<0?'已過期':dd===0?'今天截止':'剩 '+dd+' 天'):'';
   el.innerHTML=`<button class="arl" data-pko="1" style="${pick.length?'background:#ffe4d6;color:#b8400f':'background:var(--chip);color:var(--tx)'}"><span>📦 <i class="lf">${pick.length?pick.length+' 個包裹可以取件'+(urg?'（'+urg+'）':''):O.length+' 個包裹在路上'}</i><i class="ls">${pick.length?pick.length+' 個可取件'+(urg?'・'+urg:''):O.length+' 個包裹在路上'}</i></span><span>›</span></button>`;arpkSync()}
-function pkOpen(){PKV.ed=null;PKV.q='';pkDraw();$('pk').classList.add('show');window.scrollTo(0,0);pkInbox(false).catch(()=>{})}
+function pkOpen(){PKV.ed=null;PKV.q='';if(!RO&&pkEstAll())save();pkDraw();$('pk').classList.add('show');window.scrollTo(0,0);pkInbox(false).catch(()=>{})}
 function pkDraw(){const P=$('pk'),A=PKS(),open=A.filter(p=>(+p.st||0)<3);
   P.innerHTML=`<div class="mh"><button id="pkx">關閉</button><span></span><button id="pkgm">✉️ 讀取 Gmail 通知</button></div><div style="padding:0 14px 120px">
    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 2px 12px"><h2 style="margin:0;font-size:26px">我的包裹</h2><div style="display:flex;gap:16px;text-align:right"><span style="font-size:12px;color:var(--mu)"><b style="display:block;font-size:24px;line-height:1.1;color:#e2571c">${A.filter(pkMy2).length}</b>待取件</span><span style="font-size:12px;color:var(--mu)"><b style="display:block;font-size:24px;line-height:1.1;color:var(--tx)">${open.length}</b>進行中</span></div></div>
@@ -4204,7 +4225,7 @@ function pkList(){const el=$('pkl');if(!el)return;const q=PKV.q.trim().toLowerCa
      ${no.a||no.b?`<div class="pkt"><code><i>${no.a?(no.fromCode?(st===2?'取貨代碼':'交貨便單號'):'物流單號'):'訂單編號'}</i>${esc(no.a||no.b)}</code><button type="button" data-pkcp="1">複製</button>${url?`<a href="${esc(url)}" target="_blank" rel="noopener" data-pkgo="1">查詢</a>`:''}</div>`:''}
      <div class="pks">${SL.map((s,i)=>s?`<button type="button" class="${i<=st?'on':''}" data-pkst="${i}">${s}</button>`:'').join('')}</div>
      ${p.last&&st<3?`<div class="pklt">最新：${esc(p.last)}<small>${esc(/^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)/.test(p.lastAt||'')?(+RegExp.$1)+'/'+(+RegExp.$2)+' '+RegExp.$3:p.lastAt||'')}${p.lsrc?' · 資料來源 '+esc(p.lsrc):''}</small></div>`:''}
-     ${p.place||(no.a&&no.b)||(p.code&&p.code!==no.a)||(du&&st<3)||(f2f&&p.tm&&st<3)?`<div class="pki">${no.a&&no.b?`<span>訂單編號：${esc(no.b)}</span>`:''}${p.place?`<span>${f2f?'面交':'取貨'}：${esc(p.place)}</span>`:''}${p.code&&p.code!==no.a&&st<3?`<span>${st===2?'取貨代碼':'交貨便單號'}：${esc(p.code)}</span>`:''}${(du||(f2f&&p.tm))&&st<3?`<span${d!==null&&d<=2?' class="due"':''}>${f2f?(du?'面交日':'面交時間'):'取貨期限'}：${f2f?pkDueF(p):du}</span>`:''}</div>`:''}
+     ${p.place||(no.a&&no.b)||(p.code&&p.code!==no.a)||(du&&st<3)||(f2f&&p.tm&&st<3)?`<div class="pki">${no.a&&no.b?`<span>訂單編號：${esc(no.b)}</span>`:''}${p.place?`<span>${f2f?'面交':'取貨'}：${esc(p.place)}</span>`:''}${p.code&&p.code!==no.a&&st<3?`<span>${st===2?'取貨代碼':'交貨便單號'}：${esc(p.code)}</span>`:''}${(du||(f2f&&p.tm))&&st<3?`<span${d!==null&&d<=2?' class="due"':''}>${f2f?(du?'面交日':'面交時間'):'取貨期限'}：${f2f?pkDueF(p):pkDueT(p)}</span>`:''}</div>`:''}
      ${ln.length?`<div class="pkch">${ln.map(o=>`<span class="${o.status!=='pre'?'in':''}">${o.status!=='pre'?'已到貨 · ':''}${esc(title(o))}</span>`).join('')}</div>`:''}
      ${p.note&&!am.only?`<div class="pkno">${esc(p.note)}</div>`:''}
      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">${st<3?'<small style="margin-right:auto;color:var(--mu);font-size:11.5px">上面的進度也可以直接點</small>':''}<button type="button" class="pkbt" data-pked="1">編輯</button>${st<2&&p.kind==='cus'&&st<1&&!f2f?'<button type="button" class="pkbt" data-pkst="1">已寄出</button>':''}${f2f&&st<2?'<button type="button" class="pkbt" data-pkst="2">已約好</button>':''}${st<3?`<button type="button" class="pkbt pkok" data-pkst="3">✓ ${f2f?'已面交':p.kind==='cus'?'買家已取件':'收到貨了'}</button>`:`<button type="button" class="pkbt" data-pkst="2">${f2f?'改回還沒面交':'改回未取件'}</button>`}</div></div>`}).join('')}
@@ -4229,7 +4250,7 @@ function pkForm(id){const p=id?PKS().find(x=>x.id===id):null,v=p||{carrier:'7-11
  ${F('物流單號（交貨便單號／取貨代碼／宅配單號）',`<input id="pk_trk" maxlength="60" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="查貨態用的號碼，例如 J4460363" value="${esc(pkNo(v).a)}">`,1)}
    ${F('訂單編號（選填）',`<input id="pk_ono" maxlength="60" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如賣貨便的 CM2612…" value="${esc(pkNo(v).b)}">`,1)}
    ${F('<i id="pk_pl" style="font-style:normal">取貨地點</i>',`<input id="pk_place" maxlength="60" placeholder="例如：民有門市" value="${esc(v.place||'')}">`)}
-   ${F('<i id="pk_dl" style="font-style:normal">取貨期限</i>',`<span style="display:flex;gap:6px;align-items:center"><input id="pk_due" type="date" value="${esc(v.due||'')}" style="flex:1;min-width:0"><button type="button" id="pkduex" style="flex:none;border:0;border-radius:12px;padding:10px 12px;font:inherit;font-size:13.5px;font-weight:600;background:#efe9dc;color:#2a2622">清除</button></span>`)}
+   ${F('<i id="pk_dl" style="font-style:normal">取貨期限</i>',`<span style="display:flex;gap:6px;align-items:center"><input id="pk_due" type="date" value="${esc(v.due||'')}" style="flex:1;min-width:0"><button type="button" id="pkduex" style="flex:none;border:0;border-radius:12px;padding:10px 12px;font:inherit;font-size:13.5px;font-weight:600;background:#efe9dc;color:#2a2622">清除</button></span>${v.dueE&&v.due?`<small style="display:block;margin-top:5px;font-size:11.5px;line-height:1.5;color:var(--mu)">這是 App 估的${PK_PDH[v.carrier]?'（'+PK_PDH[v.carrier]+'）':''}。跟物流 App 上寫的不一樣的話，直接改成對的。</small>`:''}`)}
    ${F('面交時間',`<span style="display:flex;gap:6px;align-items:center"><input id="pk_tm" type="time" value="${esc(v.tm||'')}" style="flex:1;min-width:0"><button type="button" id="pktmx" style="flex:none;border:0;border-radius:12px;padding:10px 12px;font:inherit;font-size:13.5px;font-weight:600;background:#efe9dc;color:#2a2622">清除</button></span>`)}
    ${F('狀態',`<select id="pk_st" data-cur="${+v.st||0}"></select>`)}
    ${F('用途',`<select id="pk_kind"><option value="mine"${v.kind!=='cus'?' selected':''}>自己的</option><option value="cus"${v.kind==='cus'?' selected':''}>幫客人寄</option></select>`)}
@@ -4252,7 +4273,9 @@ function pkSave(){const g=id=>($(id)&&$(id).value||'').trim(),name=g('pk_name');
   const isNew=PKV.ed==='new',A=PKS().slice(),p=isNew?{id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),st:0}:A.find(x=>x.id===PKV.ed);if(!p)return;
   const st=+g('pk_st')||0,kind=g('pk_kind')==='cus'?'cus':'mine',links=kind==='cus'?[]:[...PKV.sel];
   const fin=()=>{{const A=g('pk_trk'),B=g('pk_ono'),pre=pkNo(p);if(isNew){p.trk=A||B;p.ono=B}else if(A!==pre.a||B!==pre.b){if(pre.fromCode){p.code=A;if(!p.trk||p.trk===p.ono||/^CM\d{9,}$/i.test(p.trk))p.trk=B||A}else p.trk=A||B;p.ono=B}}
+    const due0=p.due||'';
     Object.assign(p,{name,shop:g('pk_shop'),carrier:g('pk_carrier'),place:g('pk_place'),due:g('pk_due'),kind,note:g('pk_note'),pay:(v=>v==='none'&&!pkPay(Object.assign({},p,{pay:'',kind,links,note:g('pk_note'),shop:g('pk_shop')}))?'':v)(g('pk_pay')||'none'),amt:Math.max(0,Math.round(+g('pk_amt').replace(/[^\d.]/g,'')||0)),links,ts:Date.now()});
+    if(p.dueE&&(!p.due||p.due!==due0||pkF2F(p)))delete p.dueE;
     if(pkF2F(p)){const tm=g('pk_tm');if(/^\d{2}:\d{2}/.test(tm))p.tm=tm.slice(0,5);else delete p.tm;links.forEach(id=>{const o=items.find(x=>x.id===id),f=o&&o.f2f;if(f){p.due?f.d=p.due:delete f.d;p.tm?f.t=p.tm:delete f.t;p.place?f.pl=p.place:delete f.pl}})}else delete p.tm;
     if(isNew)A.unshift(p);A.forEach(x=>{if(x!==p&&x.links)x.links=x.links.filter(id=>!links.includes(id))});S.pkgs=A};
   const done=()=>{PKV.ed=null;PKV.tab=(+p.st||0)===3?'done':'open';pkDraw();window.scrollTo(0,0)};
@@ -4317,7 +4340,7 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
     if(!p.shop)p.shop=e.side==='sell'?(e.rc?'買家 '+str(e.rc,20):''):(e.shop?str(e.shop,50)+(e.src==='myship'?'（賣貨便）':e.src==='shopee'?'（蝦皮）':''):'');
     if(!p.note&&+e.amt>0)p.note=(e.side==='sell'?'訂單 ':(e.pay?str(e.pay,10)+' ':''))+'NT$'+Math.round(+e.amt).toLocaleString();
     if(e.place&&(!p.place||e.ev==='arrive'||e.ev==='picked'))p.place=str(e.place,60);
-    if(ymd(e.due))p.due=ymd(e.due);
+    if(ymd(e.due)){p.due=ymd(e.due);delete p.dueE}
     {const od=ymd(e.od)||(!opt.shot&&e.ev==='new'&&e.at?iso(new Date(e.at)):'');if(od&&!p.od)p.od=od}
     if(!e.link&&!opt.shot&&e.side!=='sell'&&!(p.links||[]).length&&!p.lk0){p.lk0=1;const g=pkGuess(nm||p.name,e.shop||p.shop,e.amt,p.id,0,0,p.od);if(g&&g.sc>=.8)e.link=g.o.id}
     if(e.link&&items.some(o=>o.id===e.link)&&!(p.links||[]).includes(e.link)){A.forEach(x=>{if(x!==p&&x.links)x.links=x.links.filter(id=>id!==e.link)});p.links=(p.links||[]).concat(e.link)}
@@ -4328,7 +4351,9 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
       if(e.code||tk){if(p.auto&&e.carrier&&e.carrier!=='其他'&&PK_CAR[e.carrier]!==undefined)p.carrier=e.carrier;if(tk){p.trk=tk;nUp++}}}
     if(e.code)p.code=str(e.code,40);
     lastUp(p,e);if(+e.amt>0&&!(+p.amt>0))p.amt=Math.round(+e.amt);if(!p.pay&&e.pay){if(/取貨付款|貨到付款|取貨時付/.test(e.pay))p.pay='cod';else if(/已付|信用卡|刷卡|轉帳|ATM|Pay|匯款/i.test(e.pay))p.pay='paid'}
-    if(st>(+p.st||0)){p.st=st;p.ts=Date.now();if(st===2)nArr++;if(st===3){p.doneAt=ymd(e.d)||ymd(e.at)||today();nGot++;got.push(p)}else if(nNew===0||st>0)nUp++}});
+    const st0=+p.st||0;
+    if(st>(+p.st||0)){p.st=st;p.ts=Date.now();if(st===2)nArr++;if(st===3){p.doneAt=ymd(e.d)||ymd(e.at)||today();nGot++;got.push(p)}else if(nNew===0||st>0)nUp++}
+    if(st===2&&st0<2&&!p.due&&pkEst(p,ymd(e.lastAt)||ymd(e.d)||(!opt.shot&&e.at?iso(new Date(e.at)):'')))nUp++});
   const LO=[];got.forEach(p=>(p.links||[]).forEach(id=>{const o=items.find(x=>x.id===id);if(o&&o.status==='pre')LO.push([o,p])}));
   const keep=new Set(L.map(e=>e&&e.id)),sid=LO.length?await putPrev():null;if(LO.length&&!sid)return snapFail()?0:0;
   S.pkgs=A;if(!opt.shot)S.pkSeen=[...seen].filter(id=>keep.has(id));LO.forEach(([o,p])=>{o.status='have';o.recvDate=p.doneAt||today();o.items.forEach(i=>delete i.got)});/* 預購中看不到收貨日，留著的都是舊的（例如之前誤判取件又改回來），用這次取件的日子 */
@@ -5449,7 +5474,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&!uiBusy())autoPull(tru
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){autoPull();fxPull();}else if(autoOn()&&isDirty()&&lsGet('syncSha'))syncUp(true)});
 (async()=>{await initStore();if(MIGREQ&&!RO&&(await migCore(MIGREQ)))return;
   const legBoot=!RO&&K===K0&&!IMGON;if(legBoot){if(lsGet(BOOTK)&&!(await bootBusy())){const a=await bootSafe();if(a==='mig'){try{await migRequestNow()}catch(e){alert('⚠ 沒辦法開始升級：'+((e&&e.message)||'錯誤'))}return}}lsSet(BOOTK,String(Date.now()));try{if(navigator.locks)navigator.locks.request('ct-legboot',()=>new Promise(r=>BOOTREL=r)).catch(()=>{})}catch(e){}}
-  const LD=await loadItems(),s=LD.settings;if(s&&s.cats)S=Object.assign(S,s);items=(LD.items||[]).map(mig);READY=true;try{SBASE=shOf(S)}catch(e){}setTimeout(()=>{fxPull()},1200);renderCats();usWarn();if(IMGON){MISSN=imgMissCount(items);if(MISSN)setTimeout(()=>toast('⚠ 有 '+MISSN+' 張圖片在手機裡找不到（畫面顯示「缺圖」）。上傳與完整備份會暫停；可以用之前的完整備份還原修補，或到設定匯出救援備份',12000),1500)}if(RO)roBanner();else{{const wn=wishSplitAll();if(wn)setTimeout(()=>{save().then(ok=>{if(ok)toast('已把想買裡 '+wn+' 筆多品項的訂單拆成各自獨立的商品',5000)})},1500)}if(JUNKN>0){const n=JUNKN;setTimeout(()=>{save().then(ok=>{if(ok)toast('已清掉 '+n+' 個品名／備註裡誤貼的圖片亂碼',5000)})},1200)}if(dedupChars()>0)setTimeout(()=>{save().then(ok=>{if(ok)toast('已合併重複的角色',3500)})},800);setTimeout(feeAuto,1500);setTimeout(()=>{pkInbox(false).catch(()=>{})},5000)}try{if(!RO&&!localStorage.getItem('fixCut1')){localStorage.setItem('fixCut1','1');Promise.resolve(fixCut()).then(n=>{if(n){render();toast('已找回 '+n+' 張去背圖的標記',4000)}}).catch(()=>{})}}catch(e){}try{const f=localStorage.getItem('fcSel');if(f&&[...$('fc').options].some(o=>o.value===f))$('fc').value=f}catch(e){}try{const h=localStorage.getItem('hp2')||(localStorage.getItem('hp')==='0'?'all':'hide');$('hp').value=h}catch(e){}
+  const LD=await loadItems(),s=LD.settings;if(s&&s.cats)S=Object.assign(S,s);items=(LD.items||[]).map(mig);READY=true;try{SBASE=shOf(S)}catch(e){}setTimeout(()=>{fxPull()},1200);renderCats();usWarn();if(IMGON){MISSN=imgMissCount(items);if(MISSN)setTimeout(()=>toast('⚠ 有 '+MISSN+' 張圖片在手機裡找不到（畫面顯示「缺圖」）。上傳與完整備份會暫停；可以用之前的完整備份還原修補，或到設定匯出救援備份',12000),1500)}if(RO)roBanner();else{{const wn=wishSplitAll();if(wn)setTimeout(()=>{save().then(ok=>{if(ok)toast('已把想買裡 '+wn+' 筆多品項的訂單拆成各自獨立的商品',5000)})},1500)}if(JUNKN>0){const n=JUNKN;setTimeout(()=>{save().then(ok=>{if(ok)toast('已清掉 '+n+' 個品名／備註裡誤貼的圖片亂碼',5000)})},1200)}if(dedupChars()>0)setTimeout(()=>{save().then(ok=>{if(ok)toast('已合併重複的角色',3500)})},800);setTimeout(feeAuto,1500);{const en=pkEstAll();if(en)setTimeout(()=>{save().then(ok=>{if(ok)toast('📦 已幫 '+en+' 個到店的包裹估好取貨期限（卡片上寫「預估」）',5000)})},1700)}setTimeout(()=>{pkInbox(false).catch(()=>{})},5000)}try{if(!RO&&!localStorage.getItem('fixCut1')){localStorage.setItem('fixCut1','1');Promise.resolve(fixCut()).then(n=>{if(n){render();toast('已找回 '+n+' 張去背圖的標記',4000)}}).catch(()=>{})}}catch(e){}try{const f=localStorage.getItem('fcSel');if(f&&[...$('fc').options].some(o=>o.value===f))$('fc').value=f}catch(e){}try{const h=localStorage.getItem('hp2')||(localStorage.getItem('hp')==='0'?'all':'hide');$('hp').value=h}catch(e){}
 try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forEach(([k,id])=>$(id).classList.toggle('on',k===view))}catch(e){}render();if(lsGet(BOOTK))setTimeout(bootDone,1500);if(!RO)setTimeout(()=>autoTrimAll().catch(()=>{}),400);jobs=[];saveJobs();if(applyCfgHash()){fillCfg();toast('已設定，開始從雲端下載…');setTimeout(()=>syncDown(),300)}else if(!RO)setTimeout(autoPull,1500)})();
 
 /* shrink every "NT$" next to numerals (Hoefler old-style figures make caps look big) */
