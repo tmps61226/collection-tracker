@@ -481,8 +481,8 @@ details.adv>summary::-webkit-details-marker{display:none}details.adv>summary::af
 #catbx .edg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 #catbx .edg button{margin:0;text-align:center}
 #catbx .edg+button{text-align:center}
-.si>img~.edo{visibility:hidden}.si.edf>img~.edo{visibility:visible}
-.edo{position:absolute;left:calc(var(--edl,2px) - 7px);bottom:calc(var(--edb,0px) - 5px);width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;line-height:1;box-shadow:0 0 0 2px var(--card),0 1px 3px #0003;z-index:1}
+.stk .si>img~.edo{visibility:hidden}.stk .si.edf>img~.edo{visibility:visible}
+.edo{position:absolute;left:var(--edx,calc(var(--edl,2px) - 7px));bottom:calc(var(--edb,0px) - 5px);width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;line-height:1;box-shadow:0 0 0 2px var(--card),0 1px 3px #0003;z-index:1}
 /* 「送」掛在金額左邊，不佔位置，上下兩行金額才會跟一般卡片一樣置中對齊 */
 .gfa{position:relative;display:inline-block}.gfi.gfs{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:3px;font-family:inherit;font-weight:700;font-size:.8em;white-space:nowrap}
 /* v584：賣出紀錄的編輯頁，賣出總額是主要金額 */
@@ -570,7 +570,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v612・12/19';
+const APPV='v613・12/19';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1202,20 +1202,27 @@ const edC=ed=>EDC[ed]||EDP[[...String(ed)].reduce((a,c)=>a+c.codePointAt(0),0)%E
 const edN=(ed,name)=>{name=String(name||'');if(!ed)return name;let n=name,pre='';if(n.startsWith('💰 ')){pre='💰 ';n=n.slice(3)}if(n.startsWith(ed))n=n.slice(ed.length).replace(/^\s+/,'');return pre+(n||name)};
 /* v589：合在一起的卡片（同名的好幾筆、自己留＋幫朋友買）也要顯示版本：裡面有設版本的都一樣就顯示那一個；有兩種以上就並排顯示（最多 3 個） */
 const edsOf=c=>!c?[]:c.grp?(c.eds||[]):c.ed?[c.ed]:[];
-/* v612：版本標籤（日／韓…）要貼在照片本身的左下角。照片是 object-fit:contain，直的照片左右會空出來，
+/* v613：只有「想買」那頁的卡片樣式（.stk）照 v612 跟著照片走，而且照片填滿格子時，標籤的左邊最多只到「卡片左邊往內 4px」（--edx），不超出白色卡片。
+   收藏櫃（層架樣式）她沒要改：完全回到 v611（標籤在格子左下角，細長的照片才不會被標籤蓋到）。
+   v612：版本標籤（日／韓…）要貼在照片本身的左下角。照片是 object-fit:contain，直的照片左右會空出來，
    以前標籤貼在格子的角落，看起來像突出去、跟照片分開。照片載入後用原始長寬算出照片實際畫在哪，存成 --edl（左）、--edb（下） */
 const OPK={left:'0%',center:'50%',right:'100%',top:'0%',bottom:'100%'};
-function edoFit(im){const si=im&&im.parentElement;if(!si||!si.classList||!si.classList.contains('si'))return;if(!si.querySelector('.edo')){si.classList.add('edf');return}
-  const nw=im.naturalWidth,nh=im.naturalHeight,W=im.clientWidth,H=im.clientHeight;if(!(nw>0&&nh>0&&W>0&&H>0)){if(im.complete)si.classList.add('edf');return}
+/* 想買卡片裡沒照片、或照片壞掉的：標籤照格子左下角，但一樣不超出白色卡片 */
+const edoNo=si=>{const cd=si&&si.closest('.stk .sc');if(cd&&si.offsetParent===cd)si.style.setProperty('--edx',Math.round(Math.max(-5,4-si.offsetLeft))+'px')};
+function edoFit(im){const si=im&&im.parentElement;if(!si||!si.classList||!si.classList.contains('si'))return;if(!si.closest('.stk')){['--edl','--edb','--edx'].forEach(k=>si.style.removeProperty(k));return}if(!si.querySelector('.edo')){si.classList.add('edf');return}
+  const nw=im.naturalWidth,nh=im.naturalHeight,W=im.clientWidth,H=im.clientHeight;if(!(nw>0&&nh>0&&W>0&&H>0)){if(im.complete){['--edl','--edb'].forEach(k=>si.style.removeProperty(k));edoNo(si);si.classList.add('edf')}return}
   const k=Math.min(W/nw,H/nh),cw=nw*k,ch=nh*k,op=String(getComputedStyle(im).objectPosition||'50% 50%').split(/\s+/).map(v=>OPK[v]||v);
   const at=(v,free)=>/%$/.test(v||'')?parseFloat(v)/100*free:/px$/.test(v||'')?parseFloat(v):free/2;
   const l=im.offsetLeft+at(op[0],W-cw),b=si.clientHeight-(im.offsetTop+at(op[1],H-ch)+ch);
-  si.style.setProperty('--edl',Math.max(0,Math.round(l))+'px');si.style.setProperty('--edb',Math.max(0,Math.round(b))+'px');si.classList.add('edf')}
-const edoAll=()=>{const m=document.getElementById('main');if(m)m.querySelectorAll('.si>img').forEach(im=>{if(im.complete)edoFit(im)})};
+  si.style.setProperty('--edl',Math.max(0,Math.round(l))+'px');si.style.setProperty('--edb',Math.max(0,Math.round(b))+'px');
+  {const cd=si.closest('.stk .sc');if(cd&&si.offsetParent===cd)si.style.setProperty('--edx',Math.round(Math.max(Math.max(0,l)-7,4-si.offsetLeft))+'px');else si.style.removeProperty('--edx')}
+  si.classList.add('edf')}
+const edoAll=()=>{const m=document.getElementById('main');if(!m)return;m.querySelectorAll('.si>img').forEach(im=>{if(im.complete)edoFit(im)});
+  /* 想買那頁沒照片的卡：標籤一樣不超出白色卡片 */m.querySelectorAll('.stk .sc .si').forEach(si=>{if(si.querySelector('img')||!si.querySelector('.edo'))return;edoNo(si)})};
 document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='IMG')edoFit(t)},true);
-document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.parentElement&&t.parentElement.classList.contains('si'))t.parentElement.classList.add('edf')},true);
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.parentElement&&t.parentElement.classList.contains('si')){const si=t.parentElement;['--edl','--edb'].forEach(k=>si.style.removeProperty(k));edoNo(si);si.classList.add('edf')}},true);
 addEventListener('resize',()=>requestAnimationFrame(edoAll));
-const edO=c=>edsOf(c).slice(0,3).map((e,i)=>'<span class="edo" style="background:'+edC(e)+(i?';left:calc(var(--edl,2px) + '+(-7+i*16)+'px)':'')+'" aria-label="'+esc(e)+'">'+esc([...String(e)][0]||'')+'</span>').join('');
+const edO=c=>edsOf(c).slice(0,3).map((e,i)=>'<span class="edo" style="background:'+edC(e)+(i?';left:calc(var(--edx,calc(var(--edl,2px) - 7px)) + '+(i*16)+'px)':'')+'" aria-label="'+esc(e)+'">'+esc([...String(e)][0]||'')+'</span>').join('');
 const edTags=E=>E.map(e=>'<span class="edt" style="background:'+edC(e)+'">'+esc(e)+'</span>').join('');
 const edHc=c=>c&&c.grp&&c.eds&&c.eds.length>1?edTags(c.eds)+esc(c.name):edH(c.ed,c.name);
 const edH=(ed,name)=>{name=String(name||'');if(!ed)return esc(name);let n=name,pre='';if(n.startsWith('💰 ')){pre='💰 ';n=n.slice(3)}if(n.startsWith(ed))n=n.slice(ed.length).replace(/^\s+/,'');return esc(pre)+'<span class="edt" style="background:'+edC(ed)+'">'+esc(ed)+'</span>'+esc(n||name)};
