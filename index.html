@@ -571,7 +571,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v614・12/19';
+const APPV='v615・12/19';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1296,6 +1296,10 @@ function render(){try{cloudUI()}catch(e){}
     if(HSE()&&o.status==='sold')return false;
     if(!q)return true;
     const h=[o.items.map(i=>i.name+' '+(i.cat||'')+' '+(i.note||'')+' '+(i.ed||'')+(Array.isArray(i.qs)?' '+i.qs.map(q=>q&&q.s||'').join(' '):'')).join(' '),o.seller,o.src,o.cat,o.note].join(' ').toLowerCase();return h.includes(q)||STAL.some(([re,al])=>re.test(h)&&al.some(w=>w.includes(q)))};
+  /* v615：搜尋時，一筆訂單裡只顯示「自己」符合關鍵字的品項（名稱、分類、備註、版本、比價的賣家）。
+     關鍵字只對到整筆的資料（賣家、來源、訂單備註），沒有任何一項自己對到時，才整筆都顯示（例如搜賣家名字 → 列出跟那家買的全部） */
+  const qI=(o,i)=>{if(!q)return true;const t=((i.name||'')+' '+(ic(o,i)||'')+' '+(i.note||'')+' '+(i.ed||'')+(Array.isArray(i.qs)?' '+i.qs.map(x=>x&&x.s||'').join(' '):'')).toLowerCase();return t.includes(q)||STAL.some(([re,al])=>re.test(t)&&al.some(w=>w.includes(q)))};
+  const qOnly=o=>!!q&&o.items.some(i=>qI(o,i));
   let l=items.filter(okO);
   const RK={pre:0,have:1,wish:2,sold:3},dk=o=>o.buyDate||o.recvDate||(o.status==='wish'?idD(o):'');
   /* v605：購買日一樣的時候本來用「到貨日／預計到貨」比（晚的在前）——那是給預購中、已到貨用的。兩筆都是想買時改用加入的時間（訂單編號裡的時間，最新加的在前），
@@ -1313,6 +1317,7 @@ function render(){try{cloudUI()}catch(e){}
   const mk=o=>{
     const mixed=o.items.length>1&&(new Set(o.items.map(i=>ic(o,i))).size>1||new Set(o.items.map(i=>ip(o,i))).size>1);
     const split=mixed||((o.status==='have'||o.status==='sold')&&(o.items.length>1||soldUnits(o)>0))||(o.status==='pre'&&(o.items.length>1||o.items.some(i=>i.got)))||(o.status==='wish'&&o.items.length>1);
+    const qo=split&&qOnly(o);
     if(split)o.items.forEach(it=>{
       const q=+it.qty||1,n=sq(it),r=q-n;
       const u=(fs==='sold'&&n>0&&r>0)?n:(n>0&&r>0?r:q);
@@ -1320,7 +1325,7 @@ function render(){try{cloudUI()}catch(e){}
       /* 自訂每件成本：卡片金額直接用單件成本換回訂單幣別（紅字台幣＝單件成本×件數） */
       const mP=isM(o)&&!isGF(it)?rawUnit(o,it)*u/(effRate(o)||1)+txI(o,it)*(u/q):null;
       const shu=isGF(it)?0:o.shipBy==='p'&&sub(o)>0?shipX(o)*(+it.price||0)*u/sub(o):shipPos(o)*u/(paidU(o)||1)-discLine(o,it)*(u/q);
-      const gt=o.status==='pre'&&!!it.got;if(o.status==='pre'&&((fs==='have'&&!gt)||(fs==='pre'&&gt)))return;
+      const gt=o.status==='pre'&&!!it.got;if(o.status==='pre'&&((fs==='have'&&!gt)||(fs==='pre'&&gt)))return;if(qo&&!qI(o,it))return;
       if(!vis(o,it,fc,fpx))return;if(fs==='have'&&r<=0)return;if(fs==='sold'&&(n<=0||r>0))return;if(HSE()&&r<=0)return;
       cells.push({o,ix:o.items.indexOf(it),ed:it.ed||'',rec:dIsRec(o,it),sl:!!it.sell,sn:n,rn:r,q:u,base:it.name||'未命名',hid:!!(it.hide||it.mg),cat:ic(o,it),name:(it.sell&&r>0?'💰 ':'')+(it.name||'未命名')+(n>0&&r>0?' ×'+u:q>1&&n===0?' ×'+q:''),img:it.img?it.img.s:cover(o),price:giftO(o)?(+it.price||0)*u:isGF(it)?0:mP!=null?mP:(+it.price||0)*u+shu+bagLine(o,it)*(u/q),gift:giftO(o)?giftL(o):isGF(it)?GFL:null,tag:n>=q?'已售出':n>0?'已售 '+n+'/'+q:'',cu:!!it.cu,np:isNP(it),sp:+it.sp||0,st:gt?'have':undefined,ch:it.ch||'',avgNT:it.avg?unitCost(o,it)*u:null});
     });
