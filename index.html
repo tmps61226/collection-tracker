@@ -577,7 +577,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v622・12/21';
+const APPV='v623・12/21';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1281,7 +1281,7 @@ function renderPf(){const el=$('pfsum');if(!el)return;if(fMode||view!=='shelf'&&
   const fc=HT()?'漢頓':$('fc').value,m=n=>S.hide?HID:'NT$'+Math.round(n).toLocaleString(),sg=n=>S.hide?HID:(n>=0?'+':'−')+'NT$'+Math.abs(Math.round(n)).toLocaleString(),pf=P.rev-P.cost,ys=Object.keys(P.Y).sort().reverse();
   el.innerHTML=`<div class="pfc"><div class="pft"><b>賣出賺多少</b><span>${fc==='all'?'全部分類':esc(fc)}・算得出來的 ${P.n} 件</span></div>
    <div class="pfg"><div><span>賣出金額</span><b>${m(P.rev)}</b></div><i>−</i><div><span>成本</span><b>${m(P.cost)}</b></div><i>＝</i><div class="${pf>=0?'up':'dn'}"><span>${pf>=0?'賺':'虧'}</span><b>${sg(pf)}</b></div></div>
-   ${P.un?`<div class="pfn">另有 ${P.un} 件成本不明（賣出 ${m(P.ur)}），沒算進來。把賣出紀錄併入買進商品就會算。</div>`:''}${P.np?`<div class="pfn">另有 ${P.np} 件標了已售出但沒填賣出金額，沒算進來。</div>`:''}
+   ${P.un?`<div class="pfn">另有 ${P.un} 件成本不明（賣出 ${m(P.ur)}），沒算進來。打開那筆賣出，按「⋯」→「🔗 從庫存選」就會算。</div>`:''}${P.np?`<div class="pfn">另有 ${P.np} 件標了已售出但沒填賣出金額，沒算進來。</div>`:''}
    ${ys.length>1||ys[0]==='沒填賣出日'?`<button type="button" class="pfy" data-pfy="1">${PFOP?'收起每一年 ▴':'看每一年 ▾'}</button>${PFOP?`<div class="pfl">${ys.map(y=>{const Y=P.Y[y],d=Y.r-Y.c;return `<div><span>${esc(y)}${/^\d+$/.test(y)?' 年':''}・${Y.n} 件</span><span>${m(Y.r)} − ${m(Y.c)}</span><b class="${d>=0?'up':'dn'}">${sg(d)}</b></div>`}).join('')}</div>`:''}`:''}</div>`}
 $('pfsum').addEventListener('click',e=>{if(e.target.closest('[data-pfy]')){PFOP=!PFOP;renderPf()}});
 $('rjbar').addEventListener('click',e=>{if(e.target.closest('#rjgo'))recJoinGo()});
@@ -1561,7 +1561,7 @@ function openDetail(id,ix){
   /* v620：比較少用的功能收在底部「⋯」（拍照搜常用，放在照片左下角）：均價、併入、標記打算賣、要賣幾件、砍單、記包裹、刪除 */
   let shH='';
   {shH+=li('id="dav"','🧮','同名商品平均成本',(single?it:o.items[0]).avg?'已開':'');
-    if(single&&dIsRec(o,it)&&!it.mg&&sq(it)>0&&+it.sp>0)shH+=li('id="dmbuy"','🔗','併入買進商品','');
+    if(single&&dIsRec(o,it)&&!it.mg&&sq(it)>0&&+it.sp>0)shH+=li('id="dmbuy"','🔗','從庫存選（這件是哪筆買的）','');
     if(single&&dIsRec(o,it)&&it.mg&&!it.mgk)shH+=li('id="dmun"','↩','取消併入（拆回單獨的賣出）','');
     PA.slice(1).forEach(b=>{shH+=li('data-pa="'+b[0]+'"',b[1].includes('打算賣')?'💰':b[1].includes('預購')?'🕒':'🧾',b[1],'')});
     if(single&&sellQOk(o,it)){const r=(+it.qty||1)-sq(it);if(r>=2)shH+=li('id="dsellq"','🔢','要賣幾件',(it.sell?r:0)+'／'+r+' 件')}
@@ -2309,7 +2309,7 @@ box 是該品項商品照片在那張圖裡的位置 [ymin,xmin,ymax,xmax]，0�
 ship 填這筆訂單的「運費」（也可能叫運送費、物流費、店到店運費、配送費、國際運費；例如賣貨便畫面「運費 $38」就填 38），單位和 currency 相同，不要把運費算進任何品項的 price。若寫「免運」或運費被「運費折抵／運費券」全額抵掉，ship 填 0；只抵一部分就填實際還要付的運費。若有用「運費抵用券／免運券／運費折抵」（例如賣貨便「運費 $38」下面一行「使用運費抵用券 −$38」），shipCoupon 填 true、shipOff 填被抵掉的運費（這個例子 ship 填 0、shipOff 填 38）；賣家本身寫「免運」、沒有用券，shipCoupon 填 false、shipOff 填 0。disc 填整筆訂單的折扣金額（優惠券、折價券、滿額折、會員折扣、蝦幣折抵等，正數；例如「優惠券 −$50」填 50），運費折抵不算在這裡，沒有就填 0。total 填圖上最後的「應付總金額／訂單金額／總計／實付金額」（運費含在內、已扣掉折扣的實付數字），看不到就填 0。
 
 【日期】
-只讀圖上真的出現的日期，年份用西元四位數 YYYY-MM-DD；手機最上面的狀態列時間（例如 02:22）不是日期，要忽略；不要編造、不要用今天的日期。${aiYear()}「訂單成立／下單／付款」的日期填 buyDate；「買家取件成功／已送達／訂單已完成／已收貨」的日期填 recvDate，並且 status 填 have。只看得到取件日期時，buyDate 也填同一天。預計到貨日填 eta（圖上若寫「預計到手／預計到貨／預計收貨／預計出貨／預計發售」都算，一定要抓）；「建立時間／下單時間／成立時間／購買日期」填 buyDate。
+只讀圖上真的出現的日期，年份用西元四位數 YYYY-MM-DD；手機最上面的狀態列時間（例如 02:22）不是日期，要忽略；不要編造、不要用今天的日期。LINE 聊天室截圖要特別注意：(1) 聊天室最上面的置頂公告橫條（喇叭圖示旁邊的日期時間，例如「10/2 15:00」）跟這筆訂單無關，一律不要拿來當任何日期；(2) LINE 的照片檢視畫面（最上面一行是傳照片的人，下面一行是「2026年4月28日 16:53」這種完整日期）上的日期，就是那則訊息的日期，有這種畫面時 buyDate 優先用它；(3) 聊天室中間的日期分隔線（例如「5/25（週一）」）只代表分隔線下面的訊息是那一天，買賣對話的上面要有日期分隔線才能用；上面沒有分隔線時，不可以用下面的分隔線或其他地方的日期往回推算年份或日期，buyDate 留空字串。${aiYear()}「訂單成立／下單／付款」的日期填 buyDate；「買家取件成功／已送達／訂單已完成／已收貨」的日期填 recvDate，並且 status 填 have。只看得到取件日期時，buyDate 也填同一天。預計到貨日填 eta（圖上若寫「預計到手／預計到貨／預計收貨／預計出貨／預計發售」都算，一定要抓）；「建立時間／下單時間／成立時間／購買日期」填 buyDate。
 
 【喊單模式】
 若圖片是 LINE 社群／LINE VOOM 的團購貼文加留言串：貼文有商品照片、系列名稱、價格（例如「指定款150$」）、貼文時間與開單者（seller 填 LINE 社群的名稱，就是畫面最上面的社群標題，不是開單的人；看得到開單者時寫成「社群名稱（開單者）」，例如「ECHO SHOP（Z cup）」）。留言串裡每個人用「款式名+數量」喊單（如「漢頓 +1」「花小兔 +2」）。請只找暱稱為「${S.nick||'瓜呱'}」的留言，這些才是我的訂單：每則留言一個品項，name 寫成「系列名 款式名 商品類型」，qty 取自「+數字」（沒寫就是 1），price 取自貼文價格，buyDate 用我留言的時間，貼文若寫「預購」status 填 pre。別人的留言一律忽略。找不到我的留言時 items 留空並在 orig 說明原因。
@@ -4037,7 +4037,7 @@ $('dupm').addEventListener('click',e=>{const b=e.target.closest('[data-sv],#svgo
    訂單編號之前記過的那幾筆照舊不處理，避免重複 */
 function svAll(){if(!SV)return;const L=[];SV.orders.forEach(O=>{if(!O.dupe)O.its.forEach(l=>L.push(l))});if(!L.length){toast('沒有可以記的項目');return}
   const nO=SV.orders.filter(O=>!O.dupe&&O.its.length).length;
-  if(!confirm('把這 '+L.length+' 項先記成 '+nO+' 筆賣出訂單？\n\n・一張訂單記成一筆，裡面有它的每個商品\n・不扣庫存，成本先算「不明」\n・之後打開裡面的商品，按「🔗 併入買進商品」就能對到庫存\n\n存了以後可以按「復原」。'))return;
+  if(!confirm('把這 '+L.length+' 項先記成 '+nO+' 筆賣出訂單？\n\n・一張訂單記成一筆，裡面有它的每個商品\n・不扣庫存，成本先算「不明」\n・之後打開裡面的商品，按「⋯」→「🔗 從庫存選」就能對到庫存\n\n存了以後可以按「復原」。'))return;
   L.forEach(l=>{l.mode='rec';l.pick=-1});SV.bad=0;SV.n=L.length;svGo()}
 /* 以前「另外記」的賣出紀錄是一項拆成一筆。這裡把「同一張訂單」的賣出紀錄找出來合成一筆（一筆訂單、好幾個商品）。
    條件：都是賣出紀錄（來源是「○○（賣出）」、每個品項都是賣掉的）、來源和備註裡的訂單編號一樣，而且沒有運費／折扣／實付這類成本、沒有連到包裹。
