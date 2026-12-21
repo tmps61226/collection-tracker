@@ -577,7 +577,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v626・12/22';
+const APPV='v627・12/22';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1469,7 +1469,7 @@ function openGD(ids){
   DV.innerHTML=`<div class="mh">${dvNb()}<button id="dcx" aria-label="關閉"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
   <div class="dvp"><i class="tp"></i><span class="dch"><span>${f.o.cut&&f.o.status==='wish'?'被砍單':ST[f.o.status]||''}</span></span><div class="dvi">${im?`<img loading="lazy" decoding="async" ${IS(im,'f')} alt="">`:''}</div></div>
   <div class="dvb"><div class="dvn">${gE.length===1?edH(gE[0],base):edTags(gE)+esc(base)}</div><div class="dvs"><span class="dvh">${dH(hv)}</span></div>
-  ${gq4}${gs3}${gprog}${cards}${cutCards(f.it.cat||f.o.cat,base,gch)}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" id="gname" style="flex:1 1 40%">統一改名字</button><button class="btn" id="gimg" style="flex:1 1 40%">統一商品圖片</button><button class="btn" id="gcost" style="flex:1 1 100%">統一設定成本</button>${L.every(x=>dIsRec(x.o,x.it)&&!x.it.mg&&sq(x.it)>0&&+x.it.sp>0)?'<button class="btn" id="gmb" style="flex:1 1 100%;background:#d9efe7;color:#2f7a66;font-weight:700">🔗 這是我買進的商品賣掉的（併入、不重複算）</button>':''}</div></div>`;
+  ${gq4}${gs3}${gprog}${cards}${cutCards(f.it.cat||f.o.cat,base,gch)}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" id="gname" style="flex:1 1 40%">統一改名字</button><button class="btn" id="gimg" style="flex:1 1 40%">統一商品圖片</button><button class="btn" id="gcost" style="flex:1 1 40%">統一設定成本</button><button class="btn" id="gavg" style="flex:1 1 40%">${(()=>{const k=nkey(f.it.name||''),A=[];items.forEach(x=>{if(x.status==='wish')return;x.items.forEach(i=>{if(nkey(i.name)===k)A.push(i)})});return A.length>1&&A.every(i=>i.avg)})()?'🧮 取消均價':'🧮 開均價'}</button>${L.every(x=>dIsRec(x.o,x.it)&&!x.it.mg&&sq(x.it)>0&&+x.it.sp>0)?'<button class="btn" id="gmb" style="flex:1 1 100%;background:#d9efe7;color:#2f7a66;font-weight:700">🔗 這是我買進的商品賣掉的（併入、不重複算）</button>':''}</div></div>`;
   DV.classList.add('show');DV.scrollTop=0;fitGrid()}
 function openDetail(id,ix){
   popClose();if(!dvKeep)dvNav=-1;
@@ -1733,6 +1733,11 @@ const h=e.target.closest('[data-dh]');if(h&&dvState){const o=items.find(x=>x.id=
   if(b.id==='gmb'&&dvState&&dvState.g){mbOpen(dvState.g.map(([id,ix])=>{const o=items.find(x=>x.id===id);return o&&o.items[ix]?{o,i:o.items[ix],ix}:null}).filter(Boolean));return}
   if(b.id==='dmun'&&dvState){const o=items.find(x=>x.id===dvState.id),ix=dvState.ix>=0?dvState.ix:0;if(o&&o.items[ix])mgUndo(o,ix);return}
   if(b.id==='dmbuy'&&dvState){const o=items.find(x=>x.id===dvState.id),ix=dvState.ix>=0?dvState.ix:0;if(o&&o.items[ix])mbOpen([{o,i:o.items[ix],ix}]);return}
+  /* v627：合併頁直接開／取消均價（跟「⋯ → 同名商品平均成本」一樣：同名的全部一起分攤；原本的價錢不會被改掉，可以復原） */
+  if(b.id==='gavg'&&dvState&&dvState.g){const g=dvState.g,f=g.map(([id,ix])=>{const o=items.find(x=>x.id===id);return o&&o.items[ix]?o.items[ix]:null}).find(Boolean);if(!f||!f.name)return;
+    const k=nkey(f.name),L=[];items.forEach(x=>{if(x.status==='wish')return;x.items.forEach(i=>{if(nkey(i.name)===k)L.push(i)})});
+    if(L.length<2){toast('只有這 1 筆叫這個名字，沒有可以分攤的');return}const on=!L.every(i=>i.avg);
+    putPrev().then(sid=>{if(!sid)return snapFail();L.forEach(i=>{if(on)i.avg=1;else delete i.avg});save({undo:sid,undoMsg:on?'已開均價：'+L.length+' 筆「'+f.name+'」都用平均成本':'已取消均價，每筆改回自己買的價格'});render();dvKeep=true;openGD(g);dvKeep=false});return}
   if(b.id==='gcost'&&dvState&&dvState.g){const g=dvState.g,L=g.map(([id,ix])=>{const o=items.find(x=>x.id===id);return o&&o.items[ix]?{o,it:o.items[ix]}:null}).filter(Boolean);
     const ok=L.filter(x=>x.o.cur==='TWD'),bad=L.length-ok.length,cur=ok.length&&ok.every(x=>+x.it.price===+ok[0].it.price&&!x.it.cu)?ok[0].it.price:'';
     const v=prompt('這 '+L.length+' 筆要統一設定的「單件成本」（台幣）：'+(bad?'\n（有 '+bad+' 筆不是台幣訂單，不會改）':''),cur);if(v===null)return;const n=parseFloat(v);if(!(n>=0)){toast('請輸入數字');return}
