@@ -577,7 +577,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v624・12/21';
+const APPV='v625・12/21';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2355,7 +2355,7 @@ async function splitGo(){const P=SPLIT;if(!P||!writable(true))return;SPLIT=null;
     const O=Object.assign(JSON.parse(JSON.stringify(P.base)),{id:'o'+Date.now()+j+Math.random().toString(36).slice(2,5),items:[{name:'',qty:1,price:''}],imgs:[],cover:0});delete O._new;
     const r=await doShot(J.map(g=>P.files[g]),false,O,true,{pre:d});if(r&&r.ok){derive(O);made.push(O)}}
   if(!made.length){setMsg('分開新增失敗，請再試一次');return}
-  made.reverse().forEach(O=>items.unshift(O));await save();MO.classList.remove('show');backDetail();render();renderJobs();window.scrollTo(0,0);
+  made.reverse().forEach(O=>items.unshift(O));await save();KY.skip=1;MO.classList.remove('show');backDetail();render();renderJobs();window.scrollTo(0,0);
   toast('已新增 '+made.length+' 筆。要改哪一筆，點進去改就好',5000)}
 async function callShot(k,parts,schema,on){
   const body={contents:[{parts}],generationConfig:{responseMimeType:'application/json'}};
@@ -4924,6 +4924,20 @@ document.addEventListener('click',e=>{if(view!=='cal')return;const t=e.target.cl
   if(t.dataset.cm!==undefined){const v=+t.dataset.cm;if(v===0){const n=new Date();calY=n.getFullYear();calMo=n.getMonth()}else{calMo+=v;if(calMo<0){calMo=11;calY--}if(calMo>11){calMo=0;calY++}}calD='';render();return}
   if(t.dataset.ci){const [id,ix]=t.dataset.ci.split('|');openDetail(id,+ix)}});
 const SY={},tk=()=>fMode?'f':view,rsY=k=>requestAnimationFrame(()=>window.scrollTo(0,SY[k]||0));
+/* v625：記住滑到的位置，不用重找。
+   ① 打開商品、編輯、小視窗、設定時，記住後面那一頁的位置；全部關掉後回到原位（iPhone 打字跳出鍵盤時會偷偷捲動後面的畫面）
+   ② app 被關掉重開：記住畫面最上面那張卡片，重開後捲回那張（同一個畫面才捲，例如都是收藏的櫃子） */
+const KY={y:0,on:false,skip:0,t:0};
+const kyOv=()=>!!document.querySelector('.mo.show,.sheet.show,#arp.show');
+const kyAnchor=()=>{for(const e of document.querySelectorAll('#main [data-id]')){const r=e.getBoundingClientRect();if(r.height>0&&r.bottom>140)return{id:e.dataset.id,ix:e.dataset.ix||'',off:Math.round(r.top)}}return null};
+function kySave(){try{const a=kyAnchor();localStorage.setItem('kyPos',JSON.stringify({v:tk(),y:Math.round(scrollY),id:a?a.id:'',ix:a?a.ix:'',off:a?a.off:0}))}catch(e){}}
+addEventListener('scroll',()=>{if(kyOv())return;KY.y=scrollY;clearTimeout(KY.t);KY.t=setTimeout(kySave,400)},{passive:true});
+addEventListener('pagehide',()=>{if(!kyOv())kySave()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!kyOv())kySave()});
+try{new MutationObserver(()=>{const o=kyOv();if(o&&!KY.on){KY.on=true;KY.y0=KY.y}else if(!o&&KY.on){KY.on=false;if(KY.skip){KY.skip=0;KY.y=scrollY;return}const y=KY.y0;requestAnimationFrame(()=>{if(!kyOv()&&Math.abs(scrollY-y)>2)scrollTo(0,y);KY.y=scrollY})}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})}catch(e){}
+function kyBoot(){try{const p=JSON.parse(localStorage.getItem('kyPos')||'null');if(!p||p.v!==tk())return;
+  const go=()=>{let y=+p.y||0;if(p.id){const q='#main [data-id="'+CSS.escape(p.id)+'"]'+(p.ix!==''&&p.ix!=null?'[data-ix="'+CSS.escape(String(p.ix))+'"]':'');const e=document.querySelector(q)||document.querySelector('#main [data-id="'+CSS.escape(p.id)+'"]');if(e)y=scrollY+e.getBoundingClientRect().top-(+p.off||0)}scrollTo(0,Math.max(0,Math.round(y)));KY.y=scrollY};
+  requestAnimationFrame(()=>{go();const y1=scrollY;setTimeout(()=>{if(Math.abs(scrollY-y1)<2&&!kyOv())go()},350)})}catch(e){}}
 function setView(v){SY[tk()]=scrollY;fMode=false;if(v!==view)cutShow=false;$('vf').classList.remove('on');view=v;try{localStorage.setItem('view',v)}catch(e){}Object.entries(VB).forEach(([k,id])=>$(id).classList.toggle('on',k===v));render();rsY(v)}
 $('vg').onclick=()=>setView('grid');$('vl').onclick=()=>setView('list');$('vs').onclick=()=>setView('shelf');$('vc').onclick=()=>setView('cal');
 $('vf').onclick=()=>{SY[tk()]=scrollY;fMode=!fMode;flTab='all';flPg='todo';Object.values(VB).forEach(id=>$(id).classList.toggle('on',!fMode&&VB[view]===id));$('vf').classList.toggle('on',fMode);render();rsY(tk())};
@@ -5645,7 +5659,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   const legBoot=!RO&&K===K0&&!IMGON;if(legBoot){if(lsGet(BOOTK)&&!(await bootBusy())){const a=await bootSafe();if(a==='mig'){try{await migRequestNow()}catch(e){alert('⚠ 沒辦法開始升級：'+((e&&e.message)||'錯誤'))}return}}lsSet(BOOTK,String(Date.now()));try{if(navigator.locks)navigator.locks.request('ct-legboot',()=>new Promise(r=>BOOTREL=r)).catch(()=>{})}catch(e){}}
   const LD=await loadItems(),s=LD.settings;if(s&&s.cats)S=Object.assign(S,s);items=(LD.items||[]).map(mig);READY=true;try{SBASE=shOf(S)}catch(e){}setTimeout(()=>{fxPull()},1200);renderCats();usWarn();if(IMGON){MISSN=imgMissCount(items);if(MISSN)setTimeout(()=>toast('⚠ 有 '+MISSN+' 張圖片在手機裡找不到（畫面顯示「缺圖」）。上傳與完整備份會暫停；可以用之前的完整備份還原修補，或到設定匯出救援備份',12000),1500)}if(RO)roBanner();else{{const wn=wishSplitAll();if(wn)setTimeout(()=>{save().then(ok=>{if(ok)toast('已把想買裡 '+wn+' 筆多品項的訂單拆成各自獨立的商品',5000)})},1500)}if(JUNKN>0){const n=JUNKN;setTimeout(()=>{save().then(ok=>{if(ok)toast('已清掉 '+n+' 個品名／備註裡誤貼的圖片亂碼',5000)})},1200)}if(dedupChars()>0)setTimeout(()=>{save().then(ok=>{if(ok)toast('已合併重複的角色',3500)})},800);setTimeout(feeAuto,1500);{const en=pkEstAll();if(en)setTimeout(()=>{save().then(ok=>{if(ok)toast('📦 已幫 '+en+' 個到店的包裹估好取貨期限（卡片上寫「預估」）',5000)})},1700)}setTimeout(()=>{pkInbox(false).catch(()=>{})},5000)}try{if(!RO&&!localStorage.getItem('fixCut1')){localStorage.setItem('fixCut1','1');Promise.resolve(fixCut()).then(n=>{if(n){render();toast('已找回 '+n+' 張去背圖的標記',4000)}}).catch(()=>{})}}catch(e){}try{const f=localStorage.getItem('fcSel');if(f&&[...$('fc').options].some(o=>o.value===f))$('fc').value=f}catch(e){}try{const h=localStorage.getItem('hp2')||(localStorage.getItem('hp')==='0'?'all':'hide');$('hp').value=h}catch(e){}
 try{new MutationObserver(()=>requestAnimationFrame(edoAll)).observe(document.getElementById('main'),{childList:true})}catch(e){}
-try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forEach(([k,id])=>$(id).classList.toggle('on',k===view))}catch(e){}render();if(lsGet(BOOTK))setTimeout(bootDone,1500);if(!RO)setTimeout(()=>autoTrimAll().catch(()=>{}),400);jobs=[];saveJobs();if(applyCfgHash()){fillCfg();toast('已設定，開始從雲端下載…');setTimeout(()=>syncDown(),300)}else if(!RO)setTimeout(autoPull,1500)})();
+try{const v=localStorage.getItem('view');if(VB[v])view=v;Object.entries(VB).forEach(([k,id])=>$(id).classList.toggle('on',k===view))}catch(e){}render();kyBoot();if(lsGet(BOOTK))setTimeout(bootDone,1500);if(!RO)setTimeout(()=>autoTrimAll().catch(()=>{}),400);jobs=[];saveJobs();if(applyCfgHash()){fillCfg();toast('已設定，開始從雲端下載…');setTimeout(()=>syncDown(),300)}else if(!RO)setTimeout(autoPull,1500)})();
 
 /* shrink every "NT$" next to numerals (Hoefler old-style figures make caps look big) */
 (function(){
