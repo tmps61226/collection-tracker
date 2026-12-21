@@ -577,7 +577,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v627・12/22';
+const APPV='v628・12/22';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2904,8 +2904,8 @@ async function hdrSync(){if(HDRB)return;if(RO||!READY||WLOCK){roBlock();return}
     if(!newer)act=isDirty()||!lsGet('syncSha')?'up':'none';
     else if(!isDirty())act='down';
     else{if(SAVEST!=='ok'||MUTREV!==COMMITREV){toast('剛剛的修改還在存檔，等一下再按',4000);return}
-      try{plan=await mergePlan(head)}catch(e){console.error(e)}
-      if(!plan){stuck('雲端和這支手機都有新的修改，沒辦法自動合併。請到設定選「上傳」或「下載」');return}
+      toast('合併雲端和這支手機的修改…',0);plan=await mergePlanR(head,3);
+      if(!plan){stuck('網路有點慢，這次沒合併完。妳的修改都還在手機裡，app 等一下會自己再試，不用去設定按上傳或下載');mcRetry(head);return}
       if(plan.conf.length){const n=plan.conf.map(plan.nm);stuck((n.length>1?'「'+n[0]+'」等 '+n.length+' 筆':'「'+n[0]+'」')+'在這支手機和雲端都改過，沒辦法自動合併。請到設定選「上傳」或「下載」');return}
       if(!plan.rw){lsSet('syncSha',head);act='up'}else act='merge'}
   }catch(e){toast('連不上雲端：'+e.message,5000);return}finally{HDRB=false;cloudUI()}
@@ -2985,7 +2985,7 @@ async function autoPullIn(quiet){if(!READY||RO||!autoOn()||syncBusy||!lsGet('syn
     if(isDirty()){if(uiBusy()||WLOCK||SAVEST!=='ok'||MUTREV!==COMMITREV){_lp=0;return}
       const say=m=>{if(!quiet||_mcH!==head)toast(m,7000);_mcH=head};
       let p=null;try{p=await mergePlan(head)}catch(e){console.error(e)}
-      if(!p){say('雲端有較新的資料，但這支手機也有還沒上傳的修改。請到設定選「上傳」或「下載」');return}
+      if(!p){mcRetry(head);return}
       if(p.conf.length){const n=p.conf.map(p.nm);say((n.length>1?'「'+n[0]+'」等 '+n.length+' 筆':'「'+n[0]+'」')+'在這支手機和雲端都改過，沒辦法自動合併。請到設定選「上傳」或「下載」');return}
       if(!p.rw){lsSet('syncSha',head);schedAuto();return}
       await syncDown(true,p);return}
@@ -2994,6 +2994,10 @@ async function autoPullIn(quiet){if(!READY||RO||!autoOn()||syncBusy||!lsGet('syn
    只有一邊改過的訂單（或設定的某一項）就用那一邊的；兩邊都改了同一筆、而且改得不一樣，才算衝突（不合併，照舊請使用者選）。
    比對用和上傳一樣的格式（packData），欄位順序不影響 */
 const cjs=v=>JSON.stringify(v,(k,x)=>isRec(x)?Object.keys(x).sort().reduce((a,y)=>(a[y]=x[y],a),{}):x);
+/* v628：算不出合併計畫多半是暫時的（雲端資料一百多萬字、網路慢、或剛好在存檔）：自己隔幾秒再試；還是不行就過一分鐘在背景再試，
+   不再跳「請到設定選上傳或下載」嚇她（真的兩邊改到同一筆才會請她選） */
+async function mergePlanR(head,tries){for(let k=0;k<(tries||3);k++){let p=null;try{p=await mergePlan(head)}catch(e){console.error(e)}if(p)return p;if(k<(tries||3)-1)await new Promise(r=>setTimeout(r,2500+k*1500))}return null}
+let _mcR='',_mcT=0;function mcRetry(head){if(_mcR===head&&_mcT)return;_mcR=head;clearTimeout(_mcT);_mcT=setTimeout(()=>{_mcT=0;_lp=0;autoPull(true)},60000)}
 async function mergePlan(head){const base=lsGet('syncSha');if(!base||!head||base===head)return null;
   const get=async ref=>{try{return await(await gh('/contents/data.json?ref='+ref,'GET',null,true)).text()}catch(e){if(e.status===404)return null;throw e}};
   const bt=await get(base),rt=await get(head);if(bt==null||rt==null)return null;
