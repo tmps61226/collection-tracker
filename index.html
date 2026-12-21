@@ -43,6 +43,7 @@ input,select,textarea,button{font:inherit;color:var(--tx)}
 .dr span.nt0,.nt0{white-space:nowrap;color:inherit}.cs{font-style:normal;font-size:.7em;margin-right:1px;letter-spacing:.02em}
 .tw .nt{font-style:normal;font-size:.7em;margin-right:2px;letter-spacing:.02em}
 .pr .tw{display:block;text-align:center;font-size:15px;color:#c4705c;margin-top:-1px}
+/* v629：「忘記價格」改成小小的灰字，不要跟價錢一樣大 */.tw.npt,.pr .tw.npt,.row .pr .tw.npt{font:500 12px/1.5 -apple-system,system-ui,sans-serif;color:#a39a8e;letter-spacing:0;margin-top:3px}
 .bd{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;background:var(--chip);color:var(--mu);margin-left:4px}
 .cell .bds,.sc .bds,.row .bds{position:absolute;top:2px;left:2px;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.cell .bd,.sc .bd,.row .bd{margin:0}
 .row .im{position:relative;width:64px;height:64px}.row .bds{position:static;display:inline-flex;flex-direction:row;gap:4px;margin-right:6px;vertical-align:middle}.row .bd{font-size:11px;padding:1px 7px}.row .pr{font-size:21px;color:var(--tx);flex:none;text-align:right;line-height:1.1}.row .pr .tw{font-size:15px;text-align:right}.row .nm{font-size:16px}
@@ -577,7 +578,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v628・12/22';
+const APPV='v629・12/22';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1138,7 +1139,7 @@ const isGF=i=>!!(i&&i.gf)&&!(+i.price>0),GFL=['🎁','送的'],paidU=o=>o.items.
 /* 原價（定價）：品項的官方定價，純參考、不算成本。it.op 金額、it.oc 幣別（沒選：外幣訂單就用訂單的幣別，台幣訂單預設日幣） */
 const OPC=['JPY','KRW','USD','CNY','HKD','TWD'],opCur=(o,i)=>OPC.includes(i&&i.oc)?i.oc:(o&&o.cur&&o.cur!=='TWD'&&OPC.includes(o.cur)?o.cur:'JPY'),opRate=c=>c==='TWD'?1:(fxRate(c)||+((S.rates||{})[c])||({HKD:4}[c])||0),
  opShow=(o,i)=>{const c=opCur(o,i),v=+i.op||0,r=opRate(c);return (CUR[c]||'')+v.toLocaleString()+(c!=='TWD'&&r>0?' <small style="color:var(--mu);font-weight:600">≈ NT$'+Math.round(v*r).toLocaleString()+'</small>':'')};
-const isNP=i=>!!(i&&i.np)&&!(+i.price>0),NPT='<span class="tw" style="color:var(--mu)">忘記價格</span>';
+const isNP=i=>!!(i&&i.np)&&!(+i.price>0),NPT='<span class="tw npt">忘記價格</span>';
 /* v584：送的（沒有價格）但有填原價：卡片照一般價格的樣子顯示原價，前面加「送」，例如「送¥272」下一行「NT$56」 */
 const gfOp=c=>{const o=c.o,it=o&&o.items[c.ix>=0?c.ix:o.items.length===1?0:-1];if(!it||!(+it.op>0))return '';const k=opCur(o,it),v=+it.op,r=opRate(k);return `<span class="gfa"><i class="gfi gfs">送</i>${CUR[k]||''}${Math.round(v).toLocaleString()}</span>${k!=='TWD'&&r>0?'<span class="tw"><i class="nt">NT$</i>'+Math.round(v*r).toLocaleString()+'</span>':''}`};
 const gfP=c=>!(c.price>0)?(gfOp(c)||`<span class="tw" style="color:var(--mu);font-size:12px;white-space:nowrap">${c.gift[0]} ${c.gift[1]}</span>`):`<i class="gfi">${c.gift[0]}</i>`+pp(c.o,c.price,0);
