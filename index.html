@@ -577,7 +577,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v623・12/21';
+const APPV='v624・12/21';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1568,6 +1568,8 @@ function openDetail(id,ix){
     if(o.status==='pre'&&!pkOf(o.id))shH+=li('id="dpkn"','📦','記包裹（寄出後追蹤）','');
     if(o.cut&&o.status==='wish')shH+=`<div class="dsh3">✂️ ${fmt(o.cut.d)} 被砍單${o.cut.w?'・想買也看得到':''}</div>`+li('id="dcutw"','💗',o.cut.w?'從想買拿掉':'也放進想買','')+li('id="dcut"','↩','改回預購中','');
     else if(o.status==='pre')shH+=li('id="dcutq"','✂️','砍單','')+`<div class="dcutsub" hidden>${li('id="dcutw"','💗','砍單・也放進想買','')}${li('id="dcut"','📝','砍單・只留紀錄','')}</div>`;
+    /* v624：複製成新的一筆（又買了一個）：只帶店家、幣別、品項；日期是今天、運費和賣出紀錄不帶，先打開編輯畫面，按儲存才會新增 */
+    if(!dIsRec(o,single?it:o.items[0]))shH+=li('id="ddup"','📄','複製成新的一筆','');
     shH+=li('id="ddl"','🗑','刪除這筆訂單','').replace('class="dli"','class="dli red"')}
   DV.innerHTML=`<div class="mh">${dvNb()}<button id="dcx" aria-label="關閉"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
   <div class="dvp"><i class="tp"></i><span class="dch"><span>${n>=q&&q>0?'已售出':o.cut&&o.status==='wish'?'被砍單':ST[o.status]}</span></span><div class="dvi">${img?`<img loading="lazy" decoding="async" ${IS(img,'f')} alt="">`:''}</div>${single?'<button type="button" class="dphb" id="dph" aria-label="換照片">📷</button><input type="file" id="dphf" accept="image/*" hidden>':''}${img?'<button type="button" class="dfsb" id="dfs">🔍 拍照搜</button>':''}</div>
@@ -1786,6 +1788,7 @@ const h=e.target.closest('[data-dh]');if(h&&dvState){const o=items.find(x=>x.id=
     putPrev().then(sid=>{if(!sid)return snapFail();if(on){o.cut={d:today(),st:o.status};if(w)o.cut.w=1;o.status='wish'}else{o.status=(o.cut&&o.cut.st)||'pre';delete o.cut}
       const id1=dvState.id;save({undo:sid,undoMsg:on?'已把'+nm+'標記被砍單':nm+'已改回預購中'});if(on){dvState=null;DV.classList.remove('show');render()}else{render();reopenKeep(id1,dvState.ix)}});return}
   if(b.id==='ded'){DV.classList.remove('show');openEd(dvState.id)}
+  if(b.id==='ddup'){const o0=items.find(x=>x.id===dvState.id);if(o0){const ix=dvState.ix;window.dvBack=null;DV.classList.remove('show');cpNewOpen(o0,ix)}return}
   if(b.id==='ddl'&&confirm('確定要刪除這筆訂單？')){const id=dvState.id;dvState=null;DV.classList.remove('show');delOrder(id)}});
 let ADV={};
 /* v609：面交。訂單的「運費」那裡可以選「🤝 面交」：運費歸零並標記，原本的運費記在 o.f2f.ship（取消面交時還原，跟免運券同一套，兩個只能選一個）；
@@ -1845,6 +1848,15 @@ function calFile(o){const d=o.eta.replace(/-/g,''),e=new Date(o.eta+'T00:00');e.
 function calDl(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('已下載行事曆檔，打開它就能加到行事曆')}
 const SHIPDEF=38,shipDefOk=o=>(o.cur||'TWD')==='TWD'&&!['門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的'].includes(o.src);
 let EDSNAP='',EDAIO=false;const edNow=()=>{try{return JSON.stringify(cur)}catch(e){return''}};
+/* v624：把一筆（或在單件頁時那一件）複製成新的一筆，打開編輯畫面讓她改日期、店家、價錢；按儲存才真的新增，按取消什麼都不會留下 */
+function cpNewOpen(o0,ix){if(!writable(true)||!o0)return;
+  const its=ix>=0&&o0.items[ix]?[o0.items[ix]]:o0.items;
+  openEd();EDAIO=false;const n=cur;
+  ['src','seller','link','cat','cur','pm','love'].forEach(k=>{if(o0[k]!==undefined&&o0[k]!==null)n[k]=o0[k]});
+  n.status=o0.status==='sold'?'have':(o0.status||'have');if(n.status==='have')n.recvDate=today();
+  n.items=its.map(x=>{const c=JSON.parse(JSON.stringify(x));['sq','sp','gsp','fee','mg','mgi','mgk','sl'].forEach(k=>delete c[k]);return c});
+  n.ship=0;delete n._sd;if(+o0.ship>0&&shipDefOk(n)){n.ship=SHIPDEF;n._sd=1}
+  drawEd();EDSNAP=edNow();$('mo').scrollTop=0;toast('已複製成新的一筆：日期是今天，改好店家、價錢再按「儲存」',5000)}
 function openEd(id){if(!writable(true))return;fxPull();ADV={};EDAIO=!id;if(!id)dvState=null;cur=id?JSON.parse(JSON.stringify(items.find(o=>o.id===id))):newOrder();cur._new=!id;if(!id&&shipDefOk(cur)){cur.ship=SHIPDEF;cur._sd=1}if(+cur.ship<0){cur.disc=discP(cur);cur.ship=0}if(!Array.isArray(cur.imgs))cur.imgs=[];if(cur.status==='wish'&&!cur.buyDate&&!cur.cut)cur.buyDate=idD(cur);drawEd();EDSNAP=edNow();$('mo').classList.add('show');$('mo').scrollTop=0}
 function chipify(){
   MO.querySelectorAll('select[data-k="cat"],select[data-k="kind"],select[data-k="ch"],select[data-k="ed"],select[data-k="proxy"],select[data-f="cat"],select[data-f="src"]').forEach(sl=>{
