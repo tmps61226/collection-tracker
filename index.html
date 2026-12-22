@@ -582,7 +582,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v635・12/23';
+const APPV='v636・12/23';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3923,8 +3923,10 @@ function dupPlanB(skip){
     if(need>0||!al.length){al.forEach(a=>{if(a.f)usedF.set(a.B.i,usedF.get(a.B.i)-a.u);else used.set(a.B.i,used.get(a.B.i)-a.u)});return}
     let left=Math.round(+R.i.sp);al.forEach((a,k)=>{a.s=k===al.length-1?left:Math.round(+R.i.sp*a.u/q);left-=a.s});out.push({R,al,q,rch:!!rch})});
   return out}
+/* v636：賣出紀錄併入買進商品時，買進那件沒有照片就用賣出紀錄的照片（同一張圖，不用重傳） */
+function mgPic(it){if(!it||(it.img&&it.img.s)||!Array.isArray(it.mgi))return;for(const m of it.mgi){const r=m&&m.r&&items.find(o=>o.id===m.r);if(!r)continue;const si=r.items[m.ri>=0?m.ri:0],src=si&&si.img&&si.img.s?si.img:(r.imgs||[]).find(x=>x&&x.s);if(src){it.img=JSON.parse(JSON.stringify(src));return}}}
 function dupApplyB(L){L.forEach(x=>{const no=((x.R.o.note||'').match(/CM\w+/)||[''])[0],d=x.R.o.soldDate||x.R.o.buyDate||'';
-  x.al.forEach(a=>{const it=a.B.i;if(!a.f)it.sq=sq(it)+a.u;it.sp=(+it.sp||0)+a.s;it.mgi=(it.mgi||[]).concat({d,a:x.R.i.sp,n:no,u:a.u,s:a.s,b:1,f:a.f?1:0,r:x.R.o.id,ri:x.R.o.items.indexOf(x.R.i)});if(d&&!a.B.o.soldDate)a.B.o.soldDate=d;derive(a.B.o)});x.R.i.mg=1})}
+  x.al.forEach(a=>{const it=a.B.i;if(!a.f)it.sq=sq(it)+a.u;it.sp=(+it.sp||0)+a.s;it.mgi=(it.mgi||[]).concat({d,a:x.R.i.sp,n:no,u:a.u,s:a.s,b:1,f:a.f?1:0,r:x.R.o.id,ri:x.R.o.items.indexOf(x.R.i)});mgPic(it);if(d&&!a.B.o.soldDate)a.B.o.soldDate=d;derive(a.B.o)});x.R.i.mg=1})}
 /* ---- 整理碼：請 Claude 幫忙整理資料時拿到的一段代碼（HGFIX1.<base64 JSON>）。貼上後先列出會改什麼，確認才套用，可復原。資料只在代碼裡，不寫進程式 ----
    {t:標題, add:[訂單…（fx＝代號，同代號不會重複新增）], mg:{kw:[關鍵字], ex:[品名排除字], from:'YYYY-MM-DD', sp:[賣出金額…]}}　mg＝把符合的賣貨便賣出紀錄收起來（mg+mgk，不刪除） */
 function fixParse(txt){const m=String(txt||'').match(/HGFIX1\.([A-Za-z0-9_\-+\/=]+)/);if(!m)return null;try{const p=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));return p&&typeof p==='object'&&!Array.isArray(p)?p:null}catch(e){return null}}
@@ -3975,7 +3977,7 @@ $('mbsh').addEventListener('click',e=>{const sh=$('mbsh');if(e.target===sh||e.ta
   if(!confirm(msg+'\n\n要併入嗎？之後可以按「復原」。'))return;
   $('mbsh').classList.remove('show');
   putPrev().then(sid=>{if(!sid)return snapFail();const B={o:c.o,i:it,ix:c.ix};
-    if(mode==='dup'){recs.forEach(R=>{R.i.mg=1;const no=((R.o.note||'').match(/CM\w+/)||[''])[0];it.mgi=(it.mgi||[]).concat({d:R.o.soldDate||R.o.buyDate||'',a:+R.i.sp,n:no,u:sq(R.i),r:R.o.id,ri:R.o.items.indexOf(R.i)})});if(fixSp){it.sp=T;it.mgi.push({d:'',a:0,n:'',u:0,s:fixSp,b:1,f:1})}}
+    if(mode==='dup'){recs.forEach(R=>{R.i.mg=1;const no=((R.o.note||'').match(/CM\w+/)||[''])[0];it.mgi=(it.mgi||[]).concat({d:R.o.soldDate||R.o.buyDate||'',a:+R.i.sp,n:no,u:sq(R.i),r:R.o.id,ri:R.o.items.indexOf(R.i)})});mgPic(it);if(fixSp){it.sp=T;it.mgi.push({d:'',a:0,n:'',u:0,s:fixSp,b:1,f:1})}}
     else{let F=sp0>0?0:Math.min(fr,U);dupApplyB(recs.map(R=>{const u=sq(R.i),sp=Math.round(+R.i.sp),f=Math.min(F,u),al=[];F-=f;if(f>0)al.push({B,u:f,s:f===u?sp:Math.round(sp*f/u),f:1});if(u-f>0)al.push({B,u:u-f,s:f>0?sp-Math.round(sp*f/u):sp});return {R,al}}))}
     MB=null;save({undo:sid,undoMsg:'已併入買進商品'});render();if(mcb){mcb(c);return}dvKeep=0;dvNav=-1;window.dvBack=null;openDetail(c.o.id,c.ix)})});
 /* ===== 賣出明細截圖：辨識 → 到庫存找對應商品 → 核對畫面 → 確認後才扣庫存 =====
@@ -4681,7 +4683,7 @@ $('dupm').addEventListener('click',e=>{const M=$('dupm'),b=e.target.closest('but
   if(b.dataset.ya){const L=[...b.closest('.ys').querySelectorAll('[data-kb]')],all=L.every(c=>c.checked);L.forEach(c=>c.checked=!all);dupCnt();return}
   if(b.id==='dupnone'||b.id==='dupall'){M.querySelectorAll('[data-ka],[data-kb]').forEach(c=>c.checked=b.id==='dupall');dupCnt();return}
   if(b.id==='dupgo2'){const ka=[...M.querySelectorAll('[data-ka]:checked')].map(x=>M._A[+x.dataset.ka]),kb=[...M.querySelectorAll('[data-kb]:checked')].map(x=>M._B[+x.dataset.kb]);if(!ka.length&&!kb.length){toast('沒有勾選');return}
-    putPrev().then(sid=>{if(!sid)return snapFail();ka.forEach(x=>{x.R.i.mg=1;const no=((x.R.o.note||'').match(/CM\w+/)||[''])[0],cl=x.cl&&x.cl.length?x.cl:x.M.map(Bm=>({B:Bm,u:sq(Bm.i)})),tu=cl.reduce((a,c)=>a+c.u,0)||1;cl.forEach(c=>{c.B.i.mgi=(c.B.i.mgi||[]).concat({d:x.R.o.soldDate||x.R.o.buyDate||'',a:Math.round(x.r*c.u/tu),n:no,u:c.u,r:x.R.o.id,ri:x.R.o.items.indexOf(x.R.i)})})});dupApplyB(kb);save({undo:sid});render();M.classList.remove('show');drawSet();toast('已整理 '+(ka.length+kb.length)+' 筆',4500)});return}
+    putPrev().then(sid=>{if(!sid)return snapFail();ka.forEach(x=>{x.R.i.mg=1;const no=((x.R.o.note||'').match(/CM\w+/)||[''])[0],cl=x.cl&&x.cl.length?x.cl:x.M.map(Bm=>({B:Bm,u:sq(Bm.i)})),tu=cl.reduce((a,c)=>a+c.u,0)||1;cl.forEach(c=>{c.B.i.mgi=(c.B.i.mgi||[]).concat({d:x.R.o.soldDate||x.R.o.buyDate||'',a:Math.round(x.r*c.u/tu),n:no,u:c.u,r:x.R.o.id,ri:x.R.o.items.indexOf(x.R.i)});mgPic(c.B.i)})});dupApplyB(kb);save({undo:sid});render();M.classList.remove('show');drawSet();toast('已整理 '+(ka.length+kb.length)+' 筆',4500)});return}
   if(b.id==='dupok'){const ks=[...M.querySelectorAll('[data-dk]:checked')].map(x=>+x.dataset.dk);if(!ks.length){toast('沒有勾選');return}
     putPrev().then(sid=>{if(!sid)return snapFail();let n=0,t=0;ks.forEach(k=>{const x=M._L[k];if(x){x.R.i.mg=1;const no=((x.R.o.note||'').match(/CM\w+/)||[''])[0];x.M.forEach(B=>{B.i.mgi=(B.i.mgi||[]).concat({d:x.R.o.soldDate||x.R.o.buyDate||'',a:x.r,n:no})});n++;t+=x.r}});save({undo:sid});render();M.classList.remove('show');toast('已併入 '+n+' 筆，清單不再重複顯示，回血少算重複的 NT$'+Math.round(t).toLocaleString(),5000)});return}
   if(b.id==='dupundo'){if(!confirm('把所有「已併入」標記還原？'))return;items.forEach(o=>o.items.forEach(i=>{if(!i.mgk)delete i.mg;delete i.mgi}));save();render();dupOpen();toast('已還原')}});
