@@ -50,7 +50,9 @@ input,select,textarea,button{font:inherit;color:var(--tx)}
 .sc .bds{z-index:4}
 .sc .nm{text-align:center;padding:6px 2px 0}.sc .pr{text-align:center;padding-bottom:8px;line-height:1.15}
 .row .sl{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}.bd.cat{background:#dcefe6;color:#3f7a62}.bd.sty{background:#ece6f5;color:#6a5a8e}
-.bd.chr{background:#fbe9d9;color:#9a5b2c}.bd.gjb{background:#e3ecf7;color:#3d5f8a}.ivw{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 1px}.ivt{display:inline-block;font-size:12px;font-weight:700;line-height:1.6;padding:0 8px;border-radius:8px}.ivs{background:#ece6f5;color:#6a5a8e}.ivm{background:#f6ecc8;color:#7a6320}.ive{background:#efe9df;color:#7a6f60}.bd.cat.no{background:#f6d9d3;color:#b05545}.bd.pre{background:#26406b;color:#fff}.bd.wish{background:#f3edc2;color:#8a7a2a}.bd.sold{background:#e8e4dc;color:#8a8478}.bd.due{background:#f6d9d3;color:#b05545}
+.bd.chr{background:#fbe9d9;color:#9a5b2c}
+/* v638：列表的標籤不擠成兩行：每個標籤不縮，放不下就換到下一排 */ .row .mt .bds{flex-wrap:wrap;row-gap:3px;max-width:100%}.row .mt .bds>.bd{flex:none;white-space:nowrap}
+.shchw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.shchw[hidden]{display:none}.shct{font-size:12.5px;color:var(--mu);margin-right:2px}.shchw button{border:1.5px solid var(--ln);background:#fffdf9;border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--tx)}.shchw button.on{background:#fbe9d9;border-color:#e9c9a8;color:#9a5b2c;font-weight:700}.bd.gjb{background:#e3ecf7;color:#3d5f8a}.ivw{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 1px}.ivt{display:inline-block;font-size:12px;font-weight:700;line-height:1.6;padding:0 8px;border-radius:8px}.ivs{background:#ece6f5;color:#6a5a8e}.ivm{background:#f6ecc8;color:#7a6320}.ive{background:#efe9df;color:#7a6f60}.bd.cat.no{background:#f6d9d3;color:#b05545}.bd.pre{background:#26406b;color:#fff}.bd.wish{background:#f3edc2;color:#8a7a2a}.bd.sold{background:#e8e4dc;color:#8a8478}.bd.due{background:#f6d9d3;color:#b05545}
 .list{background:var(--card);border-radius:24px;overflow:hidden;box-shadow:0 2px 14px #3a2e1a12}
 .stk{display:table;margin:3px 0 0 auto;font-size:11px;font-weight:600;line-height:1.4;padding:1px 8px;border-radius:9px;background:#dcefe6;color:#3f7a62;text-align:center;white-space:nowrap}.stk.z{background:#e7e2d8;color:#8a8372}.row.so{opacity:.42}.row.so img{filter:grayscale(.7)}
 .row{display:flex;gap:12px;padding:12px;border-bottom:1px solid var(--ln);cursor:pointer;align-items:center}
@@ -571,7 +573,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
   </div>
   <div id="fpt" class="fpt"></div>
   <div id="fpn" class="fpn" hidden>
-    <div class="fpl g4"><label><input type="checkbox" id="hs">隱藏已售</label><label><input type="checkbox" id="hsl">只看打算賣</label><label><input type="checkbox" id="hsw">隱藏打算賣</label><label><input type="checkbox" id="hh">顯示已隱藏</label><label><input type="checkbox" id="hpx">含代買</label></div>
+    <div class="fpl g4"><label><input type="checkbox" id="hs">隱藏已售</label><label><input type="checkbox" id="hsl">只看打算賣</label><label><input type="checkbox" id="hsw">隱藏打算賣</label><label><input type="checkbox" id="hh">顯示已隱藏</label><label><input type="checkbox" id="hpx">含代買</label></div><div id="shchw" class="shchw" hidden></div>
     <select id="hp" hidden><option value="hide">不含代買</option><option value="all">含代買</option></select>
   </div>
   <div id="rjbar"></div><div id="pfsum"></div><div id="main"></div>
@@ -583,7 +585,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v637・12/23';
+const APPV='v638・12/23';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1267,7 +1269,8 @@ const HSE=()=>$('hs').checked&&$('fs').value!=='sold';
 /* visB＝不看「要賣的／只看打算賣／隱藏打算賣」的基本範圍（分類、隱藏、代買、標籤、角色）；上面那排頁籤的件數也用它算，才會跟畫面上看到的一致 */
 const vis=(o,it,fc,fpx)=>{if(PINX)return true;if(fMode)return visB(o,it,fc);if(($('hsl').checked||$('fs').value==='sell')&&!(it.sell&&sq(it)<(+it.qty||1)))return false;if($('hsw').checked&&!HT()&&!$('hsl').checked&&$('fs').value!=='sell'&&it.sell&&sq(it)<(+it.qty||1))return false;return visB(o,it,fc,fpx)};
 /* v590：fpx＝櫃子（只顯示漢頓分類）勾了「含代買」時，幫朋友買的不管分類都顯示。只有櫃子的清單和上面那排件數會傳 fpx；總投入等統計（scoped）不傳，算法不變 */
-const visB=(o,it,fc,fpx)=>{if(fMode)return ip(o,it)==='1'&&FLF[flTab]({o,it});if((it.hide||it.mg)&&!$('hh').checked)return false;if(kindF&&(it.kind||'')!==kindF)return false;if(charF&&(it.ch||'')!==charF)return false;const m=$('hp').value,p=ip(o,it)==='1';const owe=p&&fpdOf(o,it)==='0'&&got(o,it);if(p&&S.ahp!==false&&got(o,it)&&!owe&&!VISX&&!$('hh').checked)return false;if(m==='hide'&&p&&!owe)return false;if(m==='only')return p&&(fc==='all'||ic(o,it)===fc);if(fc==='all'&&(S.hid||[]).includes(ic(o,it)))return false;return fc==='all'||ic(o,it)===fc||(!!fpx&&p)};
+const visB=(o,it,fc,fpx)=>{if(fMode)return ip(o,it)==='1'&&FLF[flTab]({o,it});if((it.hide||it.mg)&&!$('hh').checked)return false;if(kindF&&(it.kind||'')!==kindF)return false;if(charF&&(it.ch||'')!==charF)return false;const m=$('hp').value,p=ip(o,it)==='1';const owe=p&&fpdOf(o,it)==='0'&&got(o,it);if(p&&S.ahp!==false&&got(o,it)&&!owe&&!VISX&&!$('hh').checked)return false;if(m==='hide'&&p&&!owe)return false;if(m==='only')return p&&(fc==='all'||ic(o,it)===fc);if(fc==='all'&&(S.hid||[]).includes(ic(o,it)))return false;return fc==='all'||ic(o,it)===fc||(!!fpx&&p)||(fpx!==undefined&&HT()&&!!it.ch&&SHCH().includes(it.ch))};
+/* v638：櫃子（只放漢頓分類）也放她選的角色（例如花小兔），選項在「篩選」裡；跟「含代買」一樣只影響櫃子的清單和上面那排件數，總投入等統計不變 */ const SHCH=()=>Array.isArray(S.shch)?S.shch:[];
 function scoped(fc){
   const out=[];items.forEach(o=>{const f=o.items.filter(i=>vis(o,i,fc));if(!f.length)return;if(f.length===o.items.length){out.push(o);return}
     const r=sub(o)?f.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0)/sub(o):0;
@@ -1317,6 +1320,7 @@ function render(){try{cloudUI()}catch(e){}
     [['hs','隱藏已售'+(fs0==='sold'&&$('hs').checked?'（已售出頁暫不套用）':'')],['hsl','只看打算賣'],['hsw','隱藏打算賣'],['hh','顯示已隱藏']].forEach(([i,l])=>{if($(i).checked)T.push([i,l])});if($('hp').value!=='hide')T.push(['hp','含代買']);
     $('fpt').innerHTML=!fMode&&T.length?T.map(t=>`<button data-ft="${t[0]}">${esc(t[1])} ✕</button>`).join('')+(T.length>1?'<button class="clr" data-ft="all">清除全部</button>':''):''}
   {const n=['hs','hsl','hsw','hh'].filter(i=>$(i).checked).length+($('hp').value!=='hide'?1:0);$('hpx').checked=$('hp').value==='all';$('fcnt').textContent=n?' · '+n:'';$('fmore').classList.toggle('on',n>0)}
+  {const w=$('shchw'),on=HT()&&!fMode;w.hidden=!on;if(on){const L=CH().filter(c=>c&&c!=='漢頓'),A=SHCH();w.innerHTML='<span class="shct">櫃子也放：</span>'+L.map(c=>'<button type="button" data-shc="'+esc(c)+'" class="'+(A.includes(c)?'on':'')+'">'+esc(c)+'</button>').join('')}}
   $('dt').textContent=new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
   const CN={all:0,pre:0,have:0,sell:0,sold:0},fcN=HT()?'漢頓':$('fc').value,fpxN=HT()&&$('hp').value==='all';items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(it=>{if(!fMode&&!visB(o,it,fcN,fpxN))return;const q=+it.qty||1,n=Math.min(q,sq(it)),r=q-n;CN.all+=q;if(o.status==='pre'&&!it.got)CN.pre+=q;else if(o.status!=='pre'||it.got)CN.have+=r;if(it.sell&&r>0)CN.sell+=r;if(r<=0)CN.sold+=n})});
   $('chips').innerHTML=[['all','全部'],['pre','預購中'],['have','已到貨'],['sell','要賣的'],['sold','已售出']].map(c=>`<button class="chip ${$('fs').value===c[0]?'on':''}" data-s="${c[0]}">${c[1]}<small style="opacity:.6;margin-left:4px;font-size:11px">${CN[c[0]]}</small></button>`).join('');
@@ -4875,6 +4879,7 @@ function keepGo(W){putPrev().then(sid=>{if(!sid)return snapFail();let n=0,bad=0,
 $('main').addEventListener('click',e=>{if(fMode){flClick(e,render);return}const b=e.target.closest('[data-fq],[data-fr]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();const dq=b.dataset.fq!==undefined,[id,ix]=(b.dataset.fq||b.dataset.fr).split('|'),o=items.find(x=>x.id===id),it=o&&o.items[+ix];if(!it)return;
   if(dq){const f=fpdOf(o,it);it.fpd=f==='0'?'1':f==='g'?'0':'g'}else it.giv=it.giv?'':today();save();render()},true);
 ['input','change','compositionend'].forEach(ev=>$('main').addEventListener(ev,e=>{if(fMode)flInput(e,render)}));
+$('shchw').addEventListener('click',e=>{const b=e.target.closest('[data-shc]');if(!b||roBlock())return;const c=b.dataset.shc,A=SHCH().slice(),i=A.indexOf(c);if(i>=0)A.splice(i,1);else A.push(c);S.shch=A;save();render()});
 $('hpx').addEventListener('change',()=>{$('hp').value=$('hpx').checked?'all':'hide';$('hp').dispatchEvent(new Event('input'))});
 $('fmore').addEventListener('click',()=>{const p=$('fpn');p.hidden=!p.hidden;$('fmore').querySelector('span').textContent=p.hidden?'▾':'▴'});
 ['q','fs','fc','so','hs','hsl','hsw','hp','hh'].forEach(i=>$(i).addEventListener('input',render));
