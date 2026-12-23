@@ -300,7 +300,7 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 #f2sh{z-index:9;align-items:flex-start;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 0;box-sizing:border-box}#f2sh .box{border-radius:24px;padding:16px 14px;max-height:86vh;overflow:auto}.f2h{font-weight:700;font-size:18px;margin:0 4px 4px}.f2n{color:var(--mu);font-size:13px;line-height:1.6;margin:0 4px 12px}.f2g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 2px 8px}.f2g .pkf input{max-width:100%;min-width:0}
 #f2sh .f2c{display:flex;justify-content:flex-end;margin:0 2px 12px}#f2sh .f2c button{display:inline-block;width:auto;margin:0;padding:7px 12px;border-radius:999px;background:#efe9dc;box-shadow:none;font:inherit;font-size:13px;font-weight:600;color:#2a2622}
 #f2sh .f2a{display:flex;gap:10px}#f2sh .f2a button{flex:1;margin:0;text-align:center;font:inherit;font-size:16px;font-weight:700;border-radius:999px;padding:13px 10px;color:#2a2622}#f2sh .f2a button.pri{flex:1.5;background:#2a2622;color:#fff}#f2sh .f2a button.off{color:#b0483a}.fscr button{border:0;border-radius:999px;padding:7px 12px;background:#e3dac8;color:#2a2622;font-size:13px;font-weight:700}.fscr button.on{background:#d6ecdf;color:#2f6b4a}.dtl>#dfc.on{background:#d6ecdf;color:#2f6b4a}.dtl>*{flex:1;min-width:0;display:block;box-sizing:border-box;text-align:center;text-decoration:none;white-space:nowrap;padding:10px 4px;border-radius:999px;border:0;background:#e3dac8;color:#2a2622;font-size:13.5px;font-weight:700}.dbt.pri{background:var(--tx);color:#f3f0e8;border:0}.dbt{display:block;width:100%;margin-top:8px;padding:12px;border-radius:30px;border:1.5px solid var(--tx);background:transparent;color:var(--tx);font-size:16px;font-weight:700}.dbt.red{border:0;color:var(--rd);font-weight:600;margin-top:4px}
-.dnv{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);width:96px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}.dnb{width:100%;height:4px;border-radius:3px;background:#e2dccb;overflow:hidden}.dnb i{display:block;height:100%;background:var(--tx);border-radius:3px}.dnv small{font-size:21px;line-height:1;color:var(--tx);font-family:var(--num);letter-spacing:1px}
+.dnv{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);width:96px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}.dnb{width:100%;height:4px;border-radius:3px;background:#e2dccb;overflow:hidden}.dnb i{display:block;height:100%;background:var(--tx);border-radius:3px}.dnv small{font-size:21px;line-height:1;color:var(--tx);font-family:var(--num);letter-spacing:1px;white-space:nowrap}
 .mh{align-items:center;position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));z-index:2}
 #dcx{margin-left:auto;width:44px;height:44px;padding:0!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;flex:none}
 .mh button{border:0;background:var(--card);border-radius:22px;padding:9px 18px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px #3a2e1a0d}
@@ -585,7 +585,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v638・12/23';
+const APPV='v639・12/23';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1652,6 +1652,8 @@ DV.addEventListener('touchend',e=>{if(dvNav<0||!window.NAV)return;{const m=$('dm
 DV.addEventListener('change',e=>{const t=e.target;if(t.id!=='dcat'||!dvState)return;const o=items.find(x=>x.id===dvState.id);if(!o)return;const v=t.value,ix=dvState.ix,single=ix>=0&&o.items.length>0;
   const id0=dvState.id;mutOrders([o],()=>{if(ix>=0&&o.items[ix]){const it=o.items[ix];if(v===(o.cat||'')||!v)delete it.cat;else it.cat=v}else{o.cat=v;o.items.forEach(i=>{delete i.cat})}}).then(ok=>{render();reopenKeep(id0,ix);if(ok)toast('分類已改成「'+(v||'未分類')+'」')})});
 /* 商品頁的照片選單：換一張、去背（或還原原圖）、裁切、移除。去背／裁切先在「照片的副本」上做，做完才存回去；處理到一半照片被別的地方改過就不套用 */
+/* 換商品照片前：舊照片（去背過的用原圖）如果訂單明細圖片裡還沒有，先放進去，換掉也不會不見 */
+function keepOldPic(o,m){if(!o||!m)return false;const src=typeof m.o==='string'&&m.o?m.o:m.s;if(typeof src!=='string'||!src)return false;if(!Array.isArray(o.imgs))o.imgs=[];const L=o.imgs;if(L.some(x=>x&&(x.s===src||x.o===src)))return false;L.push({s:src});if(!L[o.cover])o.cover=0;return true}
 function dvImgMenu(){if(!dvState)return;const o=items.find(x=>x.id===dvState.id);if(!o)return;const it=o.items[dvState.ix>=0?dvState.ix:0];if(!it)return;MB={dvi:1};
   const b=(a,ic,t,st)=>`<button data-dpa="${a}" style="display:flex;gap:12px;align-items:center${st||''}"><span style="width:28px;flex:none;text-align:center;font-size:18px">${ic}</span><b style="font-size:15.5px">${t}</b></button>`;
   $('mbbx').innerHTML='<div style="font-weight:700;font-size:16px;margin:0 4px 10px">照片</div>'+b('new','📷',it.img?'換一張（相簿／拍照）':'加照片（相簿／拍照）')+(it.img?(it.img.o?b('un','↩','還原原圖（取消去背）'):b('bg','✂️','去背'))+b('ps','📋','貼上去背圖')+b('cr','✂','裁切')+b('rm','🗑','移除照片',';color:#b3402e'):b('ps','📋','貼上圖片'))+'<button data-mbx="1" style="text-align:center"><b>取消</b></button>';
@@ -1673,8 +1675,8 @@ function dvImgAct(a){if(!dvState)return;const id=dvState.id,ix=dvState.ix,o=item
   if(a==='cr'){openCrop(m,apply);return}}
 /* 商品頁直接改角色／標籤／歸屬、換照片（只在看單一品項時出現） */
 DV.addEventListener('change',e=>{const t=e.target;if(!dvState||!['dqch','dqkd','dqow','dphf'].includes(t.id))return;const o=items.find(x=>x.id===dvState.id);if(!o)return;const ix=dvState.ix,it=o.items[ix>=0?ix:0],id0=dvState.id;if(!it)return;
-  const done=(fn,msg)=>mutOrders([o],fn).then(ok=>{render();reopenKeep(id0,ix);if(ok&&msg)toast(msg)});
-  if(t.id==='dphf'){const f=t.files&&t.files[0];if(!f)return;toast('處理照片中…',0);shrink(f).then(u=>{if(!u){toast('這張照片讀不了，換一張試試');return}done(()=>{it.img={s:u}},'照片已換好')}).catch(()=>toast('這張照片讀不了，換一張試試'));return}
+  const done=(fn,msg)=>mutOrders([o],fn).then(ok=>{render();reopenKeep(id0,ix);if(ok&&msg)toast(typeof msg==='function'?msg():msg)});
+  if(t.id==='dphf'){const f=t.files&&t.files[0];if(!f)return;toast('處理照片中…',0);shrink(f).then(u=>{if(!u){toast('這張照片讀不了，換一張試試');return}let kp=false;done(()=>{kp=keepOldPic(o,it.img);it.img={s:u}},()=>kp?'照片已換好，舊照片放進訂單明細圖片了':'照片已換好')}).catch(()=>toast('這張照片讀不了，換一張試試'));return}
   let v=t.value;
   if(t.id==='dqch'){if(v==='__new'){v=(prompt('新增角色名稱（例如 美樂蒂）')||'').trim();if(!v){reopenKeep(id0,ix);return}v=canon(v)}done(()=>{if(v){if(!CH().includes(v))S.chars=[...CH(),v];it.ch=v}else delete it.ch},v?'角色改成「'+v+'」':'已清掉角色');return}
   if(t.id==='dqkd'){done(()=>{if(v)it.kind=v;else delete it.kind},v?'標籤改成「'+v+'」':'已清掉標籤');return}
@@ -2071,7 +2073,7 @@ MO.addEventListener('change',ev=>{
     if(cur.items.length&&cur.items.every(i=>i.got)){cur.status='have';cur.recvDate=cur.recvDate||today();cur.items.forEach(i=>delete i.got);drawEd();toast('全部都到貨了，已改成「已到貨」')}else drawEd();return}
   if(e.dataset.f==='cur'||e.dataset.f==='cat'||e.dataset.f==='src')onField(ev);
   if(e.id==='gk')localStorage.setItem('gk',e.value.trim());
-  if(e.id==='itf'&&e.files[0]){shrink(e.files[0]).then(u=>{if(u&&cur.items[itT]){cur.items[itT].img={s:u};drawEd()}})}
+  if(e.id==='itf'&&e.files[0]){shrink(e.files[0]).then(u=>{if(u&&cur.items[itT]){const kp=keepOldPic(cur,cur.items[itT].img);cur.items[itT].img={s:u};drawEd();if(kp)toast('舊照片放進訂單明細圖片了')}})}
   if(e.id==='imgf'&&e.files.length)addImgs([...e.files]);
   if(e.id==='shotf'&&e.files.length){if(guardOK())doShot([...e.files])}
   if(e.id==='docf'&&e.files.length){const fs=[...e.files];/* v620：「批次新增」併進表單：新的一筆選到一個試算表／JSON，就照表格一次新增很多筆 */if(cur&&cur._new&&fs.length===1&&/\.(xlsx|xlsm|xls|ods|csv|tsv|json)$/i.test(fs[0].name||'')){MO.classList.remove('show');IMPM='bat';bulkImport(fs);return}if(guardOK())doShot(fs)}
@@ -5286,7 +5288,7 @@ LIM.addEventListener('click',e=>{const t=e.target;if(t.closest('#lix')){liClose(
     /* 只有一欄名字的清單：新增的全部放同一筆訂單；「商品名稱＋款式」的清單：同一個商品的款式放同一筆訂單 */
     const G=new Map();A.forEach((d,j)=>{const g=d.r.tw?d.r.key:'*';if(!G.has(g))G.set(g,[]);G.get(g).push([d,j])});let n=0;const t0=Date.now().toString(36);
     G.forEach(L=>{const o=mig({id:'f'+t0+'li'+(n++),status:'have',src:'其他',seller:'要賣清單匯入',link:'',cat:liCt(L[0][0])||'',items:L.map(([d,j])=>{const it={name:(String(d.nm==null?liDn(d):d.nm).trim()||liDn(d)).slice(0,80),qty:Math.max(1,d.r.qty||1),price:0,np:1,sell:1};const c=liCt(d);if(c)it.cat=c;const nt=d.r.note||(d.r.tw?d.r.title:'');if(nt)it.note=nt;if(IM[j])it.img={s:IM[j]};return it}),
-      cur:'TWD',ship:0,pay:'paid',deposit:0,buyDate:'',start:'',dur:'',unit:'month',eta:'',recvDate:today(),love:3,note:'從「'+String(LI.file).slice(0,60)+'」匯入的要賣清單（買進成本不明）',imgs:[],cover:0,soldPrice:'',soldDate:'',pm:'cash',rate:'',fee:'',twPaid:''});derive(o);items.push(o)});
+      cur:'TWD',ship:0,pay:'paid',deposit:0,buyDate:'',start:'',dur:'',unit:'month',eta:'',recvDate:today(),love:3,note:'從「'+String(LI.file).slice(0,60)+'」匯入的要賣清單（買進成本不明）',imgs:[...new Set(L.map(([d,j])=>IM[j]).filter(Boolean))].map(s=>({s})),cover:0,soldPrice:'',soldDate:'',pm:'cash',rate:'',fee:'',twPaid:''});derive(o);items.push(o)});
     const nA=A.length;liClose();save({undo:sid,undoMsg:[ns?'已標 '+ns+' 件打算賣'+(nk?'（'+nk+' 件另外分出自己留的）':''):'',nA?'新增 '+nA+' 款':''].filter(Boolean).join('、')||'選的 '+al+' 件本來就是打算賣'});if(bad)toast('⚠ 有 '+bad+' 件分不開，沒有動，請跟 Claude 說',8000);renderCats();render()}))});
 async function bulkImport(files){
   if(roBlock())return;
