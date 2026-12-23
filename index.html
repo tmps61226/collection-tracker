@@ -585,7 +585,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v642・12/24';
+const APPV='v643・12/24';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1657,7 +1657,9 @@ DV.addEventListener('change',e=>{const t=e.target;if(t.id!=='dcat'||!dvState)ret
   const id0=dvState.id;mutOrders([o],()=>{if(ix>=0&&o.items[ix]){const it=o.items[ix];if(v===(o.cat||'')||!v)delete it.cat;else it.cat=v}else{o.cat=v;o.items.forEach(i=>{delete i.cat})}}).then(ok=>{render();reopenKeep(id0,ix);if(ok)toast('分類已改成「'+(v||'未分類')+'」')})});
 /* 商品頁的照片選單：換一張、去背（或還原原圖）、裁切、移除。去背／裁切先在「照片的副本」上做，做完才存回去；處理到一半照片被別的地方改過就不套用 */
 /* 換商品照片前：舊照片（去背過的用原圖）如果訂單明細圖片裡還沒有，先放進去，換掉也不會不見 */
-function keepOldPic(o,m){if(!o||!m)return false;const src=typeof m.o==='string'&&m.o?m.o:m.s;if(typeof src!=='string'||!src)return false;if(!Array.isArray(o.imgs))o.imgs=[];const L=o.imgs;if(L.some(x=>x&&(x.s===src||x.o===src)))return false;L.push({s:src});if(!L[o.cover])o.cover=0;return true}
+function keepOldPic(o,m){if(!o||!m)return false;const src=typeof m.o==='string'&&m.o?m.o:m.s;if(typeof src!=='string'||!src)return false;if(!Array.isArray(o.imgs))o.imgs=[];const L=o.imgs;if(L.some(x=>x&&(x.s===src||x.o===src)))return false;
+  /* v643：這台沒有原圖、放進去的是去背圖時，帶著去背標記和原圖識別碼：別台手機有原圖的，同步時會把原圖接到這張，不會對不上 */
+  const nm={s:src};if(src===m.s&&m.c){nm.c=m.c;if(typeof m.oh==='string'&&m.oh)nm.oh=m.oh}L.push(nm);if(!L[o.cover])o.cover=0;return true}
 function dvImgMenu(){if(!dvState)return;const o=items.find(x=>x.id===dvState.id);if(!o)return;const it=o.items[dvState.ix>=0?dvState.ix:0];if(!it)return;MB={dvi:1};
   const b=(a,ic,t,st)=>`<button data-dpa="${a}" style="display:flex;gap:12px;align-items:center${st||''}"><span style="width:28px;flex:none;text-align:center;font-size:18px">${ic}</span><b style="font-size:15.5px">${t}</b></button>`;
   $('mbbx').innerHTML='<div style="font-weight:700;font-size:16px;margin:0 4px 10px">照片</div>'+b('new','📷',it.img?'換一張（相簿／拍照）':'加照片（相簿／拍照）')+(it.img?(it.img.o?b('un','↩','還原原圖（取消去背）'):b('bg','✂️','去背'))+b('ps','📋','貼上去背圖')+b('cr','✂','裁切')+b('rm','🗑','移除照片',';color:#b3402e'):b('ps','📋','貼上圖片'))+'<button data-mbx="1" style="text-align:center"><b>取消</b></button>';
@@ -3185,9 +3187,10 @@ async function syncDown(auto,plan){
     if(MUTREV!==rev0){toast('下載期間這支手機有新的修改，為了不蓋掉它，已取消套用雲端資料。兩邊的資料都還在，請先上傳或稍後再下載。',9000);return}
     const oldItems=items,oldS=S;let L=V.ok.map(mig);
     /* 雲端不存去背前原圖：用圖片內容配對，把這支手機的原圖接回去；對不上的原圖另外保存，不丟 */
-    const KO=keepOrig(plan?items.filter(o=>plan.dec.get(o.id)==='R'):items,L);if(KO.lost.length){if(auto){toast('雲端資料裡有 '+KO.lost.length+' 張這支手機的去背前原圖對不上（可能換過圖，或分不出是哪一張），為了不弄丟原圖，沒有自動下載。請到設定按「從雲端下載」',9000);return}
-      if(!confirm('這支手機有 '+KO.lost.length+' 張去背前原圖，在雲端版本裡找不到對應的商品圖（可能已經換圖或刪除）。\n下載後這些原圖會原樣保存到「保存下來的舊資料」，不會刪掉。要繼續嗎？'))return;
-      KO.lost.forEach((x,i)=>keepE.push(['orig:'+i,x]))}
+    const KO=keepOrig(plan?items.filter(o=>plan.dec.get(o.id)==='R'):items,L);let lostN=0;if(KO.lost.length){
+      /* v643：自動同步不再停下來叫她去按下載：對不上的原圖跟手動下載一樣，另外存進「保存下來的舊資料」（同一個交易，存不進去就整個不套用），再繼續同步 */
+      if(!auto&&!confirm('這支手機有 '+KO.lost.length+' 張去背前原圖，在雲端版本裡找不到對應的商品圖（可能已經換圖或刪除）。\n下載後這些原圖會原樣保存到「保存下來的舊資料」，不會刪掉。要繼續嗎？'))return;
+      KO.lost.forEach((x,i)=>keepE.push(['orig:'+i,x]));lostN=KO.lost.length}
     let S2=stApply(S,se.length?undefined:full.settings);
     if(plan){const ro=new Map(L.map(o=>[o.id,o])),seen=new Set(),M=[];
       for(const o of items){seen.add(o.id);if(plan.dec.get(o.id)==='R'){const x=ro.get(o.id);if(x)M.push(x)}else M.push(JSON.parse(JSON.stringify(o)))}
@@ -3201,7 +3204,7 @@ async function syncDown(auto,plan){
     if(auto&&uiBusy()){_lp=0;return}/* 下載途中她打開了編輯或商品頁：先不套用，關掉後再自動檢查 */
     WLOCK='套用雲端資料';try{const co=RO?{rescue:'從雲端下載救回'}:{};if(keepE.length)co.keep={why:'雲端下載時另外保存（原圖或有問題的資料）',entries:keepE};await commitAll(L,S2,co)}catch(e){throw new Error('下載的資料沒有寫進手機（'+((e&&e.message)||'錯誤')+'），原本的資料和設定都沒有改變，也沒有更新同步記號')}finally{WLOCK=''}
     items=L;S=S2;REPGEN++;if(IMGON)MISSN=imgMissCount(items);COMMITREV=MUTREV;lsSet('unsaved','0');const wasRO=RO;RO=false;ROWHY='';ROMETA=false;roBanner();if(svfOn)saveFailUI(false);SAVEST='ok';lsSet('lastLocalOk',String(Date.now()));
-    {const gn=GH();if(gn.r===g.r&&gn.t===g.t){lsSet('syncSha',head);lsSet('lastSync',String(Date.now()+1));lsSet('dirty',plan&&plan.up?'1':'0');lsSet('syncHold','')}else lsSet('dirty','1')}clearTimeout(autoT);if(plan&&plan.up)schedAuto();renderCats();render();renderBk();if(SO.classList.contains('show'))drawSet();toast(plan?'☁️ 已把雲端的修改合併進來':auto?'☁️ 已更新成雲端最新資料':'✓ 已從雲端下載 '+items.length+' 筆（下載前的資料有留一份，可在設定還原）',auto?2500:4500)
+    {const gn=GH();if(gn.r===g.r&&gn.t===g.t){lsSet('syncSha',head);lsSet('lastSync',String(Date.now()+1));lsSet('dirty',plan&&plan.up?'1':'0');lsSet('syncHold','')}else lsSet('dirty','1')}clearTimeout(autoT);if(plan&&plan.up)schedAuto();renderCats();render();renderBk();if(SO.classList.contains('show'))drawSet();toast((plan?'☁️ 已把雲端的修改合併進來':auto?'☁️ 已更新成雲端最新資料':'✓ 已從雲端下載 '+items.length+' 筆（下載前的資料有留一份，可在設定還原）')+(lostN?'。有 '+lostN+' 張去背前原圖對不上，已另外存到「設定 → 資料安全 → 保存下來的舊資料」':''),lostN?7000:auto?2500:4500)
   }catch(e){if(!auto)toast('下載失敗：'+e.message,5000)}finally{syncBusy=false;GHX=null;cloudUI()}}
 /* 原圖配對（不靠位置）：
    1. 雲端記有原圖內容識別碼 oh（v470 起上傳都會記）→ 找本機內容完全相同的原圖接回去（重排、搬到別的訂單都對得上）。
@@ -3930,7 +3933,7 @@ const dNmC=t=>dNm(t).replace(/hellokitty|kitty|凱蒂貓/g,'凱蒂');
 function dupPlanB(skip){
   const sk=new Set(skip.map(x=>x.R.i)),recs=[],buys=[];
   items.forEach(o=>o.items.forEach((i,ix)=>{if(i.mg)return;if(dIsRec(o,i)){if(sq(i)>0&&+i.sp>0&&!sk.has(i)&&(i.cu||!(+i.price>0)))recs.push({o,i})}else if(o.status!=='wish')buys.push({o,i,ix})}));
-  const used=new Map(),usedF=new Map(),rem=B=>(+B.i.qty||1)-sq(B.i)-(used.get(B.i)||0),capF=B=>(+B.i.sp>0||!sq(B.i))?0:sq(B.i)-(usedF.get(B.i)||0),out=[],CHN=CH().map(dNmC).filter(Boolean);
+  const used=new Map(),usedF=new Map(),rem=B=>(+B.i.qty||1)-sq(B.i)-(used.get(B.i)||0),capF=B=>{/* v643：同上，看「還沒對到紀錄的金額」，不是看賣出金額是不是 0 */const fu=Math.max(0,sq(B.i)-mgU(B.i))-(usedF.get(B.i)||0);return (Math.max(0,(+B.i.sp||0)-mgA(B.i))>0||fu<=0)?0:fu},out=[],CHN=CH().map(dNmC).filter(Boolean);
   recs.sort((a,b)=>(a.o.soldDate||a.o.buyDate||'').localeCompare(b.o.soldDate||b.o.buyDate||''));
   recs.forEach(R=>{const rt=dNmC((R.i.name||'')+' '+(R.i.note||'')+' '+(R.o.note||'')),q=Math.max(1,sq(R.i)||+R.i.qty||1);
     let rch=dNmC(R.i.ch||'');if(!rch){const f=[...new Set(CHN.filter(c=>rt.includes(c)))];if(f.length===1)rch=f[0]}
@@ -3991,14 +3994,16 @@ $('mbsh').addEventListener('click',e=>{const sh=$('mbsh');if(e.target===sh||e.ta
   const b=e.target.closest('[data-mb]');if(!b||!MB)return;const c=MB.C[+b.dataset.mb],mcb=MB.cb,{recs,U,T}=MB,it=c.it,q=+it.qty||1,s0=sq(it),sp0=+it.sp||0,mny=n=>'NT$'+Math.round(n).toLocaleString();if(!c)return;
   let mode,add=0,msg=(dLate(c.o.buyDate,MB.rdm)?'⚠️ 這筆賣出是 '+fmt(MB.rdm)+'，比這個商品的買進日 '+fmt(c.o.buyDate)+' 還早，可能選錯商品了。\n\n':'')+'「'+(it.name||'')+(it.ch?'・'+it.ch:'')+'」'+(c.o.buyDate?'（'+fmt(c.o.buyDate)+'）':'')+'\n\n';
   /* fr＝買進那筆「已標售出、但還沒對到任何賣出紀錄」的件數。之前併過的賣出已經佔掉的件數不算，這樣同一個商品分兩次賣掉，第二筆會加上去，不會被當成重複 */
-  const fr=Math.max(0,s0-mgU(it));let fixSp=0;if(fr>=U&&sp0>0){mode='dup';fixSp=fr===U&&s0===U&&Math.abs(sp0-T)>1?T-sp0:0;msg+='買進那筆已經記了：已售出 '+s0+' 件・'+mny(sp0)+'\n'+(fixSp?'→ 賣出金額：'+mny(sp0)+' → '+mny(T)+'（改用賣出紀錄的實際金額）':'→ 買進那筆不會變。')+'\n→ 這 '+recs.length+' 筆賣出紀錄（'+mny(T)+'）收起來，不再重複算。'}
-  else{const fill=sp0>0?0:Math.min(fr,U);add=U-fill;if(add>q-s0){toast('買進那筆只剩 '+(q-s0)+' 件，不夠併入 '+U+' 件',5000);return}
-    mode='apply';msg+=(add?'→ 買進那筆：已售出 '+s0+' → '+(s0+add)+' 件\n':'買進那筆已經標了已售出 '+s0+' 件，但還沒有賣出金額。\n')+'→ 賣出金額：'+mny(sp0)+' → '+mny(sp0+T)+'\n→ 這 '+recs.length+' 筆賣出紀錄收起來，不再重複算。'}
+  const fr=Math.max(0,s0-mgU(it)),spF=Math.max(0,sp0-mgA(it));let fixSp=0;
+  /* v643：買進那筆的賣出金額如果全部都是之前併進來的賣出紀錄（spF＝0），表示「已標售出、還沒對到紀錄」的那幾件其實還沒有金額：要補上金額，不能當成重複。以前只看賣出金額是不是 0，金額就少算了 */
+  if(fr>=U&&spF>0){mode='dup';fixSp=fr===U&&s0===U&&Math.abs(sp0-T)>1?T-sp0:0;msg+='買進那筆已經記了：已售出 '+s0+' 件・'+mny(sp0)+'\n'+(fixSp?'→ 賣出金額：'+mny(sp0)+' → '+mny(T)+'（改用賣出紀錄的實際金額）':'→ 買進那筆不會變。')+'\n→ 這 '+recs.length+' 筆賣出紀錄（'+mny(T)+'）收起來，不再重複算。'}
+  else{const fill=spF>0?0:Math.min(fr,U);add=U-fill;if(add>q-s0){toast('買進那筆只剩 '+(q-s0)+' 件，不夠併入 '+U+' 件',5000);return}
+    mode='apply';msg+=(add?'→ 買進那筆：已售出 '+s0+' → '+(s0+add)+' 件\n':sp0>0?'買進那筆標了已售出 '+s0+' 件，其中 '+Math.min(fr,U)+' 件還沒有對到賣出紀錄、沒有算到金額（件數不變）。\n':'買進那筆已經標了已售出 '+s0+' 件，但還沒有賣出金額。\n')+'→ 賣出金額：'+mny(sp0)+' → '+mny(sp0+T)+'\n→ 這 '+recs.length+' 筆賣出紀錄收起來，不再重複算。'}
   if(!confirm(msg+'\n\n要併入嗎？之後可以按「復原」。'))return;
   $('mbsh').classList.remove('show');
   putPrev().then(sid=>{if(!sid)return snapFail();const B={o:c.o,i:it,ix:c.ix};
     if(mode==='dup'){recs.forEach(R=>{R.i.mg=1;const no=((R.o.note||'').match(/CM\w+/)||[''])[0];it.mgi=(it.mgi||[]).concat({d:R.o.soldDate||R.o.buyDate||'',a:+R.i.sp,n:no,u:sq(R.i),r:R.o.id,ri:R.o.items.indexOf(R.i)})});mgPic(it);if(fixSp){it.sp=T;it.mgi.push({d:'',a:0,n:'',u:0,s:fixSp,b:1,f:1})}}
-    else{let F=sp0>0?0:Math.min(fr,U);dupApplyB(recs.map(R=>{const u=sq(R.i),sp=Math.round(+R.i.sp),f=Math.min(F,u),al=[];F-=f;if(f>0)al.push({B,u:f,s:f===u?sp:Math.round(sp*f/u),f:1});if(u-f>0)al.push({B,u:u-f,s:f>0?sp-Math.round(sp*f/u):sp});return {R,al}}))}
+    else{let F=spF>0?0:Math.min(fr,U);dupApplyB(recs.map(R=>{const u=sq(R.i),sp=Math.round(+R.i.sp),f=Math.min(F,u),al=[];F-=f;if(f>0)al.push({B,u:f,s:f===u?sp:Math.round(sp*f/u),f:1});if(u-f>0)al.push({B,u:u-f,s:f>0?sp-Math.round(sp*f/u):sp});return {R,al}}))}
     MB=null;save({undo:sid,undoMsg:'已併入買進商品'});render();if(mcb){mcb(c);return}dvKeep=0;dvNav=-1;window.dvBack=null;openDetail(c.o.id,c.ix)})});
 /* ===== 賣出明細截圖：辨識 → 到庫存找對應商品 → 核對畫面 → 確認後才扣庫存 =====
    不分平台；不另外產生「○○（賣出）」紀錄（找不到庫存的才另外記成成本不明）。賣出資訊記在買進品項的 it.sl：[{d,pf,n,u,s,g,t}] */
