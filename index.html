@@ -585,7 +585,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v643・12/24';
+const APPV='v644・12/24';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1265,13 +1265,13 @@ const nmL=c=>c&&c.ch&&String(c.name||'').endsWith('・'+c.ch)?{...c,name:String(
 /* v637：列表也看得到角色：放在分類旁邊的小標籤（不接在名字後面，不會擋到名字）；跟櫃子一樣，角色跟分類不同、名字裡也沒有才顯示 */ const chL=c=>c&&c.ch&&String(c.name||'').endsWith('・'+c.ch)?c.ch:'';
 const edHc=c=>c&&c.grp&&c.eds&&c.eds.length>1?edTags(c.eds)+esc(c.name):edH(c.ed,c.name);
 const edH=(ed,name)=>{name=String(name||'');if(!ed)return esc(name);let n=name,pre='';if(n.startsWith('💰 ')){pre='💰 ';n=n.slice(3)}if(n.startsWith(ed))n=n.slice(ed.length).replace(/^\s+/,'');return esc(pre)+'<span class="edt" style="background:'+edC(ed)+'">'+esc(ed)+'</span>'+esc(n||name)};
-let VISX=0,PINX=0,PINN=0;
+let VISX=0,PINX=0,PINN=0,QMG=0;
 const HT=()=>view==='shelf'&&!fMode&&S.cats.includes('漢頓');
 const HSE=()=>$('hs').checked&&$('fs').value!=='sold';
 /* visB＝不看「要賣的／只看打算賣／隱藏打算賣」的基本範圍（分類、隱藏、代買、標籤、角色）；上面那排頁籤的件數也用它算，才會跟畫面上看到的一致 */
 const vis=(o,it,fc,fpx)=>{if(PINX)return true;if(fMode)return visB(o,it,fc);if(($('hsl').checked||$('fs').value==='sell')&&!(it.sell&&sq(it)<(+it.qty||1)))return false;if($('hsw').checked&&!HT()&&!$('hsl').checked&&$('fs').value!=='sell'&&it.sell&&sq(it)<(+it.qty||1))return false;return visB(o,it,fc,fpx)};
 /* v590：fpx＝櫃子（只顯示漢頓分類）勾了「含代買」時，幫朋友買的不管分類都顯示。只有櫃子的清單和上面那排件數會傳 fpx；總投入等統計（scoped）不傳，算法不變 */
-const visB=(o,it,fc,fpx)=>{if(fMode)return ip(o,it)==='1'&&FLF[flTab]({o,it});if((it.hide||it.mg)&&!$('hh').checked)return false;if(kindF&&(it.kind||'')!==kindF)return false;if(charF&&(it.ch||'')!==charF)return false;const m=$('hp').value,p=ip(o,it)==='1';const owe=p&&fpdOf(o,it)==='0'&&got(o,it);if(p&&S.ahp!==false&&got(o,it)&&!owe&&!VISX&&!$('hh').checked)return false;if(m==='hide'&&p&&!owe)return false;if(m==='only')return p&&(fc==='all'||ic(o,it)===fc);if(fc==='all'&&(S.hid||[]).includes(ic(o,it)))return false;return fc==='all'||ic(o,it)===fc||(!!fpx&&p)||(fpx!==undefined&&HT()&&!!it.ch&&SHCH().includes(it.ch))};
+const visB=(o,it,fc,fpx)=>{if(fMode)return ip(o,it)==='1'&&FLF[flTab]({o,it});/* v644：搜尋的時候，已併入買進商品的賣出紀錄也找得到（灰色，跟隱藏的一樣）；不搜尋時照舊收起來 */if((it.hide||(it.mg&&!QMG))&&!$('hh').checked)return false;if(kindF&&(it.kind||'')!==kindF)return false;if(charF&&(it.ch||'')!==charF)return false;const m=$('hp').value,p=ip(o,it)==='1';const owe=p&&fpdOf(o,it)==='0'&&got(o,it);if(p&&S.ahp!==false&&got(o,it)&&!owe&&!VISX&&!$('hh').checked)return false;if(m==='hide'&&p&&!owe)return false;if(m==='only')return p&&(fc==='all'||ic(o,it)===fc);if(fc==='all'&&(S.hid||[]).includes(ic(o,it)))return false;return fc==='all'||ic(o,it)===fc||(!!fpx&&p)||(fpx!==undefined&&HT()&&!!it.ch&&SHCH().includes(it.ch))};
 /* v638：櫃子（只放漢頓分類）也放她選的角色（例如花小兔），選項在「篩選」裡；跟「含代買」一樣只影響櫃子的清單和上面那排件數，總投入等統計不變 */ const SHCH=()=>Array.isArray(S.shch)?S.shch:[];
 function scoped(fc){
   const out=[];items.forEach(o=>{const f=o.items.filter(i=>vis(o,i,fc));if(!f.length)return;if(f.length===o.items.length){out.push(o);return}
@@ -1300,7 +1300,7 @@ function renderPf(){const el=$('pfsum');if(!el)return;if(fMode||view!=='shelf'&&
    ${ys.length>1||ys[0]==='沒填賣出日'?`<button type="button" class="pfy" data-pfy="1">${PFOP?'收起每一年 ▴':'看每一年 ▾'}</button>${PFOP?`<div class="pfl">${ys.map(y=>{const Y=P.Y[y],d=Y.r-Y.c;return `<div><span>${esc(y)}${/^\d+$/.test(y)?' 年':''}・${Y.n} 件</span><span>${m(Y.r)} − ${m(Y.c)}</span><b class="${d>=0?'up':'dn'}">${sg(d)}</b></div>`}).join('')}</div>`:''}`:''}</div>`}
 $('pfsum').addEventListener('click',e=>{if(e.target.closest('[data-pfy]')){PFOP=!PFOP;renderPf()}});
 $('rjbar').addEventListener('click',e=>{if(e.target.closest('#rjgo'))recJoinGo()});
-function render(){try{cloudUI()}catch(e){}
+function render(){QMG=0;try{cloudUI()}catch(e){}
   document.body.classList.toggle('fm',fMode);AVC=null;mig79();const st=scoped($('fc').value);renderBk();renderAr(st);renderPk();try{renderRj()}catch(e){console.error(e)}try{renderPf()}catch(e){console.error(e)}
   const act=st.filter(o=>o.status!=='wish');
   const inv=act.reduce((a,o)=>a+tw(o,paidAmt(o))-tw(o,txO(o)),0);
@@ -1340,7 +1340,7 @@ function render(){try{cloudUI()}catch(e){}
      關鍵字只對到整筆的資料（賣家、來源、訂單備註），沒有任何一項自己對到時，才整筆都顯示（例如搜賣家名字 → 列出跟那家買的全部） */
   const qI=(o,i)=>{if(!q)return true;const t=((i.name||'')+' '+(ic(o,i)||'')+' '+(i.note||'')+' '+(i.ed||'')+' '+(i.sty||'')+(Array.isArray(i.qs)?' '+i.qs.map(x=>x&&x.s||'').join(' '):'')).toLowerCase();return t.includes(q)||STAL.some(([re,al])=>re.test(t)&&al.some(w=>w.includes(q)))};
   const qOnly=o=>!!q&&o.items.some(i=>qI(o,i));
-  let l=items.filter(okO);
+  QMG=q?1:0;let l=items.filter(okO);
   const RK={pre:0,have:1,wish:2,sold:3},dk=o=>o.buyDate||o.recvDate||(o.status==='wish'?idD(o):'');
   /* v605：購買日一樣的時候本來用「到貨日／預計到貨」比（晚的在前）——那是給預購中、已到貨用的。兩筆都是想買時改用加入的時間（訂單編號裡的時間，最新加的在前），
      不然截圖上剛好有寫預計到貨的那一件會一直排第一 */
@@ -1348,7 +1348,7 @@ function render(){try{cloudUI()}catch(e){}
   l.sort((a,b)=>so==='price'?tw(b,total(b))-tw(a,total(a)):so==='pasc'?tw(a,total(a))-tw(b,total(b)):so==='recv'?((b.recvDate||'').localeCompare(a.recvDate||'')||dk(b).localeCompare(dk(a))):so==='eta'?(!a.eta&&!b.eta?0:!a.eta?1:!b.eta?-1:b.eta.localeCompare(a.eta)):dk(b).localeCompare(dk(a))||tie(a,b));
   
   /* 朋友頁有自己的搜尋，收藏的搜尋或篩選沒有結果時不能擋住朋友頁 */
-  if(!l.length&&!fMode){$('dt').textContent='收藏 '+items.filter(o=>o.status!=='wish').reduce((a,o)=>a+o.items.reduce((b,i)=>b+(+i.qty||1),0),0)+' 件 · 目前顯示 0 件';$('main').innerHTML='<div class="empty">'+(items.length?(W?'還沒有想買的商品<br>按下方 ＋ 新增，選「想買」':'找不到符合的訂單'):'還沒有任何收藏<br>按下方 ＋ 新增第一件')+'</div>';return}
+  if(!l.length&&!fMode){QMG=0;$('dt').textContent='收藏 '+items.filter(o=>o.status!=='wish').reduce((a,o)=>a+o.items.reduce((b,i)=>b+(+i.qty||1),0),0)+' 件 · 目前顯示 0 件';$('main').innerHTML='<div class="empty">'+(items.length?(W?'還沒有想買的商品<br>按下方 ＋ 新增，選「想買」':'找不到符合的訂單'):'還沒有任何收藏<br>按下方 ＋ 新增第一件')+'</div>';return}
   const due=o=>o.status==='pre'&&o.eta&&o.eta<today();
   const cb=c=>c.bdh||(c.tag?`<span class="bd sold">${c.tag}</span>`:bd(c.o,c.st));
   const stk=c=>{const M=c.grp||[c];let rem=0,sold=0,any=false,sl=false;M.forEach(m=>{if(m.sn>0){any=true;sold+=m.sn;rem+=m.rn;if(m.sl)sl=true}else if(c.grp)rem+=(m.q||0)});if(!any)return '';if(rem<=0)return '<span class="stk z">全部售完</span>';if(sl)return '<span class="stk">有庫存 '+rem+'</span>';return fs==='sold'?'':'<span class="stk z">已賣 '+sold+'</span>'};
@@ -1375,6 +1375,7 @@ function render(){try{cloudUI()}catch(e){}
   l.forEach(mk);
   {const gk=c=>[c.cat,c.base.trim().toLowerCase(),c.rec&&c.tag==='已售出'?'已售出':'',c.ch||'',gsty(c)].join('|'),keys=new Set(cells.filter(c=>c.q&&c.base).map(gk)),n0=cells.length,inL=new Set(l),byName=new Map();cells.forEach(c=>{if(c.q&&c.base){const n=c.base.trim().toLowerCase();if(!byName.has(n))byName.set(n,c)}});VISX=1;try{items.filter(o=>!inL.has(o)&&okO(o)).forEach(mk)}finally{VISX=0}
    cells.splice(n0).forEach(c=>{if(!(c.q&&c.base))return;if(keys.has(gk(c))){cells.push(c);return}const m=byName.get(c.base.trim().toLowerCase());if(m){c.cat=m.cat;c.ch=m.ch;c.tag=m.tag;cells.push(c)}})}
+  QMG=0;
   {const G={},out=[];cells.forEach(c=>{if(!c.q||!c.base){out.push(c);return}const k=[c.cat,c.base.trim().toLowerCase(),c.rec&&c.tag==='已售出'?'已售出':'',c.ch||'',gsty(c)].join('|');if(G[k]){G[k].push(c)}else{G[k]=[c];out.push(G[k])}});
    cells.length=0;out.forEach(x=>{if(!Array.isArray(x)){cells.push(x);return}if(x.length===1){cells.push(x[0]);return}const f=x.find(c=>c.tag!=='已售出')||x[0],so_=x.filter(c=>c.tag==='已售出').length,mix=so_>0&&so_<x.length,gT=x.reduce((a,c)=>a+(c.sn!=null?c.sn+c.rn:c.q),0),gS=x.reduce((a,c)=>a+(c.sn||0),0),sq_=mix?gT:x.reduce((a,c)=>a+c.q,0),gE=[...new Set(x.map(c=>c.ed).filter(Boolean))];const remU=x.every(c=>c.o.status==='wish')?0:kTot([...new Set(x.map(c=>c.o))],f.base,f.ch);cells.push({...f,ed:gE.length===1?gE[0]:'',eds:gE,tag:mix?'':f.tag,grp:x,gmix:mix?[gS,gT]:null,name:f.base+' ×'+(remU>0?remU:sq_),price:x.reduce((a,c)=>a+c.price,0),twg:x.reduce((a,c)=>a+tw(c.o,(+c.price||0)-(cTx(c)||0)),0),gmc:new Set(x.map(c=>c.o.cur||'TWD')).size>1,avgNT:x.every(c=>c.avgNT!=null)?x.reduce((a,c)=>a+c.avgNT,0):null,hid:x.every(c=>c.hid),bdh:(()=>{const seen=new Set();return ((mix?`<span class="bd sold">已售 ${gS}/${remU>0?remU:gT}</span>`:'')+x.map(c=>c.tag==='已售出'?(mix?'':`<span class="bd sold">${c.tag}</span>`):bd(c.o,c.st)).join('')).match(/<span[^>]*>.*?<\/span>/g)?.filter(h=>{const t=h.replace(/<[^>]*>/g,'');if(seen.has(t))return false;seen.add(t);return true}).join('')||''})()})});
    cells.forEach(c=>{if(c.ch&&c.ch!==c.cat&&!String(c.name).includes(c.ch))c.name=c.name+'・'+c.ch});
@@ -1496,6 +1497,11 @@ function openDetail(id,ix){
   popClose();if(!dvKeep)dvNav=-1;
   const o=items.find(x=>x.id===id);if(!o)return;if(!(ix>=0&&ix<o.items.length))ix=-1;dvState={id,ix};
   const single=ix>=0||o.items.length===1,it=ix>=0?o.items[ix]:o.items[0];
+  const lk=single&&it&&dIsRec(o,it)?recLink(o,ix>=0?ix:0):null,lkOk=!!(lk&&!lk.np);
+  /* v644：整筆賣出紀錄：連到買進商品的那幾件用買進那邊的成本；沒連到、也沒填價格的算「不明」（算件數） */
+  const lkA=saleRecO(o)&&!giftO(o)?o.items.map((i,k)=>recLink(o,k)):null,lkC=lkA?lkA.reduce((a,x)=>a+(x&&!x.np?x.C:0),0):0,
+    lkN=lkA?o.items.reduce((a,i,k)=>{const x=lkA[k],u=sq(i)||+i.qty||1;if(x&&!x.np)return a+Math.max(0,u-x.U);return a+((i.cu||(!(+i.price>0)&&sq(i)>0))?u:0)},0):0,
+    lkT=lkA?Math.round((total(o)>0?tw(o,total(o)):0)+lkC):0,lkW=!single&&lkC>0;
   const img=single&&it.img?it.img.s:cover(o),name=single?(it.name||'未命名'):title(o);
   const R=(l,v)=>(v||v===0)&&v!==''?`<div class="dr${/^\s*(NT\$|HK\$|US\$|CN¥|¥|₩|-|＋|\+)/.test(String(v))?' amt':''}"><span>${l}</span><b>${v}</b></div>`:'';
   /* v620：有值的金額列直接點了改（跟上面「單件成本 ✎」一樣） */
@@ -1515,16 +1521,17 @@ function openDetail(id,ix){
   if(discP(o)&&o.status!=='wish'&&!giftO(o))rows+=RE('折扣','<span style="color:#c0605a">−'+money(o,discP(o))+'</span>'+(discBase(o)>0?'<small style="display:block;font-size:11.5px;font-weight:400;color:var(--mu);font-family:inherit;margin-top:2px;white-space:normal;line-height:1.5;text-align:right">'+esc(dscNote(o))+'</small>':''),'data-dsh="dc"');
   if(!giftO(o)&&!(o.items.length===1&&!+o.ship&&!+o.disc&&!+o.svc&&!+o.duty))rows+=R('訂單總額','NT$'+Math.round(tw(o,total(o))).toLocaleString());
   if(+o.twPaid>0){let ta=+o.twPaid;if(o.feeLater==='1')ta+=(+o.feeAmt>0?+o.feeAmt:o.twPaid*feeOf(o)/100);rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');rows+=R('訂單總額','NT$'+Math.round(ta).toLocaleString())}
-  if(saleRecO(o)&&!giftO(o)){rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');const sT=o.items.reduce((a,i)=>a+(+i.sp||0),0),cT=total(o),nu=o.items.filter(i=>i.cu||(!(+i.price>0)&&sq(i)>0)).length,many=o.items.length>1;
+  if(saleRecO(o)&&!giftO(o)){rows=rows.replace(/<div class="dr amt"><span>訂單總額<\/span>.*?<\/div>/,'');const sT=o.items.reduce((a,i)=>a+(+i.sp||0),0),cT=total(o),many=o.items.length>1;
+    const cL=lkC,nu=lkN,cA=lkT;
     if(many||!single)rows+=R(single&&many?'整筆賣出總額':'賣出總額','NT$'+Math.round(sT).toLocaleString());
-    if(!(single&&many)&&cT>0)rows+=R('買進成本',money(o,cT)+(nu?'<small style="font-weight:400;color:var(--mu)">（另有 '+nu+' 件不明）</small>':''))}
+    if(cA>0&&(!(single&&many)||cL>0))rows+=R(single&&many?'整筆買進成本':'買進成本',(cL>0||o.cur==='TWD'?'NT$'+cA.toLocaleString():money(o,cT))+(nu?'<small style="font-weight:400;color:var(--mu)">（另有 '+nu+' 件不明）</small>':''))}
   if(o.taxf==='done'&&(single?txI(o,it)>0:txO(o)>0))rows+=R('已退稅','−'+pp(o,single?txI(o,it):txO(o)));else if(o.taxf==='can')rows+=R('退稅','可退稅・還沒領');
   /* v620：買價那一列她覺得多餘，不列（要改點上面的「單件成本 ✎」或到編輯） */
   if(single&&+it.op>0)rows+=RE('定價',opShow(o,it),'data-dop="1"');
   rows+=RE('發售',relShow(o.rel),'data-drel="1"');
   const relQ='https://www.google.com/search?q='+encodeURIComponent(((single?it.name:(o.items[0]||{}).name)||'').trim()+' 發售日');
   if(o.status==='wish'&&FS[o.fs])rows+=R('發售狀態','<i class="fsp '+o.fs+'">'+FS[o.fs]+'</i>');if(o.status==='pre'&&o.tg)rows+=o.tg==='3'?R('進度','<i class="fsp got">已買到</i>'):R('湊團','<i class="fsp '+(o.tg==='2'?'rel':'unrel')+'">'+(o.tg==='2'?'已成團':'未成團')+'</i>');if(o.status==='pre'&&FS[o.fs])rows+=R('貨況','<i class="fsp '+o.fs+'">'+FS[o.fs]+'</i>');if(+o.supAmt>0)rows+=R('二補',pp(o,+o.supAmt));
-  if(n>0){rows+=(it.fee?R('已扣手續費','−NT$'+Math.round(it.fee).toLocaleString()+'（原 NT$'+Math.round(it.gsp).toLocaleString()+'）'):'')+(it.mg?R('賣出統計','已併入買進商品，不重複計算'):'');if(single&&it.cu)rows+=R('成本','不明（不計入盈虧）')}
+  if(n>0){rows+=(it.fee?R('已扣手續費','−NT$'+Math.round(it.fee).toLocaleString()+'（原 NT$'+Math.round(it.gsp).toLocaleString()+'）'):'')+(it.mg?R('賣出統計','已併入買進商品，不重複計算'):'');if(single&&it.cu&&!lkOk)rows+=R('成本','不明（不計入盈虧）')}
   if(ip(o,single?it:null)==='1'){const fx=(single?[it]:o.items).filter(i=>ip(o,i)==='1'),om=fpaOrd(o),lb=[...new Set(fx.map(i=>{const p=fpay(o,i,undefined,om);return p.k==='gift'?'🎁送禮':p.k==='paid'||p.k==='over'?'已付款':p.k==='part'?'部分付款':p.k==='unpaid'?'未付款':p.k==='chk'?'付款待核對':'付款待確認'}))];rows+=R('歸屬','幫朋友買・'+(lb.length===1?lb[0]:'各品項付款狀態不同'))}
   if(o.link)rows+=R('連結',`<a href="${esc(o.link)}" target="_blank" rel="noopener">開啟</a>`);
   rows+=R('備註',esc(o.note||'').replace(/\n/g,'<br>'));
@@ -1554,11 +1561,11 @@ function openDetail(id,ix){
    :`<div class="dtg2"><span class="tg c">${esc(cv||'未分類')} <em>▾</em><select id="dcat" aria-label="改分類">${catO}</select></span>${chs.map(c=>`<span class="tg">${esc(c)}</span>`).join('')}</div>`);
   /* 三個數字：數量｜單件成本｜賣出賺多少（還沒賣就顯示付款狀態） */
   const np1=single?isNP(it):o.items.every(isNP),cu1=single?!!it.cu:o.items.some(i=>i.cu),sU=single?n:soldUnits(o),sR=single?(+it.sp||0):soldRev(o);
-  const cuA=!single&&o.items.length>0&&o.items.every(i=>i.cu);const c2=giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return [L[0]+' '+L[1],v>0?'NT$'+v.toLocaleString():'—']})():['單件成本',cu1&&(single||cuA)?'不明':(single?isGF(it):o.items.every(isGF))?'🎁 送的':np1?'忘記價格':'NT$'+ntUnit.toLocaleString()];
-  const c3=o.status==='wish'?['狀態',o.cut?'被砍單':'想買','']:cuA&&sU>0&&sR>0?['賣出 '+sU+' 件','NT$'+Math.round(sR).toLocaleString(),'up']:sU>0&&sR>0&&!cu1?(()=>{const pf=single?sR-unitCost(o,it)*n:profitTW(o);return ['賣出 '+sU+' 件',(pf>=0?'+':'−')+'NT$'+Math.abs(Math.round(pf)).toLocaleString(),pf>=0?'up':'dn']})():giftO(o)?['成本','不算','']:(()=>{const pd=paidAmt(o),k=bal(o)<=0?['已付清','up']:(pd>0?['已付訂金','wn']:['未付清','dn']);return ['付款',k[0],k[1]]})();
+  const cuA=!single&&o.items.length>0&&o.items.every(i=>i.cu);const c2=giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return [L[0]+' '+L[1],v>0?'NT$'+v.toLocaleString():'—']})():lkW?['買進成本','NT$'+lkT.toLocaleString()]:lkOk&&lk.U>sq(it)?['買進成本','NT$'+Math.round(lk.C).toLocaleString()]:['單件成本',lkOk?'NT$'+Math.round(lk.C/lk.U).toLocaleString():cu1&&(single||cuA)?'不明':(single?isGF(it):o.items.every(isGF))?'🎁 送的':np1?'忘記價格':'NT$'+ntUnit.toLocaleString()];
+  const c3=o.status==='wish'?['狀態',o.cut?'被砍單':'想買','']:lkW?(()=>{const sT=o.items.reduce((a,i)=>a+(+i.sp||0),0);if(lkN)return ['賣出總額','NT$'+Math.round(sT).toLocaleString(),''];const pf=sT-lkT;return ['賺多少',(pf>=0?'+':'−')+'NT$'+Math.abs(Math.round(pf)).toLocaleString(),pf>=0?'up':'dn']})():lkOk&&sU>0&&sR>0&&lk.U>=sU?(()=>{const pf=sR-lk.C;return ['賣出 '+sU+' 件',(pf>=0?'+':'−')+'NT$'+Math.abs(Math.round(pf)).toLocaleString(),pf>=0?'up':'dn']})():cuA&&sU>0&&sR>0?['賣出 '+sU+' 件','NT$'+Math.round(sR).toLocaleString(),'up']:sU>0&&sR>0&&!cu1?(()=>{const pf=single?sR-unitCost(o,it)*n:profitTW(o);return ['賣出 '+sU+' 件',(pf>=0?'+':'−')+'NT$'+Math.abs(Math.round(pf)).toLocaleString(),pf>=0?'up':'dn']})():giftO(o)?['成本','不算','']:(()=>{const pd=paidAmt(o),k=bal(o)<=0?['已付清','up']:(pd>0?['已付訂金','wn']:['未付清','dn']);return ['付款',k[0],k[1]]})();
   /* v641：單一商品頁點「數量 ✎」直接改這件有幾個（同名好幾行、平均分攤、自訂成本的訂單請到編輯改） */
   const dq=single&&!!it&&!dIsRec(o,it);
-  const sum3=`<div class="dcd ds3"><div${dq?' data-dqty="1"':''}><small>數量${dq?' ✎':''}</small><b>${cnt} 件</b></div><div${single&&!giftO(o)?' data-dpr="1"':''}><small>${c2[0]}${single&&!giftO(o)?' ✎':''}</small><b${np1||(cu1&&(single||cuA))?' class="sm"':''}>${c2[1]}</b></div><div><small>${c3[0]}</small><b class="${c3[2]}${c3[0]==='付款'||c3[0]==='狀態'||c3[0]==='成本'?' sm':''}">${c3[1]}</b></div></div>`;
+  const sum3=`<div class="dcd ds3"><div${dq?' data-dqty="1"':''}><small>數量${dq?' ✎':''}</small><b>${cnt} 件</b></div><div${single&&!giftO(o)&&!lkOk?' data-dpr="1"':''}><small>${c2[0]}${single&&!giftO(o)&&!lkOk?' ✎':''}</small><b${(np1||(cu1&&(single||cuA)))&&!lkOk&&!lkW?' class="sm"':''}>${c2[1]}</b></div><div><small>${c3[0]}</small><b class="${c3[2]}${c3[0]==='付款'||c3[0]==='狀態'||c3[0]==='成本'?' sm':''}">${c3[1]}</b></div></div>`;
   /* 時間軸：買進 → 收到貨 → 賣出 → 還剩幾件（預購中用上面的進度卡，不重複） */
   const mgRecs=(()=>{if(!single||!it.mgi||!it.mgi.length)return [];const out=[],used=new Set();
     for(const m of it.mgi){if(!m||(m.u===0&&!m.r))continue;let ro=null,rix=-1;
@@ -1569,11 +1576,14 @@ function openDetail(id,ix){
     return out})();
   const TL=[];
   if(o.status==='have'||o.status==='sold'){const same=o.recvDate&&o.recvDate===o.buyDate,cost=giftO(o)?'':(np1?'':'NT$'+ntTot.toLocaleString());
-    if(o.buyDate||!o.recvDate)TL.push([fmt(o.buyDate)||'沒填購買日',giftO(o)?giftL(o)[1]+(same?'・收到':''):(same?'買進・收到貨':'買進'),cost,o.cur!=='TWD'&&!giftO(o)&&!np1?money(o,single?(+it.price||0)*q:total(o)):'']);
+    if(lk)lk.L.forEach(x=>TL.push([[fmt(x.f.o.buyDate)||'沒填購買日',x.f.o.seller||x.f.o.src||''].filter(Boolean).join('・'),'🛒 看買進的商品 ›',x.np?'忘記價格':'NT$'+Math.round(x.c).toLocaleString(),x.u+' 件','',x.f.ix,x.f.o.id]));
+    else if(single&&dIsRec(o,it)&&it.cu)TL.push(['還沒連到買進的商品','買進','成本不明','']);
+    else if(lkW)TL.push(['從買進的商品算','買進','NT$'+lkT.toLocaleString(),lkN?'另有 '+lkN+' 件不明':'']);
+    else if(o.buyDate||!o.recvDate)TL.push([fmt(o.buyDate)||'沒填購買日',giftO(o)?giftL(o)[1]+(same?'・收到':''):(same?'買進・收到貨':'買進'),cost,o.cur!=='TWD'&&!giftO(o)&&!np1?money(o,single?(+it.price||0)*q:total(o)):'']);
     if(o.recvDate&&!same)TL.push([fmt(o.recvDate),'收到貨',o.buyDate?'':cost,'']);
     const tlKey=o.id+'|'+ix,tlOn=mgRecs.length>0&&window.TLOPEN===tlKey;
     if(sU>0)TL.push([[(single&&!o.sdm?fmtRange(mgDates(it)):'')||fmt(o.soldDate),single&&it.mgi&&it.mgi.length?(it.mgi.some(m=>m.n)?'賣貨便':'賣出紀錄')+(it.mgi.length===1&&it.mgi[0].n?' '+it.mgi[0].n:''):''].filter(Boolean).join('・'),'賣出 '+sU+' 件'+(mgRecs.length?`<i class="tga">${tlOn?'收起明細 ▴':'看明細 ▾'}</i>`:''),sR>0?'NT$'+Math.round(sR).toLocaleString():'','',mgRecs.length?'tlg':'']);
-    if(tlOn)mgRecs.forEach(x=>{const ri=x.ro.items[x.rix],u=sq(ri)||+ri.qty||1,a=Math.round(+ri.sp||+x.m.a||0);TL.push([[fmt(x.ro.soldDate||x.ro.buyDate||x.m.d),x.m.n||''].filter(Boolean).join('・'),'🧾 看這筆賣出明細 ›',a>0?'NT$'+a.toLocaleString():'',u+' 件','o',x.rix,x.ro.id])});
+    if(tlOn)mgRecs.forEach(x=>{const ri=x.ro.items[x.rix],mA=x.m.b?+x.m.s:+x.m.a,u=x.m.r&&+x.m.u>0?+x.m.u:(sq(ri)||+ri.qty||1),a=x.m.r&&mA>0?Math.round(mA):Math.round(+ri.sp||+x.m.a||0);TL.push([[fmt(x.ro.soldDate||x.ro.buyDate||x.m.d),x.m.n||''].filter(Boolean).join('・'),'🧾 看這筆賣出明細 ›',a>0?'NT$'+a.toLocaleString():'',u+' 件','o',x.rix,x.ro.id])});
     if(single){const r=q-n;if(r>0&&(n>0||it.sell||frq))TL.push(['還有 '+r+' 件',it.sell?'💰 打算賣':'自己留','','','o']);if(frq)TL.push([frq+' 件','幫朋友買','','','o',frJ])}
     else{const r=units(o)-soldUnits(o);if(r>0&&soldUnits(o)>0)TL.push(['還有 '+r+' 件',o.items.some(i=>i.sell&&sq(i)<(+i.qty||1))?'💰 打算賣':'還沒賣','','','o'])}}
   else if(o.status==='wish'&&(o.buyDate||idD(o)))TL.push([fmt(o.buyDate||idD(o)),'加入想買','','']);
@@ -3907,10 +3917,11 @@ const dNear=(S,r)=>Math.abs(S-r)<=Math.max(5,r*.05);
 const dIsRec=(o,i)=>!!i.cu||/[（(]賣出[）)]/.test((o.seller||'')+(o.src||''));
 /* 買進品項「已經有賣出紀錄對上的」件數／金額（mgi）。重複判斷只看還沒對上的部分：一件賣出只能對一筆賣出紀錄 */
 const mgU=i=>(i.mgi||[]).reduce((a,m)=>a+(m.u!==undefined?(+m.u||0):1),0),mgA=i=>(i.mgi||[]).reduce((a,m)=>a+(m.b?(+m.s||0):(+m.a||0)),0);
+/* v644：截圖記的賣出（it.sl）也算「已經對上紀錄」的件數／金額，不然會把它們當成還沒對到，重複檢查誤報、併入時少算 */const slU=i=>(i.sl||[]).reduce((a,x)=>a+(+x.u||1),0),slA=i=>(i.sl||[]).reduce((a,x)=>a+(+x.s||0),0);
 function dupScan(){
   const recs=[],buys=[];
   items.forEach(o=>o.items.forEach((i,ix)=>{if(!sq(i)||!(+i.sp>0))return;if(dIsRec(o,i)){if(!i.mg)recs.push({o,i,ix})}else buys.push({o,i,ix})}));
-  const free=B=>Math.max(0,sq(B.i)-mgU(B.i)),famt=B=>Math.max(0,(+B.i.sp||0)-mgA(B.i));
+  const free=B=>Math.max(0,sq(B.i)-mgU(B.i)-slU(B.i)),famt=B=>Math.max(0,(+B.i.sp||0)-mgA(B.i)-slA(B.i));
   const chs=CH().map(dNmC).filter(Boolean),out=[];
   recs.forEach(R=>{const rt=dNmC((R.i.name||'')+' '+(R.i.note||'')+' '+(R.o.note||'')+' '+(R.i.ch||'')),rc=[...new Set(chs.filter(c=>rt.includes(c)))];
     let M=buys.filter(B=>{if(free(B)<=0||dLate(B.o.buyDate,R.o.soldDate||R.o.buyDate||''))return false;const bn=dNm(B.i.name),bt=dNmC((B.i.name||'')+' '+(B.i.note||'')+' '+(B.i.ch||''));if(bn.length<3)return false;if(rc.length&&!rc.some(c=>bt.includes(c)))return false;return dLcs(rt,bn)>=Math.min(4,bn.length)});
@@ -3933,7 +3944,7 @@ const dNmC=t=>dNm(t).replace(/hellokitty|kitty|凱蒂貓/g,'凱蒂');
 function dupPlanB(skip){
   const sk=new Set(skip.map(x=>x.R.i)),recs=[],buys=[];
   items.forEach(o=>o.items.forEach((i,ix)=>{if(i.mg)return;if(dIsRec(o,i)){if(sq(i)>0&&+i.sp>0&&!sk.has(i)&&(i.cu||!(+i.price>0)))recs.push({o,i})}else if(o.status!=='wish')buys.push({o,i,ix})}));
-  const used=new Map(),usedF=new Map(),rem=B=>(+B.i.qty||1)-sq(B.i)-(used.get(B.i)||0),capF=B=>{/* v643：同上，看「還沒對到紀錄的金額」，不是看賣出金額是不是 0 */const fu=Math.max(0,sq(B.i)-mgU(B.i))-(usedF.get(B.i)||0);return (Math.max(0,(+B.i.sp||0)-mgA(B.i))>0||fu<=0)?0:fu},out=[],CHN=CH().map(dNmC).filter(Boolean);
+  const used=new Map(),usedF=new Map(),rem=B=>(+B.i.qty||1)-sq(B.i)-(used.get(B.i)||0),capF=B=>{/* v643：同上，看「還沒對到紀錄的金額」，不是看賣出金額是不是 0 */const fu=Math.max(0,sq(B.i)-mgU(B.i)-slU(B.i))-(usedF.get(B.i)||0);return (Math.max(0,(+B.i.sp||0)-mgA(B.i)-slA(B.i))>0||fu<=0)?0:fu},out=[],CHN=CH().map(dNmC).filter(Boolean);
   recs.sort((a,b)=>(a.o.soldDate||a.o.buyDate||'').localeCompare(b.o.soldDate||b.o.buyDate||''));
   recs.forEach(R=>{const rt=dNmC((R.i.name||'')+' '+(R.i.note||'')+' '+(R.o.note||'')),q=Math.max(1,sq(R.i)||+R.i.qty||1);
     let rch=dNmC(R.i.ch||'');if(!rch){const f=[...new Set(CHN.filter(c=>rt.includes(c)))];if(f.length===1)rch=f[0]}
@@ -3994,7 +4005,7 @@ $('mbsh').addEventListener('click',e=>{const sh=$('mbsh');if(e.target===sh||e.ta
   const b=e.target.closest('[data-mb]');if(!b||!MB)return;const c=MB.C[+b.dataset.mb],mcb=MB.cb,{recs,U,T}=MB,it=c.it,q=+it.qty||1,s0=sq(it),sp0=+it.sp||0,mny=n=>'NT$'+Math.round(n).toLocaleString();if(!c)return;
   let mode,add=0,msg=(dLate(c.o.buyDate,MB.rdm)?'⚠️ 這筆賣出是 '+fmt(MB.rdm)+'，比這個商品的買進日 '+fmt(c.o.buyDate)+' 還早，可能選錯商品了。\n\n':'')+'「'+(it.name||'')+(it.ch?'・'+it.ch:'')+'」'+(c.o.buyDate?'（'+fmt(c.o.buyDate)+'）':'')+'\n\n';
   /* fr＝買進那筆「已標售出、但還沒對到任何賣出紀錄」的件數。之前併過的賣出已經佔掉的件數不算，這樣同一個商品分兩次賣掉，第二筆會加上去，不會被當成重複 */
-  const fr=Math.max(0,s0-mgU(it)),spF=Math.max(0,sp0-mgA(it));let fixSp=0;
+  const fr=Math.max(0,s0-mgU(it)-slU(it)),spF=Math.max(0,sp0-mgA(it)-slA(it));let fixSp=0;
   /* v643：買進那筆的賣出金額如果全部都是之前併進來的賣出紀錄（spF＝0），表示「已標售出、還沒對到紀錄」的那幾件其實還沒有金額：要補上金額，不能當成重複。以前只看賣出金額是不是 0，金額就少算了 */
   if(fr>=U&&spF>0){mode='dup';fixSp=fr===U&&s0===U&&Math.abs(sp0-T)>1?T-sp0:0;msg+='買進那筆已經記了：已售出 '+s0+' 件・'+mny(sp0)+'\n'+(fixSp?'→ 賣出金額：'+mny(sp0)+' → '+mny(T)+'（改用賣出紀錄的實際金額）':'→ 買進那筆不會變。')+'\n→ 這 '+recs.length+' 筆賣出紀錄（'+mny(T)+'）收起來，不再重複算。'}
   else{const fill=spF>0?0:Math.min(fr,U);add=U-fill;if(add>q-s0){toast('買進那筆只剩 '+(q-s0)+' 件，不夠併入 '+U+' 件',5000);return}
@@ -4226,6 +4237,10 @@ function mgUndoPlan(ro,rix){return mgFind(ro,rix).map(f=>{const i=f.i,q=+i.qty||
     let rest=M.filter((m,k)=>!del.has(k));const real=rest.filter(m=>m&&m.u!==0),need=real.reduce((a,m)=>a+(m.u!==undefined?(+m.u||0):1),0);
     if(inc&&need>0){s=Math.min(q,Math.max(s,need));if(need>=s){p=Math.round(real.reduce((a,m)=>a+(m.b?(+m.s||0):(+m.a||0)),0));rest=real}}
     if(!s)p=0;return {f,s0,p0,s,p,rest}})}
+/* v644：賣出紀錄已經連到買進商品（mg、不是 mgk）：成本從買進那邊拿來顯示（盈虧還是只算在買進那邊，不重複） */
+function recLink(ro,rix){const ri=ro&&ro.items[rix];if(!ri||!ri.mg||ri.mgk||!dIsRec(ro,ri))return null;
+  const L=mgFind(ro,rix).map(f=>{const u=f.ks.reduce((a,k)=>{const m=f.i.mgi[k];return a+(m.u!==undefined?(+m.u||0):1)},0);return {f,u,np:isNP(f.i),c:unitCost(f.o,f.i)*u}}).filter(x=>x.u>0);
+  if(!L.length)return null;return {L,U:L.reduce((a,x)=>a+x.u,0),C:L.reduce((a,x)=>a+x.c,0),np:L.some(x=>x.np)}}
 function mgUndo(ro,rix){const ri=ro&&ro.items[rix];if(!ri||!ri.mg||ri.mgk||!writable(true))return;const P=mgUndoPlan(ro,rix),mny=v=>'NT$'+Math.round(v).toLocaleString(),d=ro.soldDate||ro.buyDate||'';
   let msg='把這筆賣出從買進商品拆回來？\n\n賣出紀錄：'+(ri.name||'未命名')+'（'+[d?fmt(d):'',mny(+ri.sp||0)].filter(Boolean).join('・')+'）\n→ 變回單獨一筆「成本不明」的賣出，之後可以再併到對的商品。\n';
   if(P.length)P.forEach(x=>{msg+='\n買進「'+(x.f.i.name||'未命名')+(x.f.i.ch?'・'+x.f.i.ch:'')+'」'+(x.f.o.buyDate?'（'+fmt(x.f.o.buyDate)+'）':'')+'：\n・已售出 '+x.s0+(x.s!==x.s0?' → '+x.s:'')+' 件'+(x.s===x.s0?'（不變）':'')+'\n・賣出金額 '+mny(x.p0)+(x.p!==x.p0?' → '+mny(x.p):'（不變）')+'\n'});
