@@ -1,13 +1,15 @@
 /**
  * 收藏櫃・包裹通知信自動讀取（Google Apps Script）
  *
- * 做什麼：每 15 分鐘看一次 Gmail，只讀「賣貨便」、「蝦皮」和「Track.TW」寄來的通知信，
+ * 做什麼：每 15 分鐘看一次 Gmail，只讀「賣貨便」、「蝦皮」、「Track.TW」，和下面這幾家購物網站寄來的訂單／出貨通知信：
+ *         SHOPLINE 開的店（例如 Choose+、Monotéte）、Mercari、Boutir 開的店、iOPEN Mall（賣家通知）、樂賣代購、NET、Apple Store，
  *         把包裹的進度（新訂單／已出貨／已到店／已取件）寫到你私人倉庫裡的 pkg-inbox.json。
  *         蝦皮：「您的款項已確認」（剛付款、待出貨）也會讀，不用等到賣家出貨才出現。
  *         收藏櫃打開時會自己讀這個檔，更新「我的包裹」。
  *         另外（有填 TRACK_TOKEN 才會做）：每 2 小時把「我的包裹」裡還沒取件、有物流單號的包裹，
  *         拿去問 Track.TW 現在到哪了，把最新貨態一起寫進 pkg-inbox.json。資料來源：Track.TW（https://track.tw）。
  * 不會做：不刪信、不寄信、不改信、不讀其他寄件人的信；只「讀」收藏櫃的雲端資料，不會改它。
+ *         信裡的收件人姓名、電話、地址都不會記下來（只記店名、商品、金額、取件門市名稱、物流單號）。
  *         送給 Track.TW 的只有物流單號和物流公司，沒有商品、金額、姓名。
  *
  * 設定（只要做一次）：
@@ -20,7 +22,8 @@
  *   想看它讀到什麼、但不寫入：函式選「test」按執行，看下面的「執行記錄」。
  */
 var CFG = {
-  query: 'in:anywhere newer_than:10d {from:no-reply@sp88.com from:info@mail.shopee.tw from:stats.spx@shopee.com from:no-reply@track.tw}',
+  query: 'in:anywhere newer_than:10d {from:no-reply@sp88.com from:info@mail.shopee.tw from:stats.spx@shopee.com from:no-reply@track.tw' +
+    ' from:orders@shopline.com from:no-reply@mercari.jp from:do-not-reply@boutir.com from:postmaster@iopenmall.tw from:notify@mail.lemaiapp.com from:netorder@net-fashion.net from:orders.apple.com}',
   file: 'pkg-inbox.json',
   keep: 400
 };
@@ -71,11 +74,12 @@ function collect_() {
   threads.forEach(function (th) {
     th.getMessages().forEach(function (m) {
       var from = m.getFrom() || '';
-      if (!/sp88\.com|shopee|track\.tw/i.test(from)) return;
-      var body = '';
+      if (!SRC_RE.test(from)) return;
+      var body = '', plain = '';
       try { body = m.getBody(); } catch (e) { }
       if (!body) { try { body = m.getPlainBody(); } catch (e) { } }
-      var ev = parseMail(from, m.getSubject() || '', norm(body), m.getDate().toISOString(), m.getId());
+      if (/apple\.com/i.test(from)) { try { plain = m.getPlainBody(); } catch (e) { } }   /* Apple 出貨信的物流單號只在純文字版裡 */
+      var ev = parseMail(from, m.getSubject() || '', norm(body), m.getDate().toISOString(), m.getId(), plain);
       if (ev) out.push(ev);
     });
   });
@@ -127,11 +131,21 @@ function ymd_(y, m, d) { return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).
 /** [連結文字](網址) → 連結文字 */
 function unlink_(s) { return String(s || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim(); }
 
-function parseMail(from, subject, text, dateISO, id) {
-  var t = unlink_(text), sub = String(subject || ''), ev = null;
+/** 會讀的寄件人（跟上面 CFG.query 一致） */
+var SRC_RE = /sp88\.com|shopee|track\.tw|shopline\.com|mercari\.jp|boutir\.com|iopenmall\.tw|lemaiapp\.com|net-fashion\.net|orders\.apple\.com/i;
+
+function parseMail(from, subject, text, dateISO, id, plain) {
+  var t = unlink_(text).replace(/[\u200b-\u200f\ufeff\u034f\u00ad]/g, ''), sub = String(subject || '').replace(/[\u200b-\u200f\ufeff\u034f\u00ad]/g, '').trim(), ev = null;
   if (/sp88\.com/i.test(from) || /^賣貨便/.test(sub)) ev = parseMyship_(sub, t);
   else if (/shopee/i.test(from)) ev = parseShopee_(sub, t);
   else if (/track\.tw/i.test(from)) ev = parseTrackTw_(sub, t);
+  else if (/shopline\.com/i.test(from)) ev = parseShopline_(sub, t);
+  else if (/mercari\.jp/i.test(from)) ev = parseMercari_(sub, t);
+  else if (/boutir\.com/i.test(from)) ev = parseBoutir_(sub, t);
+  else if (/iopenmall\.tw/i.test(from)) ev = parseIopen_(sub, t);
+  else if (/lemaiapp\.com/i.test(from)) ev = parseLemai_(sub, t);
+  else if (/net-fashion\.net/i.test(from)) ev = parseNet_(sub, t);
+  else if (/apple\.com/i.test(from)) ev = parseApple_(sub, t, String(plain || ''));
   if (!ev || !ev.no || !ev.ev) return null;
   ev.id = String(id); ev.at = dateISO;
   return ev;
@@ -227,7 +241,203 @@ function parseShopee_(sub, t) {
   return ev;
 }
 
-if (typeof module !== 'undefined') module.exports = { norm: norm, parseMail: parseMail, trackSt_: function (s, c) { return trackSt_(s, c); } };
+/* ===================== 其他購物網站（v640 加的） =====================
+   共同規則：只記店名、商品、金額、付款方式、取件門市名稱、物流單號；收件人姓名、電話、地址一律不記。
+   金額只記台幣（港幣等外幣的訂單不記金額）。取消／退款的信不算包裹進度。 */
+
+/** 「欄位名稱」下一行（或同一行 Tab 後面）的值 */
+function line_(t, label) {
+  var m = t.match(new RegExp('(?:^|\\n|\\t)\\s*' + label + '\\s*[：:]?[\\t ]*(?:\\n|\\t)\\s*([^\\n\\t]+)'));
+  return m ? m[1].trim() : '';
+}
+/** 物流公司：用「送貨方式」之類的文字猜，名稱跟收藏櫃「我的包裹」的選項一樣；猜不出來給空字串 */
+function carrier_(s) {
+  s = String(s || '');
+  if (/7-?11|7-?ELEVEN|統一超商|交貨便/i.test(s)) return '7-11';
+  if (/全家|family/i.test(s)) return '全家';
+  if (/萊爾富|hi-?life/i.test(s)) return '萊爾富';
+  if (/OK ?mart|OK超商|OK便利/i.test(s)) return 'OK';
+  if (/黑貓|宅急便|t-?cat/i.test(s)) return '黑貓';
+  if (/新竹物流|hct/i.test(s)) return '新竹物流';
+  if (/郵局|郵政|中華郵/.test(s)) return '中華郵政';
+  if (/順豐|SF ?Express/i.test(s)) return '順豐';
+  if (/DHL/i.test(s)) return 'DHL';
+  if (/宅配/.test(s)) return '宅配（其他）';
+  return '';
+}
+function ntd_(s) { var m = String(s || '').match(/(?:NT\$|NTD|TWD)\s*([\d,]+)/i); return m ? num_(m[1]) : 0; }
+function ymdAny_(s) { var m = String(s || '').match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/); return m ? ymd_(m[1], m[2], m[3]) : ''; }
+function cleanItems_(a) { return a.filter(function (i) { return i.n && !/^【?贈品】?/.test(i.n); }).slice(0, 15); }
+
+/** SHOPLINE 開的店（寄件人 orders@shopline.com，主旨「[店名] …」）：謝謝你的訂單／付款狀態／訂單狀態／送貨狀態 更新 */
+function parseShopline_(sub, t) {
+  var m = sub.match(/^\[(.+?)\]\s*(.*)$/);
+  if (!m) return null;
+  var rest = m[2];
+  if (/取消|退款|退貨|退訂/.test(rest)) return null;
+  var no = (rest.match(/#\s*(\d{8,})/) || [])[1] || line_(t, '訂單號碼');
+  if (!no) return null;
+  var ev = { src: 'shopline', plat: 'SHOPLINE', side: 'buy', no: no, shop: m[1].trim().slice(0, 60) };
+  var ship = line_(t, '送貨狀態'), ost = line_(t, '訂單狀態');
+  if (/已取貨|已送達|已簽收|已領取/.test(ship)) ev.ev = 'picked';
+  else if (/已到達|已到店|待取貨/.test(ship)) ev.ev = 'arrive';
+  else if (/已發貨|已出貨|配送中|運送中|已寄出/.test(ship)) ev.ev = 'ship';
+  else if (/已完成/.test(ost)) ev.ev = 'picked';
+  else ev.ev = 'new';
+  var pay = line_(t, '付款方式'), how = line_(t, '送貨方式'), place = line_(t, '收件門市名稱'), amt = ntd_(line_(t, '合計:') || line_(t, '合計'));
+  if (pay) ev.pay = pay.slice(0, 20);
+  if (amt) ev.amt = amt;
+  if (place) ev.place = place.slice(0, 40);
+  var car = carrier_(how); if (car) ev.carrier = car;
+  var trk = line_(t, '貨件追蹤號碼') || line_(t, '送貨編號') || line_(t, '取件編號') || line_(t, '物流單號');
+  if (/^[0-9A-Za-z-]{6,30}$/.test(trk)) ev.trk = trk.toUpperCase();
+  var od = ymdAny_(line_(t, '訂單日期')); if (od) ev.od = od;
+  /* 商品：「訂單詳情」到「小計」之間，每一件是「名稱（下一行可能是款式）」＋「1 x NT$290」 */
+  var a = t.lastIndexOf('訂單詳情'), b = t.indexOf('小計', a);
+  if (a >= 0 && b > a) {
+    var L = t.slice(a + 4, b).split('\n').map(function (x) { return x.trim(); }).filter(Boolean), its = [], buf = [];
+    L.forEach(function (x) {
+      var q = x.match(/^(\d+)\s*[x×]\s*NT\$\s*([\d,]+)/i);
+      if (q) { var nm = buf[0] || ''; if (buf[1] && !/^[-+]?\d+(\.\d+)?$/.test(buf[1])) nm += ' ' + buf[1]; if (buf[0] === '贈品') nm = ''; its.push({ n: nm.slice(0, 80), q: +q[1] || 1, p: num_(q[2]) }); buf = []; }
+      else if (/^NT\$\s*[\d,]+$/i.test(x)) buf = [];
+      else buf.push(x);
+    });
+    its = cleanItems_(its.filter(function (i) { return i.p > 0; })); if (its.length) ev.items = its;
+  }
+  return ev;
+}
+
+/** Mercari（跨境，含 Buyee）：訂單已下單／已成立／處理完畢／已寄達 Buyee 中心（都還沒寄出）→ 新訂單；已寄往您的收件地址 → 已出貨（有查詢號碼） */
+function parseMercari_(sub, t) {
+  if (/取消|退款|退貨/.test(sub)) return null;
+  var no = (t.match(/訂單編號\s*\n\s*([0-9A-Za-z-]{6,})/) || [])[1];
+  if (!no) return null;
+  var ev = { src: 'mercari', side: 'buy', no: no, shop: /Buyee/.test(t) ? 'Mercari（Buyee）' : 'Mercari' };
+  if (/已寄往|已經從Buyee中心發貨|已出貨|已寄出|已發貨/.test(sub)) {
+    ev.ev = 'ship';
+    var k = (sub.match(/-\s*([0-9A-Za-z]{8,})\s*$/) || [])[1] || (t.match(/查詢號碼\s*\n\s*([0-9A-Za-z]{8,})/) || [])[1];
+    if (k) ev.trk = k.toUpperCase();
+  }
+  else if (/已送達|已簽收|已收到/.test(sub)) ev.ev = 'picked';
+  else if (/訂單已下單|訂單已成立|處理完畢|已寄達/.test(sub)) ev.ev = 'new';
+  else return null;
+  var amt = ntd_(line_(t, '訂單總金額')); if (amt) ev.amt = amt;
+  var a = t.indexOf('包裹包括以下商品'), s0 = a >= 0 ? a + 8 : -1;
+  if (s0 < 0) { var d = t.match(/\n訂單\n[^\n]*\d{1,2}:\d{2}[^\n]*\n/); if (d) s0 = d.index + d[0].length; }
+  var e0 = t.search(/\n(代購服務|國際運送服務)\n/);
+  if (s0 >= 0 && e0 > s0) {
+    var its = t.slice(s0, e0).split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return x && x.length > 1 && !/^https?:/.test(x); }).map(function (x) { return { n: x.slice(0, 80), q: 1 }; });
+    its = cleanItems_(its); if (its.length) ev.items = its;
+  }
+  return ev;
+}
+
+/** Boutir 開的店（寄件人 do-not-reply@boutir.com，主旨「店名：訂單詳情」「店名 訂單更新：發貨通知」） */
+function parseBoutir_(sub, t) {
+  if (/取消|退款|退貨/.test(sub)) return null;
+  var no = (t.match(/訂單\s*#\s*(\d{6,})/) || sub.match(/#\s*(\d{6,})/) || [])[1];
+  if (!no) return null;
+  var shop = (sub.match(/^(.+?)(?:\s*訂單更新|：|:)/) || [])[1] || '';
+  var ev = { src: 'boutir', side: 'buy', no: no };
+  if (shop) ev.shop = shop.trim().slice(0, 60);
+  if (/發貨|已送出|已寄出|出貨|已完成/.test(sub)) ev.ev = 'ship';
+  else if (/訂單詳情|處理中|已確認|新訂單/.test(sub)) ev.ev = 'new';
+  else return null;
+  var trk = line_(t, '追蹤碼') || line_(t, '追蹤編號');
+  if (/^[0-9A-Za-z-]{6,30}$/.test(trk)) { ev.trk = trk.toUpperCase(); var c = /^SF/i.test(trk) ? '順豐' : ''; if (c) ev.carrier = c; }
+  var amt = ntd_(line_(t, '總數')); if (amt) ev.amt = amt;
+  var L = t.split('\n').map(function (x) { return x.trim(); }), its = [];
+  for (var i = 1; i < L.length; i++) { var q = L[i].match(/^[x×]\s*(\d+)$/i); if (q && L[i - 1] && !/^(商品|數量)$/.test(L[i - 1])) its.push({ n: L[i - 1].slice(0, 80), q: +q[1] || 1 }); }
+  its = cleanItems_(its); if (its.length) ev.items = its;
+  return ev;
+}
+
+/** iOPEN Mall 的賣家通知（妳是賣家）：訂單確認通知／待出貨通知 → 新訂單（要寄出）；出貨通知 → 已寄出。買家姓名、門市地址不記 */
+function parseIopen_(sub, t) {
+  if (/取消|退貨|退款/.test(sub)) return null;
+  var no = (sub.match(/訂單編號\s*[︰:：]\s*(\d{6,})/) || t.match(/訂單編號\s*[︰:：]\s*(\d{6,})/) || [])[1];
+  if (!no) return null;
+  var ev = { src: 'iopen', plat: 'iOPEN Mall', side: 'sell', no: no, shop: 'iOPEN Mall' };
+  if (/待出貨|訂單確認|訂單成立|新訂單/.test(sub)) ev.ev = 'new';
+  else if (/出貨通知|已出貨/.test(sub)) ev.ev = 'ship';
+  else if (/取貨完成|已取貨|完成取貨/.test(sub)) ev.ev = 'picked';
+  else return null;
+  var pay = line_(t, '付款方式[︰:：]?'), place = line_(t, '取貨門市[︰:：]?');
+  if (pay) { ev.pay = pay.slice(0, 20); var c = carrier_(pay); if (c) ev.carrier = c; }
+  if (place && /門市|店$/.test(place)) ev.place = place.slice(0, 40);
+  var tot = t.match(/總計\s*\n(?:[\d,]+\s*\n)*?([\d,]+)\s*\n備註/);
+  if (tot) ev.amt = num_(tot[1]);
+  var a = t.search(/小計[\t ]*\n/), b = a >= 0 ? t.indexOf('消費金額', a) : -1, its = [];
+  if (a >= 0 && b > a) {
+    var L = t.slice(t.indexOf('\n', a) + 1, b).split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    for (var i = 0; i + 3 < L.length + 1; i += 4) { if (L[i] && /^\d+$/.test(L[i + 2] || '')) its.push({ n: L[i].slice(0, 80), q: +L[i + 2] || 1, p: num_(L[i + 3]) }); }
+  } else {
+    var c2 = t.search(/數量[\t ]*\n/), L2 = c2 >= 0 ? t.slice(t.indexOf('\n', c2) + 1, t.indexOf('注意', c2) > 0 ? t.indexOf('注意', c2) : undefined).split('\n').map(function (x) { return x.trim(); }).filter(Boolean) : [];
+    for (var j = 0; j + 3 < L2.length + 1; j += 4) { if (/^\d+$/.test(L2[j + 3] || '')) its.push({ n: L2[j + 1].slice(0, 80), q: +L2[j + 3] || 1 }); }
+  }
+  its = cleanItems_(its); if (its.length) ev.items = its;
+  return ev;
+}
+
+/** 樂賣代購（寄件人 notify@mail.lemaiapp.com，主旨「【店名】訂單 … 已成立」） */
+function parseLemai_(sub, t) {
+  if (/取消|退款/.test(sub)) return null;
+  var no = (sub.match(/訂單\s*([0-9A-Za-z-]{6,})/) || [])[1] || line_(t, '訂單編號');
+  if (!no) return null;
+  var ev = { src: 'lemai', plat: '樂賣代購', side: 'buy', no: no };
+  var shop = (sub.match(/【(.+?)】/) || [])[1]; if (shop) ev.shop = shop.slice(0, 60);
+  if (/已出貨|已寄出|出貨|寄送/.test(sub)) ev.ev = 'ship';
+  else if (/到貨|已到/.test(sub)) ev.ev = 'arrive';
+  else if (/已成立|已確認|新訂單/.test(sub)) ev.ev = 'new';
+  else return null;
+  var amt = ntd_(line_(t, '應付總額')); if (amt) ev.amt = amt;
+  var pay = line_(t, '付款方式'), pst = line_(t, '付款狀態');
+  if (pay) ev.pay = /等待|未付|待付/.test(pst) ? '待付款' : pay.slice(0, 20);
+  var how = line_(t, '物流方式'), c = carrier_(how); if (c) ev.carrier = c;
+  var trk = line_(t, '物流單號') || line_(t, '追蹤碼'); if (/^[0-9A-Za-z-]{6,30}$/.test(trk)) ev.trk = trk.toUpperCase();
+  var a = t.indexOf('訂購商品'), b = t.indexOf('訂單金額', a);
+  if (a >= 0 && b > a) {
+    var L = t.slice(a + 4, b).split('\n').map(function (x) { return x.trim(); }).filter(Boolean), its = [];
+    for (var i = 0; i < L.length; i++) { var q = L[i].match(/^NT\$\s*([\d,]+)\s*[×x]\s*(\d+)/i); if (q && L[i - 1]) its.push({ n: L[i - 1].replace(/^-\s*/, '').slice(0, 80), q: +q[2] || 1, p: num_(q[1]) }); }
+    its = cleanItems_(its); if (its.length) ev.items = its;
+  }
+  return ev;
+}
+
+/** NET（服飾）：訂單出貨通知（有包裹編號、黑貓） */
+function parseNet_(sub, t) {
+  if (/取消|退貨|退款/.test(sub)) return null;
+  var no = (sub.match(/訂單編號\s*(\d{6,})/) || t.match(/訂單編號\s*[：:]?\s*(\d{6,})/) || [])[1];
+  if (!no) return null;
+  var ev = { src: 'net', side: 'buy', no: no, shop: 'NET' };
+  if (/出貨/.test(sub)) ev.ev = 'ship';
+  else if (/訂單成立|訂購成功|訂單確認/.test(sub)) ev.ev = 'new';
+  else return null;
+  var k = (t.match(/包[裏裹]編號\s*[：:]\s*([0-9A-Za-z]{6,})/) || [])[1]; if (k) ev.trk = k.toUpperCase();
+  var c = carrier_(t); if (c) ev.carrier = c;
+  return ev;
+}
+
+/** Apple Store：我們正在處理你的訂單 → 新訂單；商品已出貨 → 已出貨（物流單號在純文字版的「貨運商追蹤編號」） */
+function parseApple_(sub, t, plain) {
+  if (/取消|退款|退貨/.test(sub)) return null;
+  var no = (sub.match(/訂單\s*([A-Z]{1,4}\d{6,})/) || t.match(/訂單編號\s*[:：]?\s*\n?\s*([A-Z]{1,4}\d{6,})/) || [])[1];
+  if (!no) return null;
+  var ev = { src: 'apple', side: 'buy', no: no, shop: 'Apple Store' };
+  if (/已出貨/.test(sub)) {
+    ev.ev = 'ship';
+    var k = ((plain + '\n' + t).match(/追蹤編號\s*[:：]\s*([0-9A-Za-z]{8,})/) || [])[1];
+    if (k) { ev.trk = k.toUpperCase(); var c = carrier_(/^SF/i.test(k) ? '順豐' : ''); if (c) ev.carrier = c; }
+  }
+  else if (/處理你的訂單|訂單確認|感謝你的訂購/.test(sub)) ev.ev = 'new';
+  else return null;
+  var amt = ntd_(line_(t, '訂單總計')); if (amt) ev.amt = amt;
+  var m = t.match(/產品\s*\/\s*說明\s*\n\s*數量\s*\n\s*([^\n]+)\n/) || t.match(/透過\s*\S*運送[^\n]*\n\s*([^\n]+)\n/);
+  if (m) ev.items = [{ n: m[1].trim().slice(0, 80), q: 1 }];
+  return ev;
+}
+
+if (typeof module !== 'undefined') module.exports = { norm: norm, parseMail: parseMail, trackSt_: function (s, c) { return trackSt_(s, c); }, SRC_RE: SRC_RE, CFG: CFG };
 
 /** Track.TW 的「包裹狀態更新」信：用託運單號對到「我的包裹」裡已有的包裹，更新進度和最新貨態（資料來源：Track.TW） */
 function parseTrackTw_(sub, t) {
