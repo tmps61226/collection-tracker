@@ -585,7 +585,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v640・12/23';
+const APPV='v641・12/23';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1554,7 +1554,9 @@ function openDetail(id,ix){
   const np1=single?isNP(it):o.items.every(isNP),cu1=single?!!it.cu:o.items.some(i=>i.cu),sU=single?n:soldUnits(o),sR=single?(+it.sp||0):soldRev(o);
   const cuA=!single&&o.items.length>0&&o.items.every(i=>i.cu);const c2=giftO(o)?(()=>{const v=Math.round(tw(o,single?(+it.price||0):sub(o)/(units(o)||1))),L=giftL(o);return [L[0]+' '+L[1],v>0?'NT$'+v.toLocaleString():'—']})():['單件成本',cu1&&(single||cuA)?'不明':(single?isGF(it):o.items.every(isGF))?'🎁 送的':np1?'忘記價格':'NT$'+ntUnit.toLocaleString()];
   const c3=o.status==='wish'?['狀態',o.cut?'被砍單':'想買','']:cuA&&sU>0&&sR>0?['賣出 '+sU+' 件','NT$'+Math.round(sR).toLocaleString(),'up']:sU>0&&sR>0&&!cu1?(()=>{const pf=single?sR-unitCost(o,it)*n:profitTW(o);return ['賣出 '+sU+' 件',(pf>=0?'+':'−')+'NT$'+Math.abs(Math.round(pf)).toLocaleString(),pf>=0?'up':'dn']})():giftO(o)?['成本','不算','']:(()=>{const pd=paidAmt(o),k=bal(o)<=0?['已付清','up']:(pd>0?['已付訂金','wn']:['未付清','dn']);return ['付款',k[0],k[1]]})();
-  const sum3=`<div class="dcd ds3"><div><small>數量</small><b>${cnt} 件</b></div><div${single&&!giftO(o)?' data-dpr="1"':''}><small>${c2[0]}${single&&!giftO(o)?' ✎':''}</small><b${np1||(cu1&&(single||cuA))?' class="sm"':''}>${c2[1]}</b></div><div><small>${c3[0]}</small><b class="${c3[2]}${c3[0]==='付款'||c3[0]==='狀態'||c3[0]==='成本'?' sm':''}">${c3[1]}</b></div></div>`;
+  /* v641：單一商品頁點「數量 ✎」直接改這件有幾個（同名好幾行、平均分攤、自訂成本的訂單請到編輯改） */
+  const dq=single&&!!it&&!dIsRec(o,it);
+  const sum3=`<div class="dcd ds3"><div${dq?' data-dqty="1"':''}><small>數量${dq?' ✎':''}</small><b>${cnt} 件</b></div><div${single&&!giftO(o)?' data-dpr="1"':''}><small>${c2[0]}${single&&!giftO(o)?' ✎':''}</small><b${np1||(cu1&&(single||cuA))?' class="sm"':''}>${c2[1]}</b></div><div><small>${c3[0]}</small><b class="${c3[2]}${c3[0]==='付款'||c3[0]==='狀態'||c3[0]==='成本'?' sm':''}">${c3[1]}</b></div></div>`;
   /* 時間軸：買進 → 收到貨 → 賣出 → 還剩幾件（預購中用上面的進度卡，不重複） */
   const mgRecs=(()=>{if(!single||!it.mgi||!it.mgi.length)return [];const out=[],used=new Set();
     for(const m of it.mgi){if(!m||(m.u===0&&!m.r))continue;let ro=null,rix=-1;
@@ -1724,6 +1726,14 @@ DV.addEventListener('click',e=>{
   if(e.target.closest('[data-drelp]')){const d=$('dfs');if(d)d.click();return}
   /* 商品頁直接換照片、改單價、填原價（都只在看單一品項時） */
   if(e.target.closest('#dph')){dvImgMenu();return}
+  /* v641：商品頁直接改數量（可復原）。已經賣掉的件數不能改得比它少 */
+  if(e.target.closest('[data-dqty]')&&dvState){const o=items.find(x=>x.id===dvState.id);if(!o)return;const ix=dvState.ix,it=o.items[ix>=0?ix:0];if(!it)return;
+    if(o.even||isM(o)){toast('這筆有平均分攤或自訂成本，數量請按「編輯」改，成本才會一起算對',5000);return}
+    if(o.items.some(x=>x!==it&&nkey(x.name)===nkey(it.name)&&(x.ch||'')===(it.ch||''))){toast('這筆裡同名同角色的有好幾行，數量請按「編輯」改',5000);return}
+    const q0=+it.qty||1,n0=sq(it),a=prompt('數量\n這件一共有幾個？只填數字'+(n0>0?'\n（已經賣掉 '+n0+' 個，不能少於 '+n0+'）':''),q0);if(a===null)return;
+    const v=Number(String(a).replace(/[,\s個件]/g,''));if(!Number.isInteger(v)||v<1||v>99999){toast('請輸入 1 以上的整數');return}
+    if(v<n0){toast('已經賣掉 '+n0+' 個，數量不能少於 '+n0,5000);return}if(v===q0)return;
+    putPrev().then(sid=>{if(!sid)return snapFail();it.qty=v;derive(o);const id1=dvState.id,ix1=dvState.ix;save({undo:sid,undoMsg:'數量改成 '+v+' 個'});render();reopenKeep(id1,ix1)});return}
   if((e.target.closest('[data-dpr]')||e.target.closest('[data-dop]'))&&dvState){const isP=!!e.target.closest('[data-dpr]'),o=items.find(x=>x.id===dvState.id);if(!o)return;const ix=dvState.ix,it=o.items[ix>=0?ix:0];if(!it)return;let job,msg;
     /* 費用分攤選了「自訂」：點「單件成本」改的是她指定的成本（不是收據單價），這件就是她填的數字，其他件照比例調整，整筆總成本不變 */
      if(isP&&isM(o)&&!isGF(it)){const a=prompt('單件成本（自訂，台幣）\n這件要算多少？其他件會照比例調整，整筆總成本不變',Math.round(unitCost(o,it)));if(a===null)return;const v=parseFloat(String(a).replace(/[,\s]/g,''));if(!(v>=0)){toast('請輸入數字');return}
