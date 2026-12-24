@@ -105,9 +105,13 @@ function notice(name, d) {
   if (name) { const n = fn(name); f = K.find(k => fn(k) === n) || K.find(k => n && (fn(k).includes(n) || n.includes(fn(k)))) || ''; if (!f) return '還沒有幫「' + name.slice(0, 20) + '」準備到貨通知。\n' + how; }
   else { if (!K.length) return '還沒有準備任何到貨通知。\n' + how; f = K.slice().sort((a, b) => (B[b].t || 0) - (B[a].t || 0))[0]; }
   const m = B[f], R = m.rows.slice(0, 40), owe = Math.round(+m.owe || 0), n = +m.n || m.rows.length;
-  const rows = R.map(r => ({ t: String(r.t || '').slice(0, 120), amt: String(r.a || '').slice(0, 40), amtColor: r.c === 'r' ? C.red : C.ok }));
-  if (m.rows.length > R.length) rows.push({ t: '…還有 ' + (m.rows.length - R.length) + ' 筆沒列出來' });
-  return { title: f + ' 到貨明細' + (m.d ? '（' + String(m.d).slice(0, 8) + '）' : ''), sub: '共 ' + n + ' 筆・' + (owe > 0 ? '待付款 NT$' + owe.toLocaleString('en-US') : '已全部付清'), sections: [{ label: '', rows }] };
+  // 分成「已到貨」「還沒到貨」兩段：App 存的品名最後有「（未到貨）」就是還沒到；每件只佔一行，不會被切成兩半。送的寫 Gift
+  const NA = /\n?（未到貨）$/;
+  const rows = R.map(r => { const t = String(r.t || '').slice(0, 120), na = NA.test(t); return { t: t.replace(NA, ''), amt: (String(r.a || '') === '送你的' ? 'Gift' : String(r.a || '')).slice(0, 40), amtColor: r.c === 'r' ? C.red : C.ok, na }; });
+  const got = rows.filter(r => !r.na), wait = rows.filter(r => r.na);
+  const sections = [got.length ? { label: '✅ 已到貨 ' + got.length, color: C.ok, rows: got } : null, wait.length ? { label: '🚚 還沒到貨 ' + wait.length, color: C.br, rows: wait } : null].filter(Boolean);
+  if (m.rows.length > R.length && sections.length) sections[sections.length - 1].rows.push({ t: '…還有 ' + (m.rows.length - R.length) + ' 筆沒列出來' });
+  return { title: f + ' 到貨明細' + (m.d ? '（' + String(m.d).slice(0, 8) + '）' : ''), sub: '共 ' + n + ' 筆・' + (owe > 0 ? '待付款 NT$' + owe.toLocaleString('en-US') : '已全部付清'), sections };
 }
 
 // ===== 以下算法和收藏櫃 app 相同 =====
