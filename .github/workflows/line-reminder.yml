@@ -1,7 +1,12 @@
 name: LINE 預購提醒
 on:
   schedule:
-    - cron: '7 4 * * *'   # 每天台灣時間 12:07（GitHub 排程可能晚幾分鐘）
+    # 台灣時間早上 6:37、8:37、10:37、12:37 各跑一次（GitHub 排程常常晚好幾個小時，所以排好幾個時間）。
+    # 一天最多傳一則：傳過之後，當天後面的時間只檢查、不再傳。
+    - cron: '37 22 * * *'
+    - cron: '37 0 * * *'
+    - cron: '37 2 * * *'
+    - cron: '37 4 * * *'
   workflow_dispatch:      # 也可以在 Actions 頁手動按「Run workflow」測試
     inputs:
       test:
@@ -16,16 +21,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - id: day
+        run: echo "d=$(TZ=Asia/Taipei date +%F)" >> "$GITHUB_OUTPUT"
+      - id: done
+        uses: actions/cache/restore@v4
+        with:
+          path: .line-sent
+          key: line-sent-${{ steps.day.outputs.d }}
+          lookup-only: true
+      - if: steps.done.outputs.cache-hit == 'true' && github.event_name != 'workflow_dispatch'
+        run: echo "今天已經傳過提醒了，不再傳"
+      - if: steps.done.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v4
         with:
           sparse-checkout: .github
-      - uses: actions/setup-node@v4
+      - if: steps.done.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node .github/line-remind.mjs
+      - id: send
+        if: steps.done.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        run: node .github/line-remind.mjs
         env:
           LINE_TOKEN: ${{ secrets.LINE_TOKEN }}
           LINE_USER: ${{ secrets.LINE_USER }}
           DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
           DATA_REPO: ${{ secrets.DATA_REPO }}
           TEST_SEND: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
+      - if: steps.send.outputs.sent == '1' && github.event_name != 'workflow_dispatch'
+        run: echo "${{ steps.day.outputs.d }}" > .line-sent
+      - if: steps.send.outputs.sent == '1' && github.event_name != 'workflow_dispatch'
+        uses: actions/cache/save@v4
+        with:
+          path: .line-sent
+          key: line-sent-${{ steps.day.outputs.d }}
