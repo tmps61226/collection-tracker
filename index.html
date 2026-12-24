@@ -586,7 +586,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v649・12/25';
+const APPV='v650・12/25';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -2776,8 +2776,8 @@ function drawSet(){
   <div class="cd"><h3>AI 辨識</h3><div class="fr"><span>Gemini Key</span><input id="sgk" type="password" autocomplete="off" placeholder="貼上免費金鑰" value="${esc(localStorage.getItem('gk')||'')}"></div><button class="btn" id="sgkt">測試金鑰</button><div class="msg" id="sgkm">截圖自動填表會用到。金鑰只存在這支手機，不會放進備份檔。</div><div class="fr"><span>我的暱稱<small style="display:block;color:var(--mu);font-size:12px">喊單截圖用來找我的留言</small></span><input id="nick" value="${esc(S.nick||'瓜呱')}" placeholder="例如：瓜呱"></div></div>
   <div class="cd"><h3>整理與維護</h3><button class="btn" id="mrgq">🔗 合併訂單</button><div id="mrgsub" hidden style="padding:0 0 6px 14px"><button class="btn" data-n="rcpt">🧾 自動找同一張收據的</button><button class="btn" data-n="merge">✋ 自己挑要合併哪幾筆</button></div><button class="btn" data-n="dup">🔍 找重複的商品</button></div>
   <div class="cd"><h3>資料安全</h3>${safeCard()}</div>
-  <div class="cd"><h3>備份</h3><div class="msg" style="margin:0 0 8px">${lastBk()?'上次備份：'+Math.floor((Date.now()-lastBk())/864e5)+' 天前':'還沒備份過'}（超過 7 天首頁會提醒）</div><button class="btn" id="ex">匯出備份</button><button class="btn" id="im">匯入備份</button><input type="file" id="imf" accept=".json" multiple hidden><input type="file" id="bkvf" accept=".json" multiple hidden>
-    <div class="msg">資料只存在這支手機。匯出時選「儲存到檔案」→ iCloud Drive，換手機或資料不見時用「匯入備份」就能還原。</div></div>`;
+  <div class="cd"><h3>備份</h3><div class="msg" style="margin:0 0 8px">${GH().t?'<b style="color:var(--gr)">✓ 資料已經存在雲端，不用另外備份</b><br>每次同步都會留一版，改錯或不見都能還原。'+(lastBk()?'（上次匯出到手機：'+Math.floor((Date.now()-lastBk())/864e5)+' 天前）':''):(lastBk()?'上次備份：'+Math.floor((Date.now()-lastBk())/864e5)+' 天前':'還沒備份過')+'（超過 7 天首頁會提醒）'}</div><button class="btn" id="ex">匯出備份</button><button class="btn" id="im">匯入備份</button><input type="file" id="imf" accept=".json" multiple hidden><input type="file" id="bkvf" accept=".json" multiple hidden>
+    <div class="msg">${GH().t?'「匯出備份」是想多存一份在手機裡才需要（資料大，會分成好幾個檔）。':'資料只存在這支手機。匯出時選「儲存到檔案」→ iCloud Drive，換手機或資料不見時用「匯入備份」就能還原。'}</div></div>`;
 }
 $('eye').onclick=()=>{S.hide=!S.hide;save();render()};$('cloud').onclick=()=>hdrSync();
 document.addEventListener('click',e=>{const kt=e.target.closest('[data-ktog]');if(kt&&$('stats').contains(kt)){KO=!KO;try{localStorage.setItem('kopen',KO?'1':'0')}catch(x){}render();return}const c=e.target.closest('[data-cf]');if(c&&($('stats').contains(c)||$('fpn').contains(c))){const v=c.dataset.cf;charF=(charF===v?'':v);render();return}const k=e.target.closest('[data-kf]');if(k&&$('stats').contains(k)){const v=k.dataset.kf;kindF=(kindF===v?'':v);render()}});
