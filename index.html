@@ -238,7 +238,8 @@ html.edf .nav,html.edf #selbar,html.edf .mo.flh{visibility:hidden}/* 編輯頁�
 .dst{display:flex;gap:8px}.dst>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px;flex:1;border-radius:18px;padding:10px 12px;font-size:12px;min-width:0}.dst .y .pt{align-self:flex-start;font-size:13px;padding:3px 11px;margin-top:3px;white-space:nowrap}.dst .y .pt.r{background:#e5695a;color:#fff}.dst .y .pt.y{background:#f0a928;color:#fff}.dst .y .pt.g{background:#7fc8b0;color:#fff}.dst b{display:block;font-family:var(--num);font-size:21px;margin:0;white-space:nowrap}.dst .m{background:#dff1ec;color:#2f7a66}.dst .p{background:#fbe3e6;color:#b0586a}.dst .y{background:#fdf0c9;color:#9a7416}
 .dst .m,.dst .p{justify-content:center}.dst .m b,.dst .p b{font-size:28px;overflow:hidden;text-overflow:clip}
 .dcd{background:#fff;border-radius:22px;padding:14px 16px;margin-top:10px;box-shadow:0 3px 12px #3a2e1a0d}.dcd .dr:last-child{border:0}
-.dpr{display:flex;justify-content:space-between;font-size:14px}.dpr span{color:var(--mu)}.dpr.s{font-size:15px}.dpr.od b{color:#b0503e}.dbar.od i{background:#efb0a4}.dbar{height:8px;border-radius:6px;background:#e6e1d4;overflow:hidden;margin:8px 0 6px}.dbar i{display:block;height:100%;background:#8fd3c0;border-radius:6px}
+.dpr{display:flex;justify-content:space-between;font-size:14px}.dpr span{color:var(--mu)}.dpr.s{font-size:15px}
+.dped{position:relative;color:var(--tx)!important;font-weight:600;border-bottom:1.5px dotted #b9ab95;padding-bottom:1px}.dped input{position:absolute;left:-10px;right:-10px;top:-10px;bottom:-10px;width:calc(100% + 20px);height:calc(100% + 20px);opacity:0;font-size:16px;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none;background:transparent}.dpr.od b{color:#b0503e}.dbar.od i{background:#efb0a4}.dbar{height:8px;border-radius:6px;background:#e6e1d4;overflow:hidden;margin:8px 0 6px}.dbar i{display:block;height:100%;background:#8fd3c0;border-radius:6px}
 .dtot{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.dtot small{display:inline!important;flex:none}.dtot .dn{flex:1;min-width:0}.dtot small,.dgr small{display:block;font-size:12px;color:var(--mu)}.dtot small{font-size:16px}.dtot .dn{font-family:var(--num);font-weight:700;font-size:30px;line-height:1.1}.dtot .r{text-align:right;font-size:16px;color:var(--mu)}
 .dcd.dgr{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:space-between;align-items:baseline;gap:12px}.dgr .gi:first-child{min-width:0;flex:1 1 auto}.dcd.dgr.lg{flex-wrap:wrap!important}.dgr.lg .gi:first-child{flex:1 1 100%}.nb{display:inline-block;max-width:100%;overflow-wrap:anywhere}.dgr .gi:last-child{flex:none;white-space:nowrap}.dgr .gi{display:flex;gap:8px;align-items:baseline}.dgr .gi:first-child{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.dgr .gi:first-child::-webkit-scrollbar{display:none}.dgr .gi:first-child b{white-space:nowrap;word-break:keep-all}.dgr .nb{max-width:none;overflow-wrap:normal;white-space:nowrap}.dgr small{font-size:15px!important;flex:none}.dgr b{font-size:16px;font-weight:600;word-break:break-word;min-width:0}
 .go{cursor:pointer;padding:14px 16px}.go .g1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.go .g1 b{font-size:16px;min-width:0;word-break:break-word}.go .gp{font-family:var(--num);font-weight:700;font-size:22px;flex:none}.go .g2{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.go .g2 span{background:var(--bg);border-radius:10px;padding:3px 10px;font-size:13px;color:var(--mu)}.go .g2 .okp{background:#dff1ec;color:#2f7a66}
@@ -585,7 +586,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v648・12/25';
+const APPV='v649・12/25';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1552,7 +1553,9 @@ function openDetail(id,ix){
   const gotBtn=o.status==='pre'&&!(single&&it.got&&o.items.length>1)?'<button class="dgot" id="dgot">收到貨了</button>':'';
   let prog='';
   if(o.status==='pre'&&o.eta){const d0=new Date(today()+'T00:00'),e=new Date(o.eta+'T00:00'),st=new Date((o.buyDate||o.start||today())+'T00:00');const dl=Math.round((e-d0)/864e5),span=Math.max(1,Math.round((e-st)/864e5)),pct=Math.max(4,Math.min(100,Math.round((1-dl/span)*100)));
-    prog=`<div class="dcd"><div class="dpr${dl<0?' od':''}"><b>${dl<0?'已逾期 '+(-dl)+' 天':dl===0?'今天到貨':'還有 '+dl+' 天'}</b>${gotBtn}</div><div class="dbar${dl<0?' od':''}"><i style="width:${dl<0?100:pct}%"></i></div><div class="dpr s"><span>${o.buyDate?fmt(o.buyDate)+' 下單':''}</span><span>預計 ${fmt(o.eta)}</span></div></div>`}
+    prog=`<div class="dcd"><div class="dpr${dl<0?' od':''}"><b>${dl<0?'已逾期 '+(-dl)+' 天':dl===0?'今天到貨':'還有 '+dl+' 天'}</b>${gotBtn}</div><div class="dbar${dl<0?' od':''}"><i style="width:${dl<0?100:pct}%"></i></div><div class="dpr s"><span>${o.buyDate?fmt(o.buyDate)+' 下單':''}</span><span class="dped">預計 ${fmt(o.eta)} ✎<input type="date" id="dveta" value="${esc(o.eta)}" aria-label="改預計到貨日"></span></div></div>`}
+  /* v649：商品頁直接改預計到貨日：點「預計 日期 ✎」跳出日期選擇（透明的日期欄蓋在字上面，iPhone 點了一定會跳）；還沒填的也能從這裡填 */
+  else if(o.status==='pre')prog=`<div class="dcd"><div class="dpr"><b>還沒填預計到貨日</b>${gotBtn}</div><div class="dpr s"><span>${o.buyDate?fmt(o.buyDate)+' 下單':''}</span><span class="dped">填日期 ✎<input type="date" id="dveta" value="" aria-label="填預計到貨日"></span></div></div>`;
   const gv=giftO(o)?Math.round(tw(o,single?(+it.price||0)*q:sub(o))):0;
   const tot=giftO(o)?`<div class="dcd dtot"><small>${giftL(o)[1]}</small><div class="dn">${giftL(o)[0]}</div><div class="r">${gv>0?'價值 NT$'+gv.toLocaleString()+' · ':''}不算成本</div></div>`:`<div class="dcd dtot"><small>總成本</small><div class="dn">NT$${ntTot.toLocaleString()}</div><div class="r">${o.cur!=='TWD'?money(o,single?(+it.price||0)*q:total(o))+' · ':''}${o.status==='wish'?'':(()=>{const pd=paidAmt(o),k=payUnk(o)?['付款未記錄','y']:bal(o)<=0?['已付清','g']:(pd>0?['已付訂金','y']:['未付清','r']);return `<i class="pt ${k[1]}">${k[0]}</i>`})()}</div></div>`;
   const gi=(l,v)=>v?`<div class="gi"><small>${l}</small><b>${v}</b></div>`:'';
@@ -1595,7 +1598,7 @@ function openDetail(id,ix){
     else{const r=units(o)-soldUnits(o);if(r>0&&soldUnits(o)>0)TL.push(['還有 '+r+' 件',o.items.some(i=>i.sell&&sq(i)<(+i.qty||1))?'💰 打算賣':'還沒賣','','','o'])}}
   else if(o.status==='wish'&&(o.buyDate||idD(o)))TL.push([fmt(o.buyDate||idD(o)),'加入想買','','']);
   const tlH=TL.length?`<div class="dcd dtl2">${TL.map(e=>`<div class="e${e[4]?' '+e[4]:''}${e[5]>=0?' go" data-oid="'+(e[6]||o.id)+'" data-oix="'+e[5]:e[4]==='tlg'?'" data-tlx="'+o.id+'|'+ix:''}"><div><small>${esc(e[0])}</small><b>${e[1]}</b></div>${e[2]?`<span class="a">${e[2]}${e[3]?`<small>${e[3]}</small>`:''}</span>`:''}</div>`).join('')}</div>`:'';
-  if(o.status==='pre'&&!o.eta&&o.buyDate)rows=R('下單日',fmt(o.buyDate))+rows;
+  /* v649：預購沒填到貨日時，上面的小卡已經寫了下單日，這裡不再重複 */
   /* 功能區：跟資料在同一頁，兩欄排開（圖示＋名稱＋目前的值） */
   const PA=paList(o,single?[it]:o.items),li=(attr,ic,lb,val,tag)=>`<${tag||'button type="button"'} class="dli" ${attr}><i>${ic}</i><span>${lb}</span>${val?`<b>${val}</b>`:''}</${tag?'a':'button'}>`;
   /* v620：比較少用的功能收在底部「⋯」（拍照搜常用，放在照片左下角）：均價、併入、標記打算賣、要賣幾件、砍單、記包裹、刪除 */
@@ -1670,6 +1673,8 @@ function reopenKeep(id,ix){const had=dvNav>=0;if(had&&window.NAV){const j=NAV.fi
 function backDetail(){if(dvState&&items.find(x=>x.id===dvState.id)){const id=dvState.id,ix=dvState.ix,had=dvNav>=0;if(had&&window.NAV){const j=NAV.findIndex(c=>c.o&&c.o.id===id&&c.ix===ix);if(j>=0)dvNav=j}dvKeep=had?1:0;try{openDetail(id,ix)}finally{dvKeep=0}}else dvState=null}
 {let sx=0,sy=0,st=0;DV.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
 DV.addEventListener('touchend',e=>{if(dvNav<0||!window.NAV)return;{const m=$('dmo');if(m&&!m.hidden)return}const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Date.now()-st>700||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;const j=dvNav+(dx<0?1:-1);if(j<0||j>=NAV.length)return;openNav(j);DV.scrollTop=0;try{DV.animate([{transform:`translateX(${dx<0?40:-40}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'})}catch(_){}},{passive:true})}
+DV.addEventListener('change',e=>{const t=e.target;if(t.id!=='dveta'||!dvState)return;const o=items.find(x=>x.id===dvState.id);if(!o||o.status!=='pre')return;const v=t.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||v===o.eta)return;
+  const id1=dvState.id,ix1=dvState.ix;putPrev().then(sid=>{if(!sid)return snapFail();o.eta=v;save({undo:sid,undoMsg:'預計到貨日改成 '+fmt(v)});render();reopenKeep(id1,ix1)})});
 DV.addEventListener('change',e=>{const t=e.target;if(t.id!=='dcat'||!dvState)return;const o=items.find(x=>x.id===dvState.id);if(!o)return;const v=t.value,ix=dvState.ix,single=ix>=0&&o.items.length>0;
   const id0=dvState.id;mutOrders([o],()=>{if(ix>=0&&o.items[ix]){const it=o.items[ix];if(v===(o.cat||'')||!v)delete it.cat;else it.cat=v}else{o.cat=v;o.items.forEach(i=>{delete i.cat})}}).then(ok=>{render();reopenKeep(id0,ix);if(ok)toast('分類已改成「'+(v||'未分類')+'」')})});
 /* 商品頁的照片選單：換一張、去背（或還原原圖）、裁切、移除。去背／裁切先在「照片的副本」上做，做完才存回去；處理到一半照片被別的地方改過就不套用 */

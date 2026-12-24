@@ -4,6 +4,7 @@
 //   🤝 面交：今天／明天約好的面交（自己的、幫客人的都算）
 //   📦 預購：今天／明天預計到貨的預購
 //   ⏰ 逾期：每週一另外列出已經超過預計到貨日、還沒到的預購
+//   💰 還沒付：每月 1 號、16 號列出預購還沒付的錢（照預計到貨的月份分，跟 App 同一套算法）
 // 都沒有就不傳。一天最多傳一次：早上排了好幾個時間跑，傳過了之後當天其他時間就不再傳（GitHub 排程常常晚好幾個小時，這樣比較準時）。
 // 需要的 GitHub Secrets：LINE_TOKEN、LINE_USER、DATA_TOKEN（只能讀資料倉庫）、DATA_REPO（例：帳號/倉庫名）。
 // 這個倉庫是公開的：記錄（log）裡不印任何訂單內容。
@@ -28,14 +29,31 @@ const d = await loadData();
 const S = d.settings || {};
 const items = Array.isArray(d.items) ? d.items : [];
 const RATES = Object.assign({ TWD: 1, JPY: .21, CNY: 4.5, KRW: .023, USD: 31, HKD: 4 }, S.rates || {});
-const sub = o => (o.items || []).reduce((a, i) => a + (+i.qty || 0) * (+i.price || 0), 0);
-const total = o => sub(o) + (+o.ship || 0) + (+o.supAmt || 0) - (+o.disc || 0);
+// 金額算法跟 App 一樣：併入的品項（mg）不算、運費＋二補＋服務費＋關稅－折扣、朋友送的總額是 0
+const GIFTS = ['朋友送我', '寶寶買的'];
+const sub = o => (o.items || []).reduce((a, i) => a + (i && !i.mg ? (+i.qty || 0) * (+i.price || 0) : 0), 0);
+const shipX = o => (+o.ship || 0) + (+o.supAmt || 0) + (+o.svc || 0) + (+o.duty || 0) - (+o.disc || 0);
+const total = o => GIFTS.includes(o.src) ? 0 : sub(o) + shipX(o);
+// 預購還沒付的錢＝總額－已付（付清＝全部、付訂金＝訂金、貨到付款／未付＝0）
+const paidAmt = o => o.pay === 'paid' ? total(o) : o.pay === 'deposit' ? Math.min(+o.deposit || 0, total(o)) : 0;
+const bal = o => total(o) - paidAmt(o);
+// 今日匯率：跟 App 一樣，12/1 以後買的外幣訂單用今天的匯率（抓不到就用設定裡的匯率）；之前的舊訂單用設定裡的匯率
+const FXC = ['JPY', 'CNY', 'KRW', 'USD', 'HKD'], FXB = { JPY: .21, CNY: 4.5, KRW: .023, USD: 31, HKD: 4 }, FXCUTT = Date.parse('2026-12-01T00:00:00+08:00');
+const fxNew = o => { const m = /^o(\d{13})/.exec(o.id || ''); return (!!m && +m[1] >= FXCUTT) || (/^\d{4}-\d\d-\d\d$/.test(o.buyDate || '') && o.buyDate >= '2026-12-01'); };
+let FXL = null;
+if (items.some(o => o && o.status === 'pre' && o.cur && o.cur !== 'TWD' && !(+o.rate > 0) && !(+o.twPaid > 0) && fxNew(o))) {
+  const get = async u => { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 9000); try { const r = await fetch(u, { signal: ac.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(tm); } };
+  const mk = g => { const t = +g('TWD'); if (!(t > 0)) return null; const r = {}; for (const c of FXC) { const v = c === 'USD' ? t : t / (+g(c)); if (!(v > 0) || !isFinite(v) || v < FXB[c] / 3 || v > FXB[c] * 3) return null; r[c] = +v.toPrecision(4); } return r; };
+  try { const j = await get('https://open.er-api.com/v6/latest/USD'); if (j && j.result === 'success' && j.rates) FXL = mk(c => j.rates[c]); } catch (e) {}
+  if (!FXL) try { const j = await get('https://latest.currency-api.pages.dev/v1/currencies/usd.min.json'); if (j && j.usd) FXL = mk(c => j.usd[c.toLowerCase()]); } catch (e) {}
+}
+const fbRate = o => (FXL && fxNew(o) && +FXL[o.cur] > 0 ? +FXL[o.cur] : 0) || +RATES[o.cur] || 1;
 const feeOf = o => (o.fee === '' || o.fee == null) ? (+S.cardFee || 0) : (+o.fee || 0);
 function effRate(o) { // 和 app 的算法相同
   const t = total(o);
   if (+o.twPaid > 0 && t > 0) { let q = +o.twPaid; if (o.feeLater === '1') q += (+o.feeAmt > 0 ? +o.feeAmt : q * feeOf(o) / 100); return q / t; }
   if ((o.cur || 'TWD') === 'TWD') return 1 + (o.pm === 'card' ? feeOf(o) / 100 : 0);
-  const r = +o.rate > 0 ? +o.rate : (+RATES[o.cur] || 1);
+  const r = +o.rate > 0 ? +o.rate : fbRate(o);
   return r * (1 + (o.pm === 'card' ? feeOf(o) / 100 : o.pm === 'ali' ? (+o.fee || 0) / 100 : 0));
 }
 const nt = o => Math.round(total(o) * effRate(o));
@@ -91,7 +109,27 @@ const pkT = p => row(cut(p.name || '包裹', 36) + (p.place ? '（' + cut(p.plac
 const fT = p => row((p.kind === 'cus' && !p.fn ? '幫客人｜' : '') + cut(p.name || '面交', 36) + ((p.tm || p.place) ? '（' + [p.tm, cut(p.place, 30)].filter(Boolean).join(' ') + '）' : ''));
 const xT = x => row(x.t);
 const lateT = o => row(label(o) + '（預計 ' + +o.eta.slice(5, 7) + '/' + +o.eta.slice(8) + '，晚了 ' + daysLate(o) + ' 天）');
-const extra = endT.length + endM.length + pickT.length + pickM.length + meetT.length + meetM.length + late.length;
+// 💰 每月 1 號、16 號：預購還沒付的錢，照預計到貨的月份分；已經過了預計到貨日還沒到的放最前面，沒填到貨日的放最後
+const PAYDAY = ['01', '16'].includes(T0.slice(8));
+const owe = items.filter(o => o && o.status === 'pre').map(o => ({ o, v: bal(o) * effRate(o) })).filter(x => x.v >= 0.5);
+const owG = new Map();
+for (const x of owe) { const e = x.o.eta || '', k = !/^\d{4}-\d{2}-\d{2}$/.test(e) ? '9' : e < T0 ? '0' : e.slice(0, 7); if (!owG.has(k)) owG.set(k, []); owG.get(k).push(x); }
+const owK = [...owG.keys()].sort(), owSum = L => L.reduce((a, x) => a + x.v, 0), owAll = owSum(owe);
+const nextM = (() => { const [y, m] = T0.slice(0, 7).split('-').map(Number); return m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0'); })();
+const owName = k => k === '0' ? '⏰ 已經過了預計到貨日' : k === '9' ? '沒填到貨日' : (k.slice(0, 4) === T0.slice(0, 4) ? '' : k.slice(0, 4) + ' 年 ') + +k.slice(5) + ' 月';
+const owList = k => k === '0' || k === '9' || k === T0.slice(0, 7) || k === nextM; // 逾期、這個月、下個月、沒填日期的列出每一筆；更後面的月份只寫小計
+const payBody = PAYDAY && owe.length ? [
+  { type: 'text', text: '💰 預購還沒付 ' + NT(owAll) + '（' + owe.length + ' 筆）', weight: 'bold', size: 'md', color: '#3d3530', wrap: true, margin: 'lg' },
+  { type: 'text', text: '月份照預計到貨日分・每月 1 號、16 號提醒', size: 'xs', color: '#9a8f84', wrap: true, margin: 'sm' },
+  { type: 'separator', margin: 'md' },
+  ...owK.flatMap(k => { const L = owG.get(k).sort((a, b) => (a.o.eta || '') < (b.o.eta || '') ? -1 : 1);
+    return [{ type: 'box', layout: 'horizontal', margin: 'md', contents: [
+      { type: 'text', text: owName(k) + '（' + L.length + ' 筆）', size: 'sm', weight: 'bold', color: '#5c4d42', wrap: true, flex: 1 },
+      { type: 'text', text: NT(owSum(L)), size: 'sm', weight: 'bold', color: '#c0392b', align: 'end', flex: 0 }] },
+      ...(owList(k) ? [{ type: 'box', layout: 'vertical', spacing: 'sm', margin: 'sm', contents: L.slice(0, 12).map(x => row(cut(label(x.o), 34) + '（' + NT(x.v) + '）')) },
+        ...(L.length > 12 ? [{ type: 'text', text: '…還有 ' + (L.length - 12) + ' 筆', size: 'xs', color: '#9a8f84', margin: 'sm' }] : [])] : [])]; })
+] : [];
+const extra = endT.length + endM.length + pickT.length + pickM.length + meetT.length + meetM.length + late.length + (payBody.length ? 1 : 0);
 
 const TEST = env('TEST_SEND') === 'true';
 if (!today.length && !tomorrow.length && !extra && !TEST) { console.log('今天沒有要提醒的'); process.exit(0); }
@@ -105,7 +143,8 @@ const body = [
   ...sec('🤝 明天面交 ' + meetM.length + ' 件', meetM, fT),
   ...sec('今天有 ' + today.length + ' 筆預購預計到手，記得確認進度！', today),
   ...sec('明天有 ' + tomorrow.length + ' 筆預購預計到手', tomorrow),
-  ...sec('⏰ 有 ' + late.length + ' 筆預購超過預計到貨日了（每週一提醒）', late, lateT)
+  ...sec('⏰ 有 ' + late.length + ' 筆預購超過預計到貨日了（每週一提醒）', late, lateT),
+  ...payBody
 ];
 if (!body.length) body.push({ type: 'text', text: '✅ 設定成功！今天和明天都沒有預計到手的預購，有的話每天中午會在這裡提醒你。', size: 'sm', color: '#3d3530', wrap: true, margin: 'lg' });
 const altPre = !today.length && !tomorrow.length ? '' : (today.length ? '今天 ' + today.length + ' 筆' : '') + (today.length && tomorrow.length ? '、' : '') + (tomorrow.length ? '明天 ' + tomorrow.length + ' 筆' : '') + '預計到手';
@@ -113,7 +152,7 @@ const altX = [endT.length ? '今天結單 ' + endT.length + ' 件' : '', endM.le
 const HEAD = extra ? '🔔 收藏櫃提醒' : '📦 預購提醒';
 const msg = {
   type: 'flex',
-  altText: extra ? cut(HEAD + '：' + altX.concat(altPre ? [altPre] : [], late.length ? [late.length + ' 筆預購逾期'] : []).join('、'), 380) : !altPre ? '📦 預購提醒：設定成功' : '📦 預購提醒：' + altPre,
+  altText: extra ? cut(HEAD + '：' + altX.concat(altPre ? [altPre] : [], late.length ? [late.length + ' 筆預購逾期'] : [], payBody.length ? ['預購還沒付 ' + NT(owAll)] : []).join('、'), 380) : !altPre ? '📦 預購提醒：設定成功' : '📦 預購提醒：' + altPre,
   contents: { type: 'bubble',
     header: { type: 'box', layout: 'vertical', backgroundColor: '#ddd2c8', paddingAll: '16px', contents: [{ type: 'text', text: HEAD, weight: 'bold', size: 'lg', color: '#5c4d42' }] },
     body: { type: 'box', layout: 'vertical', paddingTop: '4px', contents: body } }
