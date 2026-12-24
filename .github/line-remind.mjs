@@ -88,7 +88,7 @@ const pick = pkgs.filter(p => !isF(p) && (+p.st || 0) === 2 && p.kind !== 'cus')
 const pickT = pick.filter(p => p.due === T0), pickM = pick.filter(p => p.due === T1);
 const meet = pkgs.filter(isF), meetT = meet.filter(p => p.due === T0), meetM = meet.filter(p => p.due === T1);
 const pkT = p => row(cut(p.name || '包裹', 36) + (p.place ? '（' + cut(p.place, 30) + '）' : '') + (p.dueE ? '〔期限是預估的，以物流 App 為準〕' : ''));
-const fT = p => row((p.kind === 'cus' ? '幫客人｜' : '') + cut(p.name || '面交', 36) + ((p.tm || p.place) ? '（' + [p.tm, cut(p.place, 30)].filter(Boolean).join(' ') + '）' : ''));
+const fT = p => row((p.kind === 'cus' && !p.fn ? '幫客人｜' : '') + cut(p.name || '面交', 36) + ((p.tm || p.place) ? '（' + [p.tm, cut(p.place, 30)].filter(Boolean).join(' ') + '）' : ''));
 const xT = x => row(x.t);
 const lateT = o => row(label(o) + '（預計 ' + +o.eta.slice(5, 7) + '/' + +o.eta.slice(8) + '，晚了 ' + daysLate(o) + ' 天）');
 const extra = endT.length + endM.length + pickT.length + pickM.length + meetT.length + meetM.length + late.length;
