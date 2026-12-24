@@ -13,6 +13,10 @@ on:
         description: '測試：沒有到貨的預購也傳一則「設定成功」'
         type: boolean
         default: true
+      pay:
+        description: '測試：今天不是 1 號／16 號也列出預購還沒付的錢'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency: line-reminder
@@ -48,6 +52,7 @@ jobs:
           DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
           DATA_REPO: ${{ secrets.DATA_REPO }}
           TEST_SEND: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
+          PAY_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.pay }}
       - if: steps.send.outputs.sent == '1' && github.event_name != 'workflow_dispatch'
         run: echo "${{ steps.day.outputs.d }}" > .line-sent
       - if: steps.send.outputs.sent == '1' && github.event_name != 'workflow_dispatch'

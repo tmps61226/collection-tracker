@@ -110,7 +110,8 @@ const fT = p => row((p.kind === 'cus' && !p.fn ? '幫客人｜' : '') + cut(p.na
 const xT = x => row(x.t);
 const lateT = o => row(label(o) + '（預計 ' + +o.eta.slice(5, 7) + '/' + +o.eta.slice(8) + '，晚了 ' + daysLate(o) + ' 天）');
 // 💰 每月 1 號、16 號：預購還沒付的錢，照預計到貨的月份分；已經過了預計到貨日還沒到的放最前面，沒填到貨日的放最後
-const PAYDAY = ['01', '16'].includes(T0.slice(8));
+const PAY_TEST = env('PAY_TEST') === 'true'; // 手動測試：今天不是 1 號／16 號也列出來
+const PAYDAY = ['01', '16'].includes(T0.slice(8)) || PAY_TEST;
 const owe = items.filter(o => o && o.status === 'pre').map(o => ({ o, v: bal(o) * effRate(o) })).filter(x => x.v >= 0.5);
 const owG = new Map();
 for (const x of owe) { const e = x.o.eta || '', k = !/^\d{4}-\d{2}-\d{2}$/.test(e) ? '9' : e < T0 ? '0' : e.slice(0, 7); if (!owG.has(k)) owG.set(k, []); owG.get(k).push(x); }
@@ -149,7 +150,7 @@ const body = [
 if (!body.length) body.push({ type: 'text', text: '✅ 設定成功！今天和明天都沒有預計到手的預購，有的話每天中午會在這裡提醒你。', size: 'sm', color: '#3d3530', wrap: true, margin: 'lg' });
 const altPre = !today.length && !tomorrow.length ? '' : (today.length ? '今天 ' + today.length + ' 筆' : '') + (today.length && tomorrow.length ? '、' : '') + (tomorrow.length ? '明天 ' + tomorrow.length + ' 筆' : '') + '預計到手';
 const altX = [endT.length ? '今天結單 ' + endT.length + ' 件' : '', endM.length ? '明天結單 ' + endM.length + ' 件' : '', pickT.length ? '今天取貨最後一天 ' + pickT.length + ' 個' : '', pickM.length ? '明天取貨到期 ' + pickM.length + ' 個' : '', meetT.length ? '今天面交 ' + meetT.length + ' 件' : '', meetM.length ? '明天面交 ' + meetM.length + ' 件' : ''].filter(Boolean);
-const HEAD = extra ? '🔔 收藏櫃提醒' : '📦 預購提醒';
+const HEAD = (extra ? '🔔 收藏櫃提醒' : '📦 預購提醒') + (PAY_TEST ? '（測試）' : '');
 const msg = {
   type: 'flex',
   altText: extra ? cut(HEAD + '：' + altX.concat(altPre ? [altPre] : [], late.length ? [late.length + ' 筆預購逾期'] : [], payBody.length ? ['預購還沒付 ' + NT(owAll)] : []).join('、'), 380) : !altPre ? '📦 預購提醒：設定成功' : '📦 預購提醒：' + altPre,
