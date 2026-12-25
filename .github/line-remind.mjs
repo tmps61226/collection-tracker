@@ -117,17 +117,24 @@ const owG = new Map();
 for (const x of owe) { const e = x.o.eta || '', k = !/^\d{4}-\d{2}-\d{2}$/.test(e) ? '9' : e < T0 ? '0' : e.slice(0, 7); if (!owG.has(k)) owG.set(k, []); owG.get(k).push(x); }
 const owK = [...owG.keys()].sort(), owSum = L => L.reduce((a, x) => a + x.v, 0), owAll = owSum(owe);
 const nextM = (() => { const [y, m] = T0.slice(0, 7).split('-').map(Number); return m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0'); })();
-const owName = k => k === '0' ? '⏰ 已經過了預計到貨日' : k === '9' ? '沒填到貨日' : (k.slice(0, 4) === T0.slice(0, 4) ? '' : k.slice(0, 4) + ' 年 ') + +k.slice(5) + ' 月';
-const owList = k => k === '0' || k === '9' || k === T0.slice(0, 7) || k === nextM; // 逾期、這個月、下個月、沒填日期的列出每一筆；更後面的月份只寫小計
+const owName = k => k === '0' ? '⏰ 逾期還沒到' : k === '9' ? '沒填到貨日' : (k.slice(0, 4) === T0.slice(0, 4) ? '' : k.slice(0, 4) + ' 年 ') + +k.slice(5) + ' 月';
+const owList = k => k === '0' || k === '9' || k === T0.slice(0, 7); // 逾期、這個月、沒填日期的列出每一筆；下個月以後只寫小計（下一則提醒就會變成「這個月」列出來）
+// 每一筆：左邊「賣家・品名」、右邊金額對齊（跟到貨通知同一種排法）
+const payRow = x => { const f = (x.o.items || []).find(i => i.name) || {}, n = (x.o.items || []).length;
+  return { type: 'box', layout: 'horizontal', spacing: 'md', contents: [
+    { type: 'text', text: (x.o.seller ? cut(x.o.seller, 10) + '・' : '') + cut(f.name || '商品', 16) + (n > 1 ? ' 等' + n + '項' : ''), size: 'sm', color: '#3d3530', wrap: true, flex: 1 },
+    { type: 'text', text: NT(x.v), size: 'sm', color: '#8a7d72', align: 'end', flex: 0 }] }; };
 const payBody = PAYDAY && owe.length ? [
-  { type: 'text', text: '💰 預購還沒付 ' + NT(owAll) + '（' + owe.length + ' 筆）', weight: 'bold', size: 'md', color: '#3d3530', wrap: true, margin: 'lg' },
-  { type: 'text', text: '月份照預計到貨日分・每月 1 號、16 號提醒', size: 'xs', color: '#9a8f84', wrap: true, margin: 'sm' },
+  { type: 'box', layout: 'horizontal', margin: 'lg', contents: [
+    { type: 'text', text: '💰 預購還沒付', weight: 'bold', size: 'md', color: '#3d3530', flex: 1 },
+    { type: 'text', text: NT(owAll), weight: 'bold', size: 'lg', color: '#c0392b', align: 'end', flex: 0 }] },
+  { type: 'text', text: '共 ' + owe.length + ' 筆・月份照預計到貨日・每月 1、16 號提醒', size: 'xs', color: '#9a8f84', wrap: true, margin: 'sm' },
   { type: 'separator', margin: 'md' },
   ...owK.flatMap(k => { const L = owG.get(k).sort((a, b) => (a.o.eta || '') < (b.o.eta || '') ? -1 : 1);
     return [{ type: 'box', layout: 'horizontal', margin: 'md', contents: [
       { type: 'text', text: owName(k) + '（' + L.length + ' 筆）', size: 'sm', weight: 'bold', color: '#5c4d42', wrap: true, flex: 1 },
       { type: 'text', text: NT(owSum(L)), size: 'sm', weight: 'bold', color: '#c0392b', align: 'end', flex: 0 }] },
-      ...(owList(k) ? [{ type: 'box', layout: 'vertical', spacing: 'sm', margin: 'sm', contents: L.slice(0, 12).map(x => row(cut(label(x.o), 34) + '（' + NT(x.v) + '）')) },
+      ...(owList(k) ? [{ type: 'box', layout: 'vertical', spacing: 'sm', margin: 'sm', paddingStart: '8px', contents: L.slice(0, 12).map(payRow) },
         ...(L.length > 12 ? [{ type: 'text', text: '…還有 ' + (L.length - 12) + ' 筆', size: 'xs', color: '#9a8f84', margin: 'sm' }] : [])] : [])]; })
 ] : [];
 const extra = endT.length + endM.length + pickT.length + pickM.length + meetT.length + meetM.length + late.length + (payBody.length ? 1 : 0);
@@ -145,6 +152,7 @@ const body = [
   ...sec('今天有 ' + today.length + ' 筆預購預計到手，記得確認進度！', today),
   ...sec('明天有 ' + tomorrow.length + ' 筆預購預計到手', tomorrow),
   ...sec('⏰ 有 ' + late.length + ' 筆預購超過預計到貨日了（每週一提醒）', late, lateT),
+  ...(payBody.length && (today.length || tomorrow.length || extra > 1) ? [{ type: 'separator', margin: 'xl', color: '#d9cfc4' }] : []),
   ...payBody
 ];
 if (!body.length) body.push({ type: 'text', text: '✅ 設定成功！今天和明天都沒有預計到手的預購，有的話每天中午會在這裡提醒你。', size: 'sm', color: '#3d3530', wrap: true, margin: 'lg' });
