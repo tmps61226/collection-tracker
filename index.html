@@ -587,7 +587,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v655・12/26';
+const APPV='v656・12/27';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1174,8 +1174,11 @@ const bagOn=o=>o.items.some(i=>i.ap)&&o.items.some(i=>!i.ap);
 const bagLine=(o,i)=>{if(!bagOn(o))return 0;const q=+i.qty||0,ln=q*(+i.price||0);if(i.ap)return -ln;const T=o.items.filter(x=>x.ap).reduce((a,x)=>a+(+x.qty||0)*(+x.price||0),0),rest=o.items.filter(x=>!x.ap),rs=rest.reduce((a,x)=>a+(+x.qty||0)*(+x.price||0),0),ru=rest.reduce((a,x)=>a+(+x.qty||1),0);return o.shipBy==='p'&&rs>0?T*ln/rs:(ru>0?T*(q||1)/ru:0)};
 const STAL=[[/yodobashi|ヨドバシ/,['友都巴西','友都八喜','優都巴西','yodobashi']],[/biccamera|ビックカメラ/,['必酷','bic camera','biccamera']],[/edion|エディオン/,['愛電王','edion']],[/don quijote|ドン・キホーテ|ドンキ/,['唐吉訶德','驚安殿堂','donki']],[/daiso|ダイソー/,['大創','daiso']],[/uniqlo|ユニクロ/,['優衣庫','uniqlo']],[/sanrio|サンリオ/,['三麗鷗','sanrio']]];
 let AVC=null;const nkey=x=>String(x||'').trim().toLowerCase();
-const avgMap=()=>{if(AVC)return AVC;const T=new Map();items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(i=>{if(!i.avg||!i.name)return;const q=+i.qty||1,k=nkey(i.name),t=T.get(k)||[0,0];t[0]+=rawUnit(o,i)*q;t[1]+=q;T.set(k,t)})});AVC=new Map([...T].map(([k,t])=>[k,t[0]/(t[1]||1)]));return AVC};
-const unitCost=(o,i)=>{if(i.avg&&i.name){const a=avgMap().get(nkey(i.name));if(a!=null)return a}return rawUnit(o,i)};
+/* v656：按「開均價」只平均同名＋同角色的（款式不同也算在一起），記成 avg:'c'；不同角色不會被拉在一起。以前開的、或從「⋯ → 同名商品平均成本」開的（avg:1）照舊同名一起平均，數字不變 */
+function avK(i){return 'c|'+nkey(String(i&&i.name||'').replace(/\s*×\d+$/,''))+'|'+String(i&&i.ch||'')}
+const avKey=i=>i.avg==='c'?avK(i):nkey(i.name);
+const avgMap=()=>{if(AVC)return AVC;const T=new Map();items.forEach(o=>{if(o.status==='wish')return;o.items.forEach(i=>{if(!i.avg||!i.name)return;const q=+i.qty||1,k=avKey(i),t=T.get(k)||[0,0];t[0]+=rawUnit(o,i)*q;t[1]+=q;T.set(k,t)})});AVC=new Map([...T].map(([k,t])=>[k,t[0]/(t[1]||1)]));return AVC};
+const unitCost=(o,i)=>{if(i.avg&&i.name){const a=avgMap().get(avKey(i));if(a!=null)return a}return rawUnit(o,i)};
 /* 折扣照「金額比例」分給每個品項（打對折就是每件都半價）；運費、二補才是每件平分。以前折扣也是每件平分，便宜的品項會被扣到不合理 */
 const discOf=o=>Math.max(0,+o.disc||0),shipPos=o=>shipX(o)+discOf(o);
 /* v611：同一筆裡可以選哪些品項分折扣（品項的 dsc：'0'＝不分、'1'＝要分；沒記＝照預設）。
@@ -1498,7 +1501,7 @@ function openGD(ids){
   DV.innerHTML=`<div class="mh">${dvNb()}<button id="dcx" aria-label="關閉"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
   <div class="dvp"><i class="tp"></i><span class="dch"><span>${f.o.cut&&f.o.status==='wish'?'被砍單':ST[f.o.status]||''}</span></span><div class="dvi">${im?`<img loading="lazy" decoding="async" ${IS(im,'f')} alt="">`:''}</div></div>
   <div class="dvb"><div class="dvn">${gE.length===1?edH(gE[0],base):edTags(gE)+esc(base)}</div><div class="dvs"><span class="dvh">${dH(hv)}</span></div>
-  ${gq4}${gs3}${gprog}${cards}${cutCards(f.it.cat||f.o.cat,base,gch)}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" id="gname" style="flex:1 1 40%">統一改名字</button><button class="btn" id="gimg" style="flex:1 1 40%">統一商品圖片</button><button class="btn" id="gcost" style="flex:1 1 40%">統一設定成本</button><button class="btn" id="gavg" style="flex:1 1 40%">${(()=>{const k=nkey(f.it.name||''),A=[];items.forEach(x=>{if(x.status==='wish')return;x.items.forEach(i=>{if(nkey(i.name)===k)A.push(i)})});return A.length>1&&A.every(i=>i.avg)})()?'🧮 取消均價':'🧮 開均價'}</button>${(()=>{const k=styxK(f.it.name),on=STYX().includes(k),n=new Set(L.map(x=>String(x.it.sty||'').trim()).filter(Boolean)).size;return on?'<button class="btn" id="gsty" style="flex:1 1 100%">🗂 同名不同款合成一張卡</button>':n>=2?'<button class="btn" id="gsty" style="flex:1 1 100%">🗂 每款分開放（'+n+' 張卡，各用自己的照片）</button>':''})()}${L.every(x=>dIsRec(x.o,x.it)&&!x.it.mg&&sq(x.it)>0&&+x.it.sp>0)?'<button class="btn" id="gmb" style="flex:1 1 100%;background:#d9efe7;color:#2f7a66;font-weight:700">🔗 這是我買進的商品賣掉的（併入、不重複算）</button>':''}</div></div>`;
+  ${gq4}${gs3}${gprog}${cards}${cutCards(f.it.cat||f.o.cat,base,gch)}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" id="gname" style="flex:1 1 40%">統一改名字</button><button class="btn" id="gimg" style="flex:1 1 40%">統一商品圖片</button><button class="btn" id="gcost" style="flex:1 1 40%">統一設定成本</button><button class="btn" id="gavg" style="flex:1 1 40%">${(()=>{const k=avK(f.it),A=[];items.forEach(o=>o.items.forEach(i=>{if(avOwn(o,i)&&avK(i)===k)A.push(i)}));return A.length>1&&A.every(i=>i.avg)})()?'🧮 取消均價':'🧮 開均價'}</button>${(()=>{const k=styxK(f.it.name),on=STYX().includes(k),n=new Set(L.map(x=>String(x.it.sty||'').trim()).filter(Boolean)).size;return on?'<button class="btn" id="gsty" style="flex:1 1 100%">🗂 同名不同款合成一張卡</button>':n>=2?'<button class="btn" id="gsty" style="flex:1 1 100%">🗂 每款分開放（'+n+' 張卡，各用自己的照片）</button>':''})()}${L.every(x=>dIsRec(x.o,x.it)&&!x.it.mg&&sq(x.it)>0&&+x.it.sp>0)?'<button class="btn" id="gmb" style="flex:1 1 100%;background:#d9efe7;color:#2f7a66;font-weight:700">🔗 這是我買進的商品賣掉的（併入、不重複算）</button>':''}</div></div>`;
   DV.classList.add('show');DV.scrollTop=0;fitGrid()}
 /* v647：取件門市（標籤卡）。預購很久的時候，記下寄到哪一家：訂單的 puC（取貨方式）、puN（門市名稱）、puI（店號）、puA（地址）。
    商品頁時間軸下面一張虛線的小卡（點它＝編輯）；編輯頁一張「🏪 取件門市」，用過的門市可以一鍵帶入。不算進任何金額 */
@@ -1808,9 +1811,24 @@ const h=e.target.closest('[data-dh]');if(h&&dvState){const o=items.find(x=>x.id=
   if(b.id==='dmbuy'&&dvState){const o=items.find(x=>x.id===dvState.id),ix=dvState.ix>=0?dvState.ix:0;if(o&&o.items[ix])mbOpen([{o,i:o.items[ix],ix}]);return}
   /* v627：合併頁直接開／取消均價（跟「⋯ → 同名商品平均成本」一樣：同名的全部一起分攤；原本的價錢不會被改掉，可以復原） */
   if(b.id==='gavg'&&dvState&&dvState.g){const g=dvState.g,f=g.map(([id,ix])=>{const o=items.find(x=>x.id===id);return o&&o.items[ix]?o.items[ix]:null}).find(Boolean);if(!f||!f.name)return;
-    const k=nkey(f.name),L=[];items.forEach(x=>{if(x.status==='wish')return;x.items.forEach(i=>{if(nkey(i.name)===k)L.push(i)})});
-    if(L.length<2){toast('只有這 1 筆叫這個名字，沒有可以分攤的');return}const on=!L.every(i=>i.avg);
-    putPrev().then(sid=>{if(!sid)return snapFail();L.forEach(i=>{if(on)i.avg=1;else delete i.avg});save({undo:sid,undoMsg:on?'已開均價：'+L.length+' 筆「'+f.name+'」都用平均成本':'已取消均價，每筆改回自己買的價格'});render();dvKeep=true;openGD(g);dvKeep=false});return}
+    const k=avK(f),nk=nkey(f.name),L=[],N=[];items.forEach(o=>o.items.forEach(i=>{if(!avOwn(o,i))return;if(avK(i)===k)L.push(i);if(nkey(i.name)===nk)N.push(i)}));
+    const go=(T,v,msg)=>putPrev().then(sid=>{if(!sid)return snapFail();T.forEach(i=>{if(v)i.avg=v;else delete i.avg});save({undo:sid,undoMsg:msg});render();dvKeep=true;openGD(g);dvKeep=false});
+    if(L.length&&L.every(i=>i.avg)){const T=L.some(i=>i.avg!=='c')?N:L;go(T,null,'已取消均價，每筆改回自己買的價格');return}
+    if(N.length<2){toast('只有這 1 筆，沒有可以平均的');return}
+    const chN=f.ch||'這個角色',qn=T=>T.reduce((a,i)=>a+(+i.qty||1),0),Lq=qn(L),Nq=qn(N);
+    if(N.length===L.length){go(L,'c','已開均價：'+L.length+' 筆「'+f.name+'」用平均成本');return}
+    /* v656：同名還有別的角色 → 問她怎麼平均（只有這時候才問） */
+    const old=document.getElementById('gavch');if(old){old.remove();return}
+    b.insertAdjacentHTML('afterend',`<div id="gavch" class="cd" style="flex:1 1 100%;margin:4px 0 0;padding:14px 16px"><div style="font-weight:700;margin-bottom:10px">要怎麼平均？</div>
+      ${L.length>1?`<button class="btn" id="gavc1" style="width:100%;margin-bottom:8px;text-align:left;padding:12px 14px">只平均「${esc(chN)}」這 ${Lq} 個<br><small style="color:var(--mu);font-weight:400">買的時候就指定是${esc(chN)}</small></button>`:''}
+      <button class="btn" id="gavc2" style="width:100%;margin-bottom:8px;text-align:left;padding:12px 14px">「${esc(f.name)}」全部 ${Nq} 個一起平均<br><small style="color:var(--mu);font-weight:400">盲抽，抽到哪個角色都一樣價錢</small></button>
+      <button class="btn" id="gavc0" style="width:100%">先不要</button></div>`);
+    const box=document.getElementById('gavch');box.scrollIntoView({block:'nearest'});
+    box.onclick=e=>{e.stopPropagation();const t=e.target.closest('button');if(!t)return;
+      if(t.id==='gavc1')go(L,'c','已開均價：只平均「'+chN+'」這 '+Lq+' 個');
+      else if(t.id==='gavc2')go(N,1,'已開均價：「'+f.name+'」全部 '+Nq+' 個一起平均');
+      box.remove()};
+    return}
   if(b.id==='gcost'&&dvState&&dvState.g){const g=dvState.g,L=g.map(([id,ix])=>{const o=items.find(x=>x.id===id);return o&&o.items[ix]?{o,it:o.items[ix]}:null}).filter(Boolean);
     const ok=L.filter(x=>x.o.cur==='TWD'),bad=L.length-ok.length,cur=ok.length&&ok.every(x=>+x.it.price===+ok[0].it.price&&!x.it.cu)?ok[0].it.price:'';
     const v=prompt('這 '+L.length+' 筆要統一設定的「單件成本」（台幣）：'+(bad?'\n（有 '+bad+' 筆不是台幣訂單，不會改）':''),cur);if(v===null)return;const n=parseFloat(v);if(!(n>=0)){toast('請輸入數字');return}
@@ -4838,7 +4856,7 @@ $('dv').addEventListener('click',e=>{if(!e.target.closest('#dsellq')||!dvState)r
     save({undo:sid,undoMsg:k==='split'?'要賣 '+m+' 件、自己留 '+(r-m)+' 件（分成兩筆）':k==='all'?'這 '+r+' 件全部標打算賣':'這 '+r+' 件都自己留'});render();reopenKeep(o.id,ix)})});
 /* v601：均價（同名的成本用平均算）。算「自己買進的」：不是想買、不是賣出紀錄、不是幫朋友買的 */
 const avOwn=(o,it)=>!!it&&!!it.name&&o.status!=='wish'&&!dIsRec(o,it)&&!it.mg&&ip(o,it)!=='1';
-const avEach=(k,f)=>items.forEach(o=>o.items.forEach((it,ix)=>{if(avOwn(o,it)&&nkey(it.name)===k)f(o,it,ix)})),avAll=k=>{let n=0,a=0;avEach(k,(o,it)=>{n++;if(it.avg)a++});return n>0&&a===n},avSet=k=>{avEach(k,(o,it)=>{it.avg=1});AVC=null};
+const avEach=(k,f)=>items.forEach(o=>o.items.forEach((it,ix)=>{if(avOwn(o,it)&&nkey(it.name)===k)f(o,it,ix)})),avAll=k=>{let n=0,a=0;avEach(k,(o,it)=>{n++;if(it.avg)a++});return n>0&&a===n},avSet=k=>{avEach(k,(o,it)=>{it.avg=1});AVC=null},/* v656：「留1件」順便開的均價也一樣只算同名＋同角色 */avEachC=i0=>{const k=avK(i0),L=[];items.forEach(o=>o.items.forEach(it=>{if(avOwn(o,it)&&avK(it)===k)L.push(it)}));return L},avAllC=i0=>{const L=avEachC(i0);return L.length>0&&L.every(it=>it.avg)},avSetC=i0=>{avEachC(i0).forEach(it=>{it.avg='c'});AVC=null};
 /* 同名（不分大小寫）自己買了 2 筆以上、各筆的單件成本差 1 元以上、還沒全部開均價的。已經賣過的排前面，再照成本差多少排 */
 function avScan(){const G=new Map();items.forEach(o=>o.items.forEach((it,ix)=>{if(!avOwn(o,it))return;const k=nkey(it.name);if(!G.has(k))G.set(k,[]);G.get(k).push({o,it,ix,q:+it.qty||1,c:rawUnit(o,it)})}));const out=[];
   G.forEach((L,k)=>{if(L.length<2||L.every(x=>x.it.avg))return;const cs=L.map(x=>x.c),mn=Math.min(...cs),mx=Math.max(...cs);if(!(mx-mn>=1))return;const Q=L.reduce((a,x)=>a+x.q,0);
@@ -4876,7 +4894,7 @@ function keepOpen(todo,why){const multi=L=>{const k=nkey(L[0].it.name);let n=0;i
   $('catbx').innerHTML='<div style="font-weight:700;margin:0 4px 4px">每一種留幾件給自己？</div><div class="msg" style="margin:0 4px 10px">其餘標成「打算賣」，總數量不變。</div>'+KP.todo.map((k,i)=>{const it=k.L[0].it,img=it.img&&it.img.s?it.img.s:cover(k.L[0].o);return `<div class="kpr"><span class="kpi">${img?`<img ${IS(img,'t')} alt="">`:''}</span><span class="kpn"><b>${esc(it.name||'未命名')}</b><small>共 ${k.T} 件・現在自己留 ${k.c} 件</small><small class="kpo" id="kpo${i}"></small></span><span class="kps"><button type="button" data-kd="${i}|-1" aria-label="少留一件">−</button><b id="kpv${i}">${k.n}</b><button type="button" data-kd="${i}|1" aria-label="多留一件">＋</button></span></div>`}).join('')+'<div class="msg" id="kpav" style="margin:8px 4px;display:none"></div>'+(why?'<div class="msg" style="margin:8px 4px">不會動的：'+esc(why)+'。</div>':'')+'<div class="kpb"><button type="button" id="kpx">取消</button><button type="button" id="kpgo">確定</button></div>';
   KP.todo.forEach((_,i)=>keepRes(i));$('catsh').classList.add('show')}
 function keepRes(i){const k=KP.todo[i];$('kpv'+i).textContent=k.n;$('kpo'+i).textContent=k.n===k.c?'跟現在一樣，不會改':'→ 自己留 '+k.n+' 件・打算賣 '+(k.T-k.n)+' 件';
-  const nav=KP.todo.filter(k=>k.n!==k.c&&k.mu&&!avAll(nkey(k.L[0].it.name))).length,e=$('kpav');if(e){e.style.display=nav?'':'none';e.textContent=nav?'其中 '+nav+' 種是分開買的，會順便開「均價」：成本改用平均算（留哪一件都一樣），已經賣掉的獲利也會跟著重算；原本的價格不會被改。':''}}
+  const nav=KP.todo.filter(k=>k.n!==k.c&&k.mu&&!avAllC(k.L[0].it)).length,e=$('kpav');if(e){e.style.display=nav?'':'none';e.textContent=nav?'其中 '+nav+' 種是分開買的，會順便開「均價」：成本改用平均算（留哪一件都一樣），已經賣掉的獲利也會跟著重算；原本的價格不會被改。':''}}
 $('catsh').addEventListener('click',e=>{if(!KP)return;const d=e.target.closest('[data-kd]');if(d){const [i,v]=d.dataset.kd.split('|').map(Number),k=KP.todo[i];if(!k)return;k.n=Math.max(0,Math.min(k.T,k.n+v));keepRes(i);return}
   if(e.target.closest('#kpx')||e.target===$('catsh')){KP=null;$('catsh').classList.remove('show');return}
   if(e.target.closest('#kpgo')){const W=KP.todo.filter(k=>k.n!==k.c);KP=null;$('catsh').classList.remove('show');if(!W.length){toast('都跟現在一樣，沒有改');return}keepGo(W)}});
@@ -4884,7 +4902,7 @@ function keepGo(W){putPrev().then(sid=>{if(!sid)return snapFail();let n=0,bad=0,
       /* 先留還沒標打算賣的、裡面最早買的；一筆不夠就往下一筆；剛好跨在一筆中間的，那筆分成「自己留」＋「打算賣」 */
       const S2=k.L.slice().sort((a,b)=>(a.it.sell?1:0)-(b.it.sell?1:0)||String(a.o.buyDate||'9').localeCompare(String(b.o.buyDate||'9'))||at(a.o)-at(b.o)||a.i-b.i);
       let need=k.n,ok=true;for(const x of S2){const m=need>=x.r?0:x.r-need;need=Math.max(0,need-x.r);if(sellUnits(x.o,x.it,m)===null){ok=false;break}os.add(x.o)}
-      if(!ok){bad++;return}if(k.mu&&!avAll(nkey(k.L[0].it.name))){avSet(nkey(k.L[0].it.name));na++}n++});os.forEach(derive);selExit();
+      if(!ok){bad++;return}if(k.mu&&!avAllC(k.L[0].it)){avSetC(k.L[0].it);na++}n++});os.forEach(derive);selExit();
     save({undo:sid,undoMsg:'已照選的件數留給自己（'+n+' 種），其餘標打算賣'+(na?'（'+na+' 種順便開了均價）':'')});if(bad)toast('⚠ 有 '+bad+' 種分不開，沒有動，請跟 Claude 說',8000);renderCats();render()})}
 
 (function(){let tm=null,sx=0,sy=0,tn=null;
