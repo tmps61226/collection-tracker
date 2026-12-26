@@ -587,7 +587,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v654・12/26';
+const APPV='v655・12/26';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3599,7 +3599,7 @@ function vOrder(o,k,lvl,ext){ext=ext||{n:0};const P={hard:[],full:[]},lab='第 '
   o.items.forEach((it,j)=>{const E=t=>F('的第 '+(j+1)+' 個品項'+t);if(it.name!=null&&typeof it.name!=='string')E('名稱格式錯誤');
     if(!intOk(it.qty,1,99999,true))E('數量不正確（'+it.qty+'，必須是 1 以上的整數）');const q=+it.qty||1;
     if(it.sq!=null&&it.sq!==''&&!(intOk(it.sq,0,99999)&&+it.sq<=q))E('售出數量不正確（'+it.sq+'）');
-    if(!numOk(it.price,-1e9,1e9,true))E('價格不正確');if(!numOk(it.sp,0,1e9,true))E('賣出金額不正確');if(!numOk(it.tx,-1e9,1e9,true))E('退稅金額不正確');if(!numOk(it.fpa,0,1e9,true))E('朋友實付金額不正確');if(!numOk(it.cw,0,1e9,true))E('自訂單件成本不正確');if(it.ed!=null&&(typeof it.ed!=='string'||it.ed.length>20))E('版本不正確');if(it.qs!=null&&(!Array.isArray(it.qs)||it.qs.length>50||!it.qs.every(q=>isRec(q)&&typeof(q.s??'')==='string'&&String(q.s??'').length<=80&&numOk(q.p,0,1e9,true)&&(q.l==null||(typeof q.l==='string'&&q.l.length<=600))&&(q.n==null||(typeof q.n==='string'&&q.n.length<=60))&&(q.t==null||(typeof q.t==='string'&&q.t.length<=20))&&(q.c==null||(typeof q.c==='string'&&!!CUR[q.c]))&&(q.e==null||(typeof q.e==='string'&&q.e.length<=10)))))E('比價資料不正確');if(it.qe!=null&&!(typeof it.qe==='string'&&it.qe.length<=10))E('結單日不正確');if(it.dsc!=null&&it.dsc!=='0'&&it.dsc!=='1')E('分折扣的設定不正確');
+    if(!numOk(it.price,-1e9,1e9,true))E('價格不正確');if(!numOk(it.sp,-1e9,1e9,true))E('賣出金額不正確');/* v655：退貨退款的賣出紀錄，實收可能是負的（例如只被扣運費 −45），照樣接受 */if(!numOk(it.tx,-1e9,1e9,true))E('退稅金額不正確');if(!numOk(it.fpa,0,1e9,true))E('朋友實付金額不正確');if(!numOk(it.cw,0,1e9,true))E('自訂單件成本不正確');if(it.ed!=null&&(typeof it.ed!=='string'||it.ed.length>20))E('版本不正確');if(it.qs!=null&&(!Array.isArray(it.qs)||it.qs.length>50||!it.qs.every(q=>isRec(q)&&typeof(q.s??'')==='string'&&String(q.s??'').length<=80&&numOk(q.p,0,1e9,true)&&(q.l==null||(typeof q.l==='string'&&q.l.length<=600))&&(q.n==null||(typeof q.n==='string'&&q.n.length<=60))&&(q.t==null||(typeof q.t==='string'&&q.t.length<=20))&&(q.c==null||(typeof q.c==='string'&&!!CUR[q.c]))&&(q.e==null||(typeof q.e==='string'&&q.e.length<=10)))))E('比價資料不正確');if(it.qe!=null&&!(typeof it.qe==='string'&&it.qe.length<=10))E('結單日不正確');if(it.dsc!=null&&it.dsc!=='0'&&it.dsc!=='1')E('分折扣的設定不正確');
     if(it.fpd!=null&&!['','0','1','g'].includes(String(it.fpd)))E('朋友付款狀態不正確');
     if(it.img!=null)vImg(it.img,E,ext)});
   if(o.imgs!=null){if(!Array.isArray(o.imgs))F('的圖片清單格式錯誤');else o.imgs.forEach((m,j)=>vImg(m,t=>F('的第 '+(j+1)+' 張明細圖片'+t.replace(/^的圖片/,'')),ext))}
