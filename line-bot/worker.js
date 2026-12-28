@@ -4,7 +4,7 @@
 //       群組裡只處理這一個關鍵字（其他查詢不會在群組回，免得把自己的資料貼到群組），別人打也不會回。
 // Cloudflare 變數（都設成 Secret）：LINE_TOKEN、LINE_SECRET、LINE_USER、DATA_TOKEN、DATA_REPO
 const APP = 'https://tmps61226.github.io/collection-tracker/';
-const QR = ['預購', '今天', '逾期', '尾款', '朋友', '說明'];
+const QR = ['預購', '今天', '逾期', '尾款', '每月', '朋友', '說明'];
 
 export default {
   // 舊版機器人在 Cloudflare 綁過「佇列」和「排程」：留空的處理，讓部署能成功（不做任何事）
@@ -168,7 +168,7 @@ function answer(q, d) {
   const pre = items.filter(o => o.status === 'pre');
   const k = q.replace(/\s/g, '');
 
-  if (/^(說明|help|\?|？|指令|選單|你好|嗨|hi)$/i.test(k)) return '點下面的按鈕，或打：\n預購・今天・逾期・尾款・朋友\n朋友名字：看那位朋友的明細\n品名或角色：例如「漢頓」\n到貨通知 朋友名字：照 App「給機器人」存的清單發卡片（群組裡也能用）';
+  if (/^(說明|help|\?|？|指令|選單|你好|嗨|hi)$/i.test(k)) return '點下面的按鈕，或打：\n預購・今天・逾期・尾款・每月・朋友\n朋友名字：看那位朋友的明細\n品名或角色：例如「漢頓」\n到貨通知 朋友名字：照 App「給機器人」存的清單發卡片（群組裡也能用）';
   if (/^(預購|到貨|預購清單)$/.test(k)) {
     if (!pre.length) return '目前沒有預購中的訂單 🎉';
     const od = pre.filter(o => o.eta && o.eta < T0).sort((a, b) => a.eta < b.eta ? -1 : 1), up = pre.filter(o => !(o.eta && o.eta < T0)).sort((a, b) => (a.eta || '9999') < (b.eta || '9999') ? -1 : 1);
@@ -190,6 +190,24 @@ function answer(q, d) {
     const L = items.filter(o => o.status !== 'wish' && owe(o) > 0).sort((a, b) => owe(b) - owe(a));
     if (!L.length) return '全部都付清了 👍';
     return { tab: 'owe', title: '💰 待付 ' + NT(L.reduce((a, o) => a + owe(o), 0)), sub: L.length + ' 筆預購還沒付清', sections: [sec('', L, 10, o => ({ t: iname(o), amt: NT(owe(o)), amtColor: C.red, sub: [o.seller, o.eta ? md(o.eta) + ' 到貨' : ''].filter(Boolean).join('・') }))] };
+  }
+  // 每月：預購還沒付的錢照預計到貨月份分（跟每月 1、16 號的 LINE 提醒同一套算法：併入的品項不算、加服務費／關稅、送的是 0）。按按鈕或打「每月」就回，回覆不吃每月免費額度
+  if (/^(每月|每月要付|每個月|月份|每月付款|每月尾款)$/.test(k)) {
+    const subM = o => o.items.reduce((a, i) => a + (i && !i.mg ? (+i.qty || 0) * (+i.price || 0) : 0), 0);
+    const totM = o => ['朋友送我', '寶寶買的'].includes(o.src) ? 0 : subM(o) + (+o.ship || 0) + (+o.supAmt || 0) + (+o.svc || 0) + (+o.duty || 0) - (+o.disc || 0);
+    const rateM = o => { const t = totM(o);
+      if (+o.twPaid > 0 && t > 0) { let x = +o.twPaid; if (o.feeLater === '1') x += (+o.feeAmt > 0 ? +o.feeAmt : x * feeOf(o) / 100); return x / t; }
+      if ((o.cur || 'TWD') === 'TWD') return 1 + (o.pm === 'card' ? feeOf(o) / 100 : 0);
+      const r = +o.rate > 0 ? +o.rate : (+RATES[o.cur] || 1); return r * (1 + (o.pm === 'card' ? feeOf(o) / 100 : o.pm === 'ali' ? (+o.fee || 0) / 100 : 0)); };
+    const oweM = o => { const t = totM(o), p = o.pay === 'paid' ? t : o.pay === 'deposit' ? Math.min(+o.deposit || 0, t) : 0; return Math.round((t - p) * rateM(o)); };
+    const L = pre.filter(o => oweM(o) > 0);
+    if (!L.length) return '預購都付清了 👍';
+    const G = new Map(); L.forEach(o => { const e = o.eta || '', key = !/^\d{4}-\d{2}-\d{2}$/.test(e) ? '9' : e < T0 ? '0' : e.slice(0, 7); if (!G.has(key)) G.set(key, []); G.get(key).push(o); });
+    const mName = key => key === '0' ? '⏰ 逾期還沒到' : key === '9' ? '沒填到貨日' : (key.slice(0, 4) === T0.slice(0, 4) ? '' : key.slice(0, 4) + ' 年 ') + +key.slice(5) + ' 月';
+    const sumM = A => A.reduce((a, o) => a + oweM(o), 0);
+    return { tab: 'owe', title: '💰 每月要付・共 ' + NT(sumM(L)), sub: L.length + ' 筆預購還沒付清・照預計到貨的月份分', sections: [...G.keys()].sort().map(key => {
+      const A = G.get(key).sort((a, b) => (a.eta || '') < (b.eta || '') ? -1 : (a.eta || '') > (b.eta || '') ? 1 : oweM(b) - oweM(a));
+      return sec(mName(key) + '　' + A.length + ' 筆・' + NT(sumM(A)), A, 4, o => ({ t: iname(o), amt: NT(oweM(o)), amtColor: C.red, sub: [o.seller, o.eta ? md(o.eta) + ' 到貨' : ''].filter(Boolean).join('・') }), key === '0' ? C.red : undefined); }) };
   }
   const frSum = A => ({ owe: A.reduce((a, x) => a + (x.p.owe > 0 ? x.p.owe : 0), 0), hand: A.filter(x => x.g && !x.gv).length, pre: A.filter(x => !x.g).length, chk: A.filter(x => x.p.k === 'unk' || x.p.k === 'chk').length });
   const frLine = s => [s.hand ? '待交 ' + s.hand : '', s.pre ? '預購中 ' + s.pre : '', s.chk ? '付款待確認 ' + s.chk : ''].filter(Boolean).join('・');
