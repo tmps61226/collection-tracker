@@ -566,6 +566,10 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 .wmt{display:flex;flex-direction:column;min-width:0;line-height:1.4}.wmt b{font-weight:600;overflow-wrap:anywhere}.wmt small{color:var(--mu);font-size:12.5px}
 .wmh{color:var(--mu);font-size:13px;margin:-2px 0 6px}
 #wmc .btn{margin-top:8px}
+/* v661：「從想買挑」清單太長會超出畫面、滑不動：視窗限高，只有清單那段可以滑，搜尋框和「好了」固定在上下 */
+#wmbx{display:flex;flex-direction:column;max-height:88vh;max-height:88dvh;box-sizing:border-box}
+#wml{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
+#wmbx>*:not(#wml){flex:none}
 .wmq{width:100%;box-sizing:border-box;margin:0 0 6px;padding:9px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font-size:16px}
 </style></head><body>
 <div class="w">
@@ -595,7 +599,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v660・12/28';
+const APPV='v661・12/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1706,8 +1710,8 @@ function wmApply(me,S){if(!S||!S.length)return 0;const by={};let n=0;
 function wmPick(q){const W=wmWish(),mk=new Set(wmFind(cur).map(c=>c.w.k)),chs=new Set(cur.items.map(i=>i.ch).filter(Boolean)),t=wmN(q||'');
   const L=W.filter(w=>!mk.has(w.k)&&(!t||wmN(w.it.name).includes(t)||wmN(w.o.seller).includes(t))).sort((a,b)=>(chs.has(b.it.ch)?1:0)-(chs.has(a.it.ch)?1:0)||String(b.o.buyDate||'').localeCompare(String(a.o.buyDate||'')));
   return L.length?L.map(w=>`<label class="wmr"><input type="checkbox" data-wmp="${esc(w.k)}"${WM.add.includes(w.k)&&!WM.off[w.k]?' checked':''}><span class="wmi">${wmPic(w)}</span><span class="wmt"><b>${esc(w.it.name||'（沒有名字）')}</b><small>${esc([w.it.ch,fmt(w.o.buyDate)?'加入 '+fmt(w.o.buyDate):''].filter(Boolean).join('・'))}</small></span></label>`).join(''):'<div class="msg" style="margin:8px 4px">'+(t?'找不到符合的':'想買裡沒有其他的了')+'</div>'}
-function wmOpen(){if(!cur)return;if(!WM||WM.id!==cur.id)WM={id:cur.id,off:{},add:[]};$('wmbx').innerHTML=`<div style="font-weight:700;font-size:17px;margin:0 4px 6px">從想買挑</div><div class="msg" style="margin:0 4px 10px">這筆買到的是想買裡的哪幾件？打勾後按「好了」</div><input id="wmq" class="wmq" type="search" placeholder="搜尋名字"><div id="wml">${wmPick('')}</div><button type="button" class="btn pri" id="wmok" style="width:100%;margin-top:10px;justify-content:center;text-align:center">好了</button>`;$('wmsh').classList.add('show');$('wmbx').scrollTop=0}
-$('wmsh').addEventListener('input',e=>{if(e.target.id==='wmq')$('wml').innerHTML=wmPick(e.target.value)});
+function wmOpen(){if(!cur)return;if(!WM||WM.id!==cur.id)WM={id:cur.id,off:{},add:[]};$('wmbx').innerHTML=`<div style="font-weight:700;font-size:17px;margin:0 4px 6px">從想買挑</div><div class="msg" style="margin:0 4px 10px">這筆買到的是想買裡的哪幾件？打勾後按「好了」</div><input id="wmq" class="wmq" type="search" placeholder="搜尋名字"><div id="wml">${wmPick('')}</div><button type="button" class="btn pri" id="wmok" style="width:100%;margin-top:10px;justify-content:center;text-align:center">好了</button>`;$('wmsh').classList.add('show');$('wml').scrollTop=0}
+$('wmsh').addEventListener('input',e=>{if(e.target.id==='wmq'){$('wml').innerHTML=wmPick(e.target.value);$('wml').scrollTop=0}});
 $('wmsh').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.wmp;if(!k||!WM)return;const i=WM.add.indexOf(k);if(e.target.checked){if(i<0)WM.add.push(k);delete WM.off[k]}else if(i>=0)WM.add.splice(i,1)});
 $('wmsh').addEventListener('click',e=>{if(e.target.id==='wmok'||e.target===$('wmsh')){$('wmsh').classList.remove('show');wmDraw()}});
 /* v607：這個商品（同分類、同名、同角色）有被砍單的紀錄 → 商品頁也列出來，跟其他幾筆排在一起：灰色、名字和價格劃掉、標「✂️ 砍單」。
