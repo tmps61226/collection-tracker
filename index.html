@@ -600,7 +600,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v661・12/29';
+const APPV='v662・12/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1699,13 +1699,14 @@ function wmDraw(){const el=$('wmc');if(!el)return;if(!cur||!cur._new||cur.status
   const M=wmFind(cur),mk=new Set(M.map(c=>c.w.k)),A=WM.add.map(k=>W.find(w=>w.k===k)).filter(w=>w&&!mk.has(w.k)),named=cur.items.some(i=>String(i.name||'').trim());
   if(!M.length&&!A.length&&!named){el.hidden=true;el.innerHTML='';return}
   const row=(w,sub)=>`<label class="wmr"><input type="checkbox" data-wmk="${esc(w.k)}"${WM.off[w.k]?'':' checked'}><span class="wmi">${wmPic(w)}</span><span class="wmt"><b>${esc(w.it.name||'（沒有名字）')}</b><small>${sub}</small></span></label>`,N=M.length+A.length;
-  el.hidden=false;el.innerHTML=N?`<h3>💗 想買裡有${N>1?'這 '+N+' 件':'這一件'}，是同一件嗎？</h3><div class="wmh">打勾的，按「儲存」時會從「想買」拿掉，商品照換成想買那張（原本的移到訂單明細圖片）</div>`+M.map(c=>row(c.w,esc(c.why.join('・'))+(cur.items.length>1?'・對到'+esc(wmLab(WM.map&&WM.map[c.w.k]!==undefined?WM.map[c.w.k]:c.nix)):''))).join('')+A.map(w=>row(w,'妳自己挑的')).join('')+`<button type="button" class="btn" id="wmpick">💗 從想買挑其他的</button>`
+  el.hidden=false;el.innerHTML=N?`<h3>💗 想買裡有${N>1?'這 '+N+' 件':'這一件'}，是同一件嗎？</h3><div class="wmh">打勾的，按「儲存」時會從「想買」拿掉，品名和商品照換成想買的（原本的照片移到訂單明細圖片）</div>`+M.map(c=>row(c.w,esc(c.why.join('・'))+(cur.items.length>1?'・對到'+esc(wmLab(WM.map&&WM.map[c.w.k]!==undefined?WM.map[c.w.k]:c.nix)):''))).join('')+A.map(w=>row(w,'妳自己挑的')).join('')+`<button type="button" class="btn" id="wmpick">💗 從想買挑其他的</button>`
     :`<div class="wmh" style="margin:0">💗 想買裡沒有對到這筆的</div><button type="button" class="btn" id="wmpick">從想買挑</button>`}
 function wmSel(){if(!cur||!cur._new||cur.status==='wish'||!WM||WM.id!==cur.id)return[];const W=wmWish(),M=wmFind(cur),mk=new Set(M.map(c=>c.w.k)),mp=k=>WM.map&&WM.map[k]!==undefined?WM.map[k]:undefined,R=M.filter(c=>!WM.off[c.w.k]).map(c=>({k:c.w.k,nix:mp(c.w.k)!==undefined?mp(c.w.k):c.nix}));
   WM.add.forEach(k=>{if(!mk.has(k)&&!WM.off[k]&&W.some(w=>w.k===k))R.push({k,nix:mp(k)!==undefined?mp(k):(cur.items.length===1?0:-1)})});return R}
 function wmApply(me,S){if(!S||!S.length)return 0;const by={};let n=0;
   S.forEach(x=>{const j=x.k.lastIndexOf('#'),id=x.k.slice(0,j),ix=+x.k.slice(j+1),o=items.find(z=>z.id===id);if(!o||o===me||o.status!=='wish'||o.cut||!o.items[ix])return;
     const wi=o.items[ix],ni=x.nix>=0?me.items[x.nix]:null,src=(wi.img&&wi.img.s)?wi.img:(cover(o)?{s:cover(o)}:null);/* v660：想買的圖（多半去背好了）優先；新品項原本的圖（截圖自動裁的）移到訂單明細圖片 */if(ni&&src&&!(ni.img&&ni.img.s===src.s)){if(ni.img&&ni.img.s){if(!Array.isArray(me.imgs))me.imgs=[];if(!me.imgs.some(m=>m.s===ni.img.s))me.imgs.push({s:ni.img.s})}ni.img=JSON.parse(JSON.stringify(src));if(!ni.img.z)ni.img.z=1}
+    /* v662：品名也用想買打的（截圖辨識的品名常常是賣場的長標題）；款式（sty）留新的，標籤、角色、版本新的沒填就用想買的。原本的品名看訂單截圖就有 */if(ni){const nm=String(wi.name||'').trim();if(nm)ni.name=nm;['kind','ch','ed'].forEach(f=>{if(!ni[f]&&wi[f])ni[f]=wi[f]})}
     (by[id]=by[id]||[]).push(ix);n++});
   Object.keys(by).forEach(id=>{const o=items.find(z=>z.id===id);if(!o)return;const rm=new Set(by[id]);o.items=o.items.filter((_,ix)=>!rm.has(ix));if(!o.items.length)items=items.filter(z=>z.id!==id)});
   return n}
@@ -1717,8 +1718,8 @@ $('wmsh').addEventListener('input',e=>{if(e.target.id==='wmq'){$('wml').innerHTM
 $('wmsh').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.wmp;if(!k||!WM)return;const i=WM.add.indexOf(k);if(e.target.checked){if(i<0)WM.add.push(k);delete WM.off[k]}else if(i>=0)WM.add.splice(i,1)});
 /* v661：按「儲存」時有對到想買 → 先問。可以取消勾（不拿掉）、改「對到哪一項」（同名不同款時常常對錯），按「拿掉並儲存」才動 */
 function wmAsk(){const S=wmSel(),W=wmWish();WM.ask=S.map(x=>x.k);
-  const opts=k=>{const cur0=(S.find(x=>x.k===k)||{}).nix;return cur.items.map((i,ix)=>`<option value="${ix}"${ix===cur0?' selected':''}>${esc(wmLab(ix))}</option>`).join('')+`<option value="-1"${cur0===-1?' selected':''}>不換商品照（只從想買拿掉）</option>`};
-  $('wmbx').innerHTML=`<div style="font-weight:700;font-size:17px;margin:0 4px 6px">要從「想買」拿掉這${S.length>1?' '+S.length+' ':'一'}件嗎？</div><div class="msg" style="margin:0 4px 10px">打勾的會從想買拿掉，對到的那一項商品照換成想買那張。對錯的話，改「對到」。</div><div id="wml">${S.map(x=>{const w=W.find(z=>z.k===x.k);if(!w)return'';return `<div class="wmr" style="cursor:default"><input type="checkbox" data-wmc="${esc(x.k)}" checked><span class="wmi">${wmPic(w)}</span><span class="wmt"><b>${esc(w.it.name||'（沒有名字）')}</b><small style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">對到 <select data-wms="${esc(x.k)}" class="wmsel">${opts(x.k)}</select></small></span></div>`}).join('')}</div><button type="button" class="btn pri" id="wmgo" style="width:100%;margin-top:10px;text-align:center">拿掉並儲存</button><button type="button" class="btn" id="wmno" style="width:100%;text-align:center">不要動想買，只存訂單</button><button type="button" class="btn" id="wmback" style="width:100%;text-align:center;margin-bottom:0">取消，回去改</button>`;
+  const opts=k=>{const cur0=(S.find(x=>x.k===k)||{}).nix;return cur.items.map((i,ix)=>`<option value="${ix}"${ix===cur0?' selected':''}>${esc(wmLab(ix))}</option>`).join('')+`<option value="-1"${cur0===-1?' selected':''}>不換品名和商品照（只從想買拿掉）</option>`};
+  $('wmbx').innerHTML=`<div style="font-weight:700;font-size:17px;margin:0 4px 6px">要從「想買」拿掉這${S.length>1?' '+S.length+' ':'一'}件嗎？</div><div class="msg" style="margin:0 4px 10px">打勾的會從想買拿掉，對到的那一項品名和商品照換成想買的。對錯的話，改「對到」。</div><div id="wml">${S.map(x=>{const w=W.find(z=>z.k===x.k);if(!w)return'';return `<div class="wmr" style="cursor:default"><input type="checkbox" data-wmc="${esc(x.k)}" checked><span class="wmi">${wmPic(w)}</span><span class="wmt"><b>${esc(w.it.name||'（沒有名字）')}</b><small style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">對到 <select data-wms="${esc(x.k)}" class="wmsel">${opts(x.k)}</select></small></span></div>`}).join('')}</div><button type="button" class="btn pri" id="wmgo" style="width:100%;margin-top:10px;text-align:center">拿掉並儲存</button><button type="button" class="btn" id="wmno" style="width:100%;text-align:center">不要動想買，只存訂單</button><button type="button" class="btn" id="wmback" style="width:100%;text-align:center;margin-bottom:0">取消，回去改</button>`;
   $('wmsh').classList.add('show');$('wml').scrollTop=0}
 $('wmsh').addEventListener('click',e=>{const id=e.target.id;
   if(id==='wmok'||(e.target===$('wmsh')&&!WM.ask)){$('wmsh').classList.remove('show');wmDraw();return}
