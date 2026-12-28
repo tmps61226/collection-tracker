@@ -570,6 +570,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 #wmbx{display:flex;flex-direction:column;max-height:88vh;max-height:88dvh;box-sizing:border-box}
 #wml{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
 #wmbx>*:not(#wml){flex:none}
+.wmsel{font-size:14px;max-width:100%;padding:3px 6px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--tx)}
 .wmq{width:100%;box-sizing:border-box;margin:0 0 6px;padding:9px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font-size:16px}
 </style></head><body>
 <div class="w">
@@ -1690,17 +1691,18 @@ function wmScore(no,ni,w){const wi=w.it,why=[];let s=0;if(wi.ch&&ni.ch&&wi.ch!==
 function wmFind(o){if(!o||!o._new||o.status==='wish'||!Array.isArray(o.items))return[];const W=wmWish();if(!W.length)return[];const C=[];
   o.items.forEach((ni,nix)=>{if(!String(ni.name||'').trim()&&!(+ni.price>0))return;W.forEach(w=>{const r=wmScore(o,ni,w);if(r)C.push({w,nix,s:r.s,why:r.why})})});
   C.sort((a,b)=>b.s-a.s);const uw=new Set(),un=new Set(),R=[];C.forEach(c=>{if(uw.has(c.w.k)||un.has(c.nix))return;uw.add(c.w.k);un.add(c.nix);R.push(c)});return R.sort((a,b)=>a.nix-b.nix)}
+const wmLab=ix=>{const i=cur&&cur.items[ix];return i?'第 '+(ix+1)+' 項「'+(String(i.name||'').trim()||'（沒有名字）')+(i.sty?'（'+i.sty+'）':'')+'」':''};
 const wmPic=w=>{const s=(w.it.img&&w.it.img.s)||cover(w.o);return s?`<img ${IS(s,'t')} alt="">`:'💗'};
 function wmDraw(){const el=$('wmc');if(!el)return;if(!cur||!cur._new||cur.status==='wish'){el.hidden=true;el.innerHTML='';return}
-  if(!WM||WM.id!==cur.id)WM={id:cur.id,off:{},add:[]};
+  if(!WM||WM.id!==cur.id)WM={id:cur.id,off:{},add:[],map:{}};
   const W=wmWish();if(!W.length){el.hidden=true;el.innerHTML='';return}
   const M=wmFind(cur),mk=new Set(M.map(c=>c.w.k)),A=WM.add.map(k=>W.find(w=>w.k===k)).filter(w=>w&&!mk.has(w.k)),named=cur.items.some(i=>String(i.name||'').trim());
   if(!M.length&&!A.length&&!named){el.hidden=true;el.innerHTML='';return}
   const row=(w,sub)=>`<label class="wmr"><input type="checkbox" data-wmk="${esc(w.k)}"${WM.off[w.k]?'':' checked'}><span class="wmi">${wmPic(w)}</span><span class="wmt"><b>${esc(w.it.name||'（沒有名字）')}</b><small>${sub}</small></span></label>`,N=M.length+A.length;
-  el.hidden=false;el.innerHTML=N?`<h3>💗 想買裡有${N>1?'這 '+N+' 件':'這一件'}，是同一件嗎？</h3><div class="wmh">打勾的，按「儲存」時會從「想買」拿掉，商品照換成想買那張（原本的移到訂單明細圖片）</div>`+M.map(c=>row(c.w,esc(c.why.join('・'))+(cur.items.length>1?'・對到第 '+(c.nix+1)+' 項':''))).join('')+A.map(w=>row(w,'妳自己挑的')).join('')+`<button type="button" class="btn" id="wmpick">💗 從想買挑其他的</button>`
+  el.hidden=false;el.innerHTML=N?`<h3>💗 想買裡有${N>1?'這 '+N+' 件':'這一件'}，是同一件嗎？</h3><div class="wmh">打勾的，按「儲存」時會從「想買」拿掉，商品照換成想買那張（原本的移到訂單明細圖片）</div>`+M.map(c=>row(c.w,esc(c.why.join('・'))+(cur.items.length>1?'・對到'+esc(wmLab(WM.map&&WM.map[c.w.k]!==undefined?WM.map[c.w.k]:c.nix)):''))).join('')+A.map(w=>row(w,'妳自己挑的')).join('')+`<button type="button" class="btn" id="wmpick">💗 從想買挑其他的</button>`
     :`<div class="wmh" style="margin:0">💗 想買裡沒有對到這筆的</div><button type="button" class="btn" id="wmpick">從想買挑</button>`}
-function wmSel(){if(!cur||!cur._new||cur.status==='wish'||!WM||WM.id!==cur.id)return[];const W=wmWish(),M=wmFind(cur),mk=new Set(M.map(c=>c.w.k)),R=M.filter(c=>!WM.off[c.w.k]).map(c=>({k:c.w.k,nix:c.nix}));
-  WM.add.forEach(k=>{if(!mk.has(k)&&!WM.off[k]&&W.some(w=>w.k===k))R.push({k,nix:cur.items.length===1?0:-1})});return R}
+function wmSel(){if(!cur||!cur._new||cur.status==='wish'||!WM||WM.id!==cur.id)return[];const W=wmWish(),M=wmFind(cur),mk=new Set(M.map(c=>c.w.k)),mp=k=>WM.map&&WM.map[k]!==undefined?WM.map[k]:undefined,R=M.filter(c=>!WM.off[c.w.k]).map(c=>({k:c.w.k,nix:mp(c.w.k)!==undefined?mp(c.w.k):c.nix}));
+  WM.add.forEach(k=>{if(!mk.has(k)&&!WM.off[k]&&W.some(w=>w.k===k))R.push({k,nix:mp(k)!==undefined?mp(k):(cur.items.length===1?0:-1)})});return R}
 function wmApply(me,S){if(!S||!S.length)return 0;const by={};let n=0;
   S.forEach(x=>{const j=x.k.lastIndexOf('#'),id=x.k.slice(0,j),ix=+x.k.slice(j+1),o=items.find(z=>z.id===id);if(!o||o===me||o.status!=='wish'||o.cut||!o.items[ix])return;
     const wi=o.items[ix],ni=x.nix>=0?me.items[x.nix]:null,src=(wi.img&&wi.img.s)?wi.img:(cover(o)?{s:cover(o)}:null);/* v660：想買的圖（多半去背好了）優先；新品項原本的圖（截圖自動裁的）移到訂單明細圖片 */if(ni&&src&&!(ni.img&&ni.img.s===src.s)){if(ni.img&&ni.img.s){if(!Array.isArray(me.imgs))me.imgs=[];if(!me.imgs.some(m=>m.s===ni.img.s))me.imgs.push({s:ni.img.s})}ni.img=JSON.parse(JSON.stringify(src));if(!ni.img.z)ni.img.z=1}
@@ -1710,10 +1712,19 @@ function wmApply(me,S){if(!S||!S.length)return 0;const by={};let n=0;
 function wmPick(q){const W=wmWish(),mk=new Set(wmFind(cur).map(c=>c.w.k)),chs=new Set(cur.items.map(i=>i.ch).filter(Boolean)),t=wmN(q||'');
   const L=W.filter(w=>!mk.has(w.k)&&(!t||wmN(w.it.name).includes(t)||wmN(w.o.seller).includes(t))).sort((a,b)=>(chs.has(b.it.ch)?1:0)-(chs.has(a.it.ch)?1:0)||String(b.o.buyDate||'').localeCompare(String(a.o.buyDate||'')));
   return L.length?L.map(w=>`<label class="wmr"><input type="checkbox" data-wmp="${esc(w.k)}"${WM.add.includes(w.k)&&!WM.off[w.k]?' checked':''}><span class="wmi">${wmPic(w)}</span><span class="wmt"><b>${esc(w.it.name||'（沒有名字）')}</b><small>${esc([w.it.ch,fmt(w.o.buyDate)?'加入 '+fmt(w.o.buyDate):''].filter(Boolean).join('・'))}</small></span></label>`).join(''):'<div class="msg" style="margin:8px 4px">'+(t?'找不到符合的':'想買裡沒有其他的了')+'</div>'}
-function wmOpen(){if(!cur)return;if(!WM||WM.id!==cur.id)WM={id:cur.id,off:{},add:[]};$('wmbx').innerHTML=`<div style="font-weight:700;font-size:17px;margin:0 4px 6px">從想買挑</div><div class="msg" style="margin:0 4px 10px">這筆買到的是想買裡的哪幾件？打勾後按「好了」</div><input id="wmq" class="wmq" type="search" placeholder="搜尋名字"><div id="wml">${wmPick('')}</div><button type="button" class="btn pri" id="wmok" style="width:100%;margin-top:10px;justify-content:center;text-align:center">好了</button>`;$('wmsh').classList.add('show');$('wml').scrollTop=0}
+function wmOpen(){if(!cur)return;if(!WM||WM.id!==cur.id)WM={id:cur.id,off:{},add:[],map:{}};$('wmbx').innerHTML=`<div style="font-weight:700;font-size:17px;margin:0 4px 6px">從想買挑</div><div class="msg" style="margin:0 4px 10px">這筆買到的是想買裡的哪幾件？打勾後按「好了」</div><input id="wmq" class="wmq" type="search" placeholder="搜尋名字"><div id="wml">${wmPick('')}</div><button type="button" class="btn pri" id="wmok" style="width:100%;margin-top:10px;justify-content:center;text-align:center">好了</button>`;$('wmsh').classList.add('show');$('wml').scrollTop=0}
 $('wmsh').addEventListener('input',e=>{if(e.target.id==='wmq'){$('wml').innerHTML=wmPick(e.target.value);$('wml').scrollTop=0}});
 $('wmsh').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.wmp;if(!k||!WM)return;const i=WM.add.indexOf(k);if(e.target.checked){if(i<0)WM.add.push(k);delete WM.off[k]}else if(i>=0)WM.add.splice(i,1)});
-$('wmsh').addEventListener('click',e=>{if(e.target.id==='wmok'||e.target===$('wmsh')){$('wmsh').classList.remove('show');wmDraw()}});
+/* v661：按「儲存」時有對到想買 → 先問。可以取消勾（不拿掉）、改「對到哪一項」（同名不同款時常常對錯），按「拿掉並儲存」才動 */
+function wmAsk(){const S=wmSel(),W=wmWish();WM.ask=S.map(x=>x.k);
+  const opts=k=>{const cur0=(S.find(x=>x.k===k)||{}).nix;return cur.items.map((i,ix)=>`<option value="${ix}"${ix===cur0?' selected':''}>${esc(wmLab(ix))}</option>`).join('')+`<option value="-1"${cur0===-1?' selected':''}>不換商品照（只從想買拿掉）</option>`};
+  $('wmbx').innerHTML=`<div style="font-weight:700;font-size:17px;margin:0 4px 6px">要從「想買」拿掉這${S.length>1?' '+S.length+' ':'一'}件嗎？</div><div class="msg" style="margin:0 4px 10px">打勾的會從想買拿掉，對到的那一項商品照換成想買那張。對錯的話，改「對到」。</div><div id="wml">${S.map(x=>{const w=W.find(z=>z.k===x.k);if(!w)return'';return `<div class="wmr" style="cursor:default"><input type="checkbox" data-wmc="${esc(x.k)}" checked><span class="wmi">${wmPic(w)}</span><span class="wmt"><b>${esc(w.it.name||'（沒有名字）')}</b><small style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">對到 <select data-wms="${esc(x.k)}" class="wmsel">${opts(x.k)}</select></small></span></div>`}).join('')}</div><button type="button" class="btn pri" id="wmgo" style="width:100%;margin-top:10px;text-align:center">拿掉並儲存</button><button type="button" class="btn" id="wmno" style="width:100%;text-align:center">不要動想買，只存訂單</button><button type="button" class="btn" id="wmback" style="width:100%;text-align:center;margin-bottom:0">取消，回去改</button>`;
+  $('wmsh').classList.add('show');$('wml').scrollTop=0}
+$('wmsh').addEventListener('click',e=>{const id=e.target.id;
+  if(id==='wmok'||(e.target===$('wmsh')&&!WM.ask)){$('wmsh').classList.remove('show');wmDraw();return}
+  if(id==='wmback'||(e.target===$('wmsh')&&WM.ask)){WM.ask=null;$('wmsh').classList.remove('show');wmDraw();return}
+  if(id==='wmgo'||id==='wmno'){if(id==='wmno')(WM.ask||[]).forEach(k=>{WM.off[k]=1});WM.ask=null;WM.ok=true;$('wmsh').classList.remove('show');const b=MO.querySelector('#sv');if(b)b.click();return}});
+$('wmsh').addEventListener('change',e=>{const d=e.target.dataset||{};if(!WM)return;if(d.wmc){if(e.target.checked)delete WM.off[d.wmc];else WM.off[d.wmc]=1}if(d.wms!==undefined)WM.map[d.wms]=+e.target.value});
 /* v607：這個商品（同分類、同名、同角色）有被砍單的紀錄 → 商品頁也列出來，跟其他幾筆排在一起：灰色、名字和價格劃掉、標「✂️ 砍單」。
    不算件數、不算成本（被砍單的本來就不在收藏和統計裡，這裡只是顯示）。點了開那筆被砍單紀錄 */
 function cutCards(cat,name,ch,skip){const k=nkey(String(name||'').replace(/\s*×\d+$/,''));if(!k)return '';
@@ -2315,7 +2326,7 @@ MO.addEventListener('click',ev=>{
   if(id==='cclc'){const m=cur.imgs[cur.cover];busyBtn(b,'⏳ 清理中…');cleanCut(m.s).then(t=>{m.s=t;drawEd();toast('✓ 已清掉殘影')});return}
   if(id==='undo'){const m=cur.imgs[cur.cover];m.s=m.o;delete m.o;drawEd();toast('已還原原圖')}
   if(b.dataset.wok){delete cur.tot;upd();return}
-  if(id==='sv'){{const rv=relNorm(cur.rel);if(rv===null){toast('發售年份看不懂，請填像 2025 或 2025/3，或清空');const el=MO.querySelector('input[data-f="rel"]');if(el){el.scrollIntoView({block:'center'});el.focus()}return}if(rv)cur.rel=rv;else delete cur.rel}const wmS=wmSel();delete cur._new;delete cur._sd;delete cur._wb;delete cur.chk;delete cur.tot;const cutFrom=cur._cutFrom;delete cur._cutFrom;if(cur.cut&&cur.status!=='wish')delete cur.cut;derive(cur);cur.items=cur.items.filter((i,n)=>i.name||+i.price||n===0);if(!writable(true))return;const i=items.findIndex(x=>x.id===cur.id),me=cur;let wn=0;
+  if(id==='sv'){{const rv=relNorm(cur.rel);if(rv===null){toast('發售年份看不懂，請填像 2025 或 2025/3，或清空');const el=MO.querySelector('input[data-f="rel"]');if(el){el.scrollIntoView({block:'center'});el.focus()}return}if(rv)cur.rel=rv;else delete cur.rel}if(cur._new&&WM&&WM.id===cur.id&&!WM.ok&&wmSel().length){wmAsk();return}const wmS=wmSel();if(WM)WM.ok=false;delete cur._new;delete cur._sd;delete cur._wb;delete cur.chk;delete cur.tot;const cutFrom=cur._cutFrom;delete cur._cutFrom;if(cur.cut&&cur.status!=='wish')delete cur.cut;derive(cur);cur.items=cur.items.filter((i,n)=>i.name||+i.price||n===0);if(!writable(true))return;const i=items.findIndex(x=>x.id===cur.id),me=cur;let wn=0;
     if(wishMulti(me)){me.items.forEach((it,k)=>{if(k>0&&!it._wid)it._wid=newOid()});const P=wishExplode(me),ids=new Set(P.slice(1).map(x=>x.id));items=items.filter(x=>!ids.has(x.id));const j=items.findIndex(x=>x.id===me.id);j<0?items.unshift(...P):items.splice(j,1,...P);wn=P.length}
     else{i<0?items.unshift(me):items[i]=me;f2fSync(me)}
     const cbd=cutFrom&&i<0?cutBuyDone(cutFrom):false,wmr=i<0?wmApply(me,wmS):0;
