@@ -595,7 +595,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v659・12/28';
+const APPV='v660・12/28';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1665,7 +1665,7 @@ function cutBuyDone(cf){const o=cf&&items.find(x=>x.id===cf.id);if(!o||!o.cut)re
   if(cf.mv&&cf.mv.length&&Array.isArray(o.imgs)){const cv=o.imgs[o.cover]||null,left=cf.mv.slice();o.imgs=o.imgs.filter(m=>{const j=left.indexOf(m.s);if(j<0)return true;left.splice(j,1);return false});const k=cv?o.imgs.indexOf(cv):-1;o.cover=k>=0?k:0}
   if(cf.q)o.items.forEach(it=>{if(Array.isArray(it.qs)){const j=it.qs.findIndex(x=>JSON.stringify(x)===cf.q);if(j>=0){it.qs.splice(j,1);if(!it.qs.length)delete it.qs}}});
   return true}
-/* v659：新增訂單時對「想買」。新的一筆（不是想買）的品項拿去跟想買比：比價裡有同一家（或連結一樣）、價格接近、名字像、角色一樣。
+/* v659：新增訂單時對「想買」。（v660：對到的商品照一律用想買那張）新的一筆（不是想買）的品項拿去跟想買比：比價裡有同一家（或連結一樣）、價格接近、名字像、角色一樣。
    對到的列在編輯頁「想買裡有這幾件」（預設打勾），也可以按「從想買挑」自己勾。按「儲存」時打勾的從想買拿掉；
    新品項沒照片的話，帶想買那筆的照片過去。被砍單紀錄不算想買、不會被拿掉 */
 let WM=null;/* {id:這筆編輯中的訂單, off:{key:1 取消勾的}, add:[key 自己挑的]}；key＝想買訂單 id＋'#'＋品項位置 */
@@ -1693,13 +1693,13 @@ function wmDraw(){const el=$('wmc');if(!el)return;if(!cur||!cur._new||cur.status
   const M=wmFind(cur),mk=new Set(M.map(c=>c.w.k)),A=WM.add.map(k=>W.find(w=>w.k===k)).filter(w=>w&&!mk.has(w.k)),named=cur.items.some(i=>String(i.name||'').trim());
   if(!M.length&&!A.length&&!named){el.hidden=true;el.innerHTML='';return}
   const row=(w,sub)=>`<label class="wmr"><input type="checkbox" data-wmk="${esc(w.k)}"${WM.off[w.k]?'':' checked'}><span class="wmi">${wmPic(w)}</span><span class="wmt"><b>${esc(w.it.name||'（沒有名字）')}</b><small>${sub}</small></span></label>`,N=M.length+A.length;
-  el.hidden=false;el.innerHTML=N?`<h3>💗 想買裡有${N>1?'這 '+N+' 件':'這一件'}，是同一件嗎？</h3><div class="wmh">打勾的，按「儲存」時會從「想買」拿掉</div>`+M.map(c=>row(c.w,esc(c.why.join('・'))+(cur.items.length>1?'・對到第 '+(c.nix+1)+' 項':''))).join('')+A.map(w=>row(w,'妳自己挑的')).join('')+`<button type="button" class="btn" id="wmpick">💗 從想買挑其他的</button>`
+  el.hidden=false;el.innerHTML=N?`<h3>💗 想買裡有${N>1?'這 '+N+' 件':'這一件'}，是同一件嗎？</h3><div class="wmh">打勾的，按「儲存」時會從「想買」拿掉，商品照換成想買那張（原本的移到訂單明細圖片）</div>`+M.map(c=>row(c.w,esc(c.why.join('・'))+(cur.items.length>1?'・對到第 '+(c.nix+1)+' 項':''))).join('')+A.map(w=>row(w,'妳自己挑的')).join('')+`<button type="button" class="btn" id="wmpick">💗 從想買挑其他的</button>`
     :`<div class="wmh" style="margin:0">💗 想買裡沒有對到這筆的</div><button type="button" class="btn" id="wmpick">從想買挑</button>`}
 function wmSel(){if(!cur||!cur._new||cur.status==='wish'||!WM||WM.id!==cur.id)return[];const W=wmWish(),M=wmFind(cur),mk=new Set(M.map(c=>c.w.k)),R=M.filter(c=>!WM.off[c.w.k]).map(c=>({k:c.w.k,nix:c.nix}));
   WM.add.forEach(k=>{if(!mk.has(k)&&!WM.off[k]&&W.some(w=>w.k===k))R.push({k,nix:cur.items.length===1?0:-1})});return R}
 function wmApply(me,S){if(!S||!S.length)return 0;const by={};let n=0;
   S.forEach(x=>{const j=x.k.lastIndexOf('#'),id=x.k.slice(0,j),ix=+x.k.slice(j+1),o=items.find(z=>z.id===id);if(!o||o===me||o.status!=='wish'||o.cut||!o.items[ix])return;
-    const wi=o.items[ix],ni=x.nix>=0?me.items[x.nix]:null,src=(wi.img&&wi.img.s)?wi.img:(cover(o)?{s:cover(o)}:null);if(ni&&!(ni.img&&ni.img.s)&&src)ni.img=JSON.parse(JSON.stringify(src));
+    const wi=o.items[ix],ni=x.nix>=0?me.items[x.nix]:null,src=(wi.img&&wi.img.s)?wi.img:(cover(o)?{s:cover(o)}:null);/* v660：想買的圖（多半去背好了）優先；新品項原本的圖（截圖自動裁的）移到訂單明細圖片 */if(ni&&src&&!(ni.img&&ni.img.s===src.s)){if(ni.img&&ni.img.s){if(!Array.isArray(me.imgs))me.imgs=[];if(!me.imgs.some(m=>m.s===ni.img.s))me.imgs.push({s:ni.img.s})}ni.img=JSON.parse(JSON.stringify(src));if(!ni.img.z)ni.img.z=1}
     (by[id]=by[id]||[]).push(ix);n++});
   Object.keys(by).forEach(id=>{const o=items.find(z=>z.id===id);if(!o)return;const rm=new Set(by[id]);o.items=o.items.filter((_,ix)=>!rm.has(ix));if(!o.items.length)items=items.filter(z=>z.id!==id)});
   return n}
