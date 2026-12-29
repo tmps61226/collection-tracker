@@ -600,7 +600,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v662・12/29';
+const APPV='v663・12/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -615,7 +615,10 @@ const today=()=>iso(new Date());
 const saleRecO=o=>!!o&&o.status==='sold'&&o.items.length>0&&(/[（(]賣出[）)]$/.test(o.src||'')||/[（(]賣出[）)]$/.test(o.seller||''));
 const idD=o=>{const m=/^o(\d{13})/.exec((o&&o.id)||'');return m?iso(new Date(+m[1])):''};
 /* v582：想買的「加入日期」存在 buyDate；改成預購／已到貨時，購買日期換成今天（原本的加入日期先記著，改回想買時還原） */
-function wishBuy(c){if(c.status!=='wish'||c.cut)return;c._wb=c.buyDate||'';c.buyDate=today();if(!c.start||c.start===c._wb)c.start=today()}
+function wishBuy(c){if(c.status!=='wish'||c.cut)return;c._wb=c.buyDate||'';c.buyDate=today();if(!c.start||c.start===c._wb)c.start=today();
+  /* v663：想買預設「還沒付、運費 0」；真的買了（改成已到貨／預購）才套一般新訂單的預設：已付清、網購運費 38 */if(c.pay==='unpaid'&&!(+c.deposit>0))c.pay='paid';if(c===cur&&!(+c.ship>0)&&!c.f2f&&!c.fsc&&shipDefOk(Object.assign({},c,{status:'pre'}))){c.ship=SHIPDEF;c._sd=1}}
+/* v663：新的一筆是想買：還沒付、運費 0（之前會帶新訂單的「已付清、運費 38」） */
+function wishDef(c){c.pay='unpaid';c.deposit=0;if(c._sd)c.ship=0}
 /* v582：想買比價。其他家的價格存在品項的 qs：[{s:社群／賣家, p:價格（跟這筆同幣別）, l:連結, n:備註}]；
    這筆本身的賣家＋單價＋連結算「第一家」（k=-1），跟 qs 一起由便宜排到貴 */
 const qsN=v=>v===''||v==null||isNaN(+v)||+v<=0?null:+v,qsUrl=l=>/^https?:\/\/\S+$/i.test(String(l||''));
@@ -2021,7 +2024,7 @@ function calFile(o){const d=o.eta.replace(/-/g,''),e=new Date(o.eta+'T00:00');e.
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//collection-tracker//TW','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+o.id+'-eta@collection-tracker','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+d2,'SUMMARY:'+icsEsc('📦 預購到貨：'+nm),'DESCRIPTION:'+icsEsc(desc),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('明天預計到貨：'+nm),'TRIGGER:-PT15H','END:VALARM','END:VEVENT','END:VCALENDAR'];
   return new File([L.join('\r\n')],'到貨提醒.ics',{type:'text/calendar'})}
 function calDl(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('已下載行事曆檔，打開它就能加到行事曆')}
-const GJB_SHIP=38,SHIPDEF=38,shipDefOk=o=>(o.cur||'TWD')==='TWD'&&!['門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的'].includes(o.src);
+const GJB_SHIP=38,SHIPDEF=38,shipDefOk=o=>o.status!=='wish'&&(o.cur||'TWD')==='TWD'&&!['門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的'].includes(o.src);
 let EDSNAP='',EDAIO=false;const edNow=()=>{try{return JSON.stringify(cur)}catch(e){return''}};
 /* v624：把一筆（或在單件頁時那一件）複製成新的一筆，打開編輯畫面讓她改日期、店家、價錢；按儲存才真的新增，按取消什麼都不會留下 */
 function cpNewOpen(o0,ix){if(!writable(true)||!o0)return;
@@ -2269,6 +2272,7 @@ MO.addEventListener('click',ev=>{
     }
     if(b.dataset.k==='status'&&v!==prev){if(prev==='wish')wishBuy(cur);else if(v==='wish'&&cur._wb!=null){cur.buyDate=cur._wb;delete cur._wb}}
     cur[b.dataset.k]=v;
+    if(b.dataset.k==='status'&&v==='wish'&&prev!=='wish'&&cur._new)wishDef(cur);
     if(b.dataset.k==='status'){if(v==='have'&&!cur.recvDate&&prev==='pre'&&!cur._new)cur.recvDate=today();if(v==='sold'&&!cur.soldDate&&!cur.nsd)cur.soldDate=today()}
     if(b.dataset.k==='unit'){const x=calcEta(cur.start,cur.dur,cur.unit);if(x)cur.eta=x}
     drawEd();return}
@@ -5263,7 +5267,7 @@ $('sheet').addEventListener('click',e=>{
   if(b.dataset.n==='merge'){mgMode='';mgSel=[];mgQ='';drawMg();$('mg').classList.add('show');return}
   openEd();
   if(b.dataset.n==='have'){cur.status='have';cur.recvDate='';cur.buyDate='';cur.src='門市／實體店';cur.pay='paid';if(cur._sd&&!shipDefOk(cur)){cur.ship=0;delete cur._sd}/* 門市買的不預設運費 38 */drawEd()}
-  if(b.dataset.n==='wish'){cur.status='wish';cur.src='';cur.buyDate=today();drawEd()}
+  if(b.dataset.n==='wish'){cur.status='wish';cur.src='';cur.buyDate=today();wishDef(cur);drawEd()}
 });
 
 /* ===== 批次匯入檔案新增商品 ===== */
