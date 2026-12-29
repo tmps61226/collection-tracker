@@ -624,7 +624,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v674・12/29';
+const APPV='v675・12/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1313,7 +1313,7 @@ const imInfo=im=>{const k=im.getAttribute('data-ir');let e=k?RAT.get(k):im.__rm;
 const shReq=(r,m,h,W,Z)=>{const w=Math.min(W,h/r),hh=Math.min(h,W*r),x0=2+(W-w)/2;let q=hh;Z.forEach(([a,b,zb])=>{for(let j=0;j<MKN;j++)for(let i=0;i<MKN;i++){if(m&&m[j*MKN+i]!=='1')continue;const c0=x0+i*w/MKN,c1=c0+w/MKN;if(c1<=a||c0>=b)continue;q=Math.max(q,zb+hh-j*hh/MKN)}});return [q,hh]};
 /* v673：每排最高就是 v671 那樣的高度（一個畫面放得下 4 排）；標籤會壓到圖時，把那張圖縮小，不把整排拉高 */
 function shfFit(shf){if(!shf||!shf.closest||!shf.closest('.cab.g1'))return;if(!SHMQ.matches){shf.style.removeProperty('--bh');shf.querySelectorAll('.si').forEach(si=>si.style.removeProperty('--ih'));return}const S=[...shf.querySelectorAll('.sc:not(.em)>.si')];if(!S.length)return;const Wb=S[0].clientWidth,W=Wb-4;if(!(W>0))return;const Hc=Math.round(W*0.92+21);let mx=0,unk=false;
- S.forEach(si=>{const sc=si.parentElement,bd=sc.querySelector(':scope>.bds'),hb=si.querySelector('.hb'),Z=[];if(bd&&bd.children.length)Z.push([0,bd.offsetWidth+4,bd.offsetHeight+4]);if(hb)Z.push([Wb-hb.offsetWidth-4,Wb,hb.offsetHeight+3]);
+ S.forEach(si=>{const sc=si.parentElement,bd=sc.querySelector(':scope>.bds'),hb=si.querySelector('.hb'),Z=[];/* v675：她說預購和眼睛可以壓到一點點商品（像日／韓圓圈那樣）：只留標籤一半的高度不壓圖，標籤就比較靠近商品 */if(bd&&bd.children.length)Z.push([0,bd.offsetWidth+2,Math.round(bd.offsetHeight*0.5)]);if(hb)Z.push([Wb-hb.offsetWidth-2,Wb,Math.round(hb.offsetHeight*0.5)]);
   const im=si.querySelector('img');if(!im){mx=Math.max(mx,W*0.5+(Z.length?20:0));return}const e=imInfo(im);if(!e){unk=true;return}const r=e[0],m=e[1];
   let h=Math.min(Hc,W*r),R=shReq(r,m,h,W,Z);if(R[0]>Hc){let lo=W*0.3,hi=h;for(let t=0;t<10;t++){const mid=(lo+hi)/2;if(shReq(r,m,mid,W,Z)[0]<=Hc)lo=mid;else hi=mid}h=lo;R=shReq(r,m,h,W,Z)}
   si.style.setProperty('--ih',Math.floor(R[1]>=Math.min(Hc,W*r)-0.5?Hc:R[1])+'px');mx=Math.max(mx,Math.min(Hc,R[0]))});
