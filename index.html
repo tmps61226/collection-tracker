@@ -573,8 +573,20 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 .wmsel{font-size:14px;max-width:100%;padding:3px 6px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--tx)}
 .wmq{width:100%;box-sizing:border-box;margin:0 0 6px;padding:9px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font-size:16px}
 
-/* v666：兩個提醒不固定（往下滑時讓出空間給櫃子）；標題列固定，往下滑時縮小 */
-#arpk{position:relative}
+/* v666：兩個提醒不固定（往下滑時讓出空間給櫃子）；標題列固定，往下滑時縮小。v667：提醒捲上去時要在分頁／工具列下面，不能蓋住它們 */
+#arpk{position:relative;z-index:1}
+/* v667：手機上櫃子一個畫面放得下 4 排（參考別的收藏 App）：「預購中」標籤疊在照片左上、角色／件數小標籤疊在照片下緣、品名一行、價格小一點、層板間距縮小 */
+@media (max-width:600px){
+.cab.g1 .shf{padding-top:5px;margin-bottom:6px}
+.cab.g1 .sc .bds{position:absolute;top:1px;left:1px;margin:0;min-height:0;z-index:4}
+.cab.g1 .sc .bds .bd{font-size:9.5px;line-height:1.45;padding:0 4px}
+.cab.g1 .sc:not(.em)>.si{order:1;aspect-ratio:1/0.92}
+.cab.g1 .sc:not(.em)>.pcw{order:2;margin:-15px 0 0;position:relative;z-index:3;text-align:left;padding-left:1px;white-space:nowrap;overflow:hidden;pointer-events:none}
+.cab.g1 .sc .pch{font-size:9.5px;line-height:1.45;padding:0 4px;box-shadow:0 0 0 1px #fff}
+.cab.g1 .sc:not(.em)>.nm{order:3}
+.cab.g1 .sc .nm.nm2{-webkit-line-clamp:1;font-size:11.5px;padding-top:3px;line-height:1.25}
+.cab.g1 .sc:not(.em)>.pr{order:4;font-size:12.5px;padding-bottom:3px;line-height:1.2}
+}
 .top.cmp{padding:0 0 3px}.top.cmp .circ{width:34px;height:34px}.top.cmp .circ svg{width:18px;height:18px}.top.cmp .ttl{font-size:19px;padding:0;line-height:1.2}.top.cmp .dt{font-size:11px;margin-top:0}.top.cmp .hcol{height:16px;line-height:16px;width:24px;font-size:9px}.top.cmp.hc{row-gap:0}
 </style></head><body>
 <div class="w">
@@ -604,7 +616,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v666・12/29';
+const APPV='v667・12/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
