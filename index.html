@@ -628,7 +628,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v678・12/29';
+const APPV='v679・12/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1477,8 +1477,9 @@ function render(){QMG=0;try{cloudUI()}catch(e){}
    window.GRP=cells.filter(c=>c.grp)}
   if(fMode){const RK={pre:0,unpaid:1,tohand:1,given:2},st=c=>{const it=fitOf(c);return it?RK[flSt(c.o,it)]:1},dt=c=>c.o.eta||c.o.recvDate||c.o.buyDate||'';cells.sort((a,b)=>st(a)-st(b)||(st(a)===0?dt(a).localeCompare(dt(b)):dt(b).localeCompare(dt(a))))}
   else{const isP1=c=>c.o.status==='pre'&&c.st!=='have'&&!c.tag,isP=c=>c.grp?c.grp.some(isP1):isP1(c);const ev=c=>(c.grp?c.grp.filter(isP1):[c]).reduce((m,x)=>{const e=x.o.eta||'';return e>m?e:m},''),pc=cells.filter(isP).map((c,i)=>[c,i]).sort((x,y)=>ev(y[0]).localeCompare(ev(x[0]))||x[1]-y[1]).map(x=>x[0]);cells.splice(0,cells.length,...pc,...cells.filter(c=>!isP(c)));{const so0=c=>c.grp?c.grp.every(m=>m.tag==='已售出'):c.tag==='已售出';cells.splice(0,cells.length,...cells.filter(c=>!so0(c)),...cells.filter(so0))}}
-  /* v678：自己排：先照「購買日（新→舊）」畫面上的順序排好（預購在前…跟平常一樣），再照她拖好的順序（S.ord）；還沒排過的（新加的）放最前面 */
-  if(!fMode&&so==='mine'){const L0=ORD.on?ORD.keys:(Array.isArray(S.ord)?S.ord:[]),R=new Map(L0.map((k,i)=>[k,i])),ix0=new Map(cells.map((c,i)=>[c,i])),rk=c=>{const k=ordK(c);return R.has(k)?R.get(k):-1};cells.sort((x,y)=>rk(x)-rk(y)||ix0.get(x)-ix0.get(y))}
+  /* v678／v679：自己排：先照「購買日（新→舊）」畫面上的順序排好（預購在前、已售出在後，跟平常一樣），再把她排過的那些照她的順序填回它們原本佔的位置；
+     沒排過的（新加的、排的時候被篩選藏起來的，例如已售出）留在購買日順序原本的位置，不會全部跑到最前面 */
+  if(!fMode&&so==='mine'){const L0=ORD.on?ORD.keys:(Array.isArray(S.ord)?S.ord:[]),R=new Map(L0.map((k,i)=>[k,i])),rk=c=>{const k=ordK(c);return R.has(k)?R.get(k):-1},rd=cells.filter(c=>rk(c)>=0).sort((x,y)=>rk(x)-rk(y));let qi=0;for(let i=0;i<cells.length;i++)if(rk(cells[i])>=0)cells[i]=rd[qi++]}
   /* v635：多選時，選了的固定排在最上面；換搜尋、換篩選也還在（搜不到的也會補出來），方便繼續找名字不一樣的那一件 */
   PINN=0;let selOn=false;try{selOn=selMode&&selSet.size>0}catch(e){}if(selOn&&!fMode&&!imgQ){const kOf=c=>c.grp?c.grp.map(x=>x.o.id+'|'+x.ix):[c.o.id+'|'+c.ix],pin=cells.filter(c=>kOf(c).every(k=>selSet.has(k))),have=new Set(pin.flatMap(kOf)),need=new Map();
     selSet.forEach(k=>{if(have.has(k))return;const j=k.lastIndexOf('|'),id=k.slice(0,j);if(!need.has(id))need.set(id,new Set());need.get(id).add(k)});
