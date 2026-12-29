@@ -626,7 +626,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
 const APPV='v673・12/29';
 
-const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
+const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','寶寶','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
 const PAY={unpaid:'未付款',deposit:'已付訂金',paid:'已付清',cod:'貨到付款'},FS={unrel:'未發售',rel:'已發售'},ST={wish:'想買',pre:'預購中',have:'已到貨',sold:'已售出'};
 let fMode=false,flTab='all',itT=0,items=[],S={cats:['漢頓','玩具','衣服','隱形眼鏡','化妝品'],cardFee:1.5,rates:{TWD:1,JPY:.21,CNY:4.5,KRW:.023,USD:31,HKD:4}},view='shelf',cur=null;
@@ -1115,8 +1115,8 @@ function wishSplitAll(){let n=0;const out=[];items.forEach(o=>{if(wishMulti(o)){
 /* 發售時間 o.rel：只填年份「2025」，或年月「2025-03」（舊資料）。relNorm 看不懂回傳 null，空白回傳 '' */
 const relNorm=v=>{v=String(v==null?'':v).trim().replace(/[年月／.\-]/g,'/').replace(/\/+$/,'').replace(/^(\d{4})(\d{1,2})$/,'$1/$2');if(!v)return'';const m=v.match(/^(\d{4})(?:\/(\d{1,2}))?(?:\/\d{1,2})?$/);if(!m||+m[1]<1970||+m[1]>2100)return null;if(!m[2])return m[1];if(+m[2]<1||+m[2]>12)return null;return m[1]+'-'+String(+m[2]).padStart(2,'0')};
 const relShow=v=>{const m=String(v||'').match(/^(\d{4})(?:-(\d{1,2}))?/);return m?(m[2]?m[1]+'/'+(+m[2]):m[1]):''};
-/* 朋友送我／寶寶買的：價格只是參考價值，不算成本、不算總投入 */
-const GIFTS=['朋友送我','寶寶買的'],giftO=o=>!!o&&GIFTS.includes(o.src),giftL=o=>o&&o.src==='寶寶買的'?['💝','寶寶買的']:['🎁','朋友送的'];
+/* 寶寶（v673 起「寶寶買的」和「朋友送我」合併成「寶寶」；舊名字照樣算送的）：價格只是參考價值，不算成本、不算總投入 */
+const GIFTS=['寶寶','寶寶買的','朋友送我'],giftO=o=>!!o&&GIFTS.includes(o.src),giftL=o=>['🎁','寶寶'];
 const total=o=>giftO(o)?0:sub(o)+shipX(o);
 function fixPaid(){const l=items.filter(o=>(o.status==='have'||o.status==='sold')&&o.pay!=='paid');if(!l.length)return 0;return putPrev().then(sid=>{if(!sid)return snapFail();l.forEach(o=>{o.pay='paid';o.deposit=0});save({undo:sid});return l.length})}
 /* 付款和到貨分開：有記錄付款狀態就照記錄；舊資料已到貨／已售出但沒記錄付款的，沿用舊版當作已付清，但畫面標「付款未記錄」 */
@@ -2073,7 +2073,7 @@ function calFile(o){const d=o.eta.replace(/-/g,''),e=new Date(o.eta+'T00:00');e.
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//collection-tracker//TW','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+o.id+'-eta@collection-tracker','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+d2,'SUMMARY:'+icsEsc('📦 預購到貨：'+nm),'DESCRIPTION:'+icsEsc(desc),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('明天預計到貨：'+nm),'TRIGGER:-PT15H','END:VALARM','END:VEVENT','END:VCALENDAR'];
   return new File([L.join('\r\n')],'到貨提醒.ics',{type:'text/calendar'})}
 function calDl(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('已下載行事曆檔，打開它就能加到行事曆')}
-const GJB_SHIP=38,SHIPDEF=38,shipDefOk=o=>o.status!=='wish'&&(o.cur||'TWD')==='TWD'&&!['門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的'].includes(o.src);
+const GJB_SHIP=38,SHIPDEF=38,shipDefOk=o=>o.status!=='wish'&&(o.cur||'TWD')==='TWD'&&!['門市／實體店','日本現場','朋友幫買','寶寶','朋友送我','寶寶買的'].includes(o.src);
 let EDSNAP='',EDAIO=false;const edNow=()=>{try{return JSON.stringify(cur)}catch(e){return''}};
 /* v624：把一筆（或在單件頁時那一件）複製成新的一筆，打開編輯畫面讓她改日期、店家、價錢；按儲存才真的新增，按取消什麼都不會留下 */
 function cpNewOpen(o0,ix){if(!writable(true)||!o0)return;
@@ -2912,7 +2912,7 @@ function drawSet(){
     <div class="cr"><input id="newcat" placeholder="新增分類名稱"><button id="addcat" style="color:var(--ac)">新增</button></div></div>
   <div class="cd"><h3>標籤（娃娃、扭蛋、公仔、小物…）</h3>${KD().map((k,i)=>`<div class="cr"><input data-ki="${i}" value="${esc(k)}">${i?`<button data-kt="${i}">置頂</button>`:''}<button data-kd="${i}">刪除</button></div>`).join('')}<div class="cr"><input id="newkind" placeholder="新增標籤"><button id="addkind">新增</button></div><div class="msg">每個品項可以在編輯頁選標籤，首頁會顯示目前分類（例如漢頓）裡各標籤的總數，點數字卡可以只看那個標籤。新增商品打品名時會自動帶入，帶錯可以直接改。</div></div>
   <div class="cd"><h3>角色（美樂蒂、漢頓…）</h3>${CH().map((k,i)=>`<div class="cr"><input data-chi="${i}" value="${esc(k)}">${i?`<button data-cht="${i}">置頂</button>`:''}<button data-chd="${i}">刪除</button></div>`).join('')}<div class="cr"><input id="newchar" placeholder="新增角色"><button id="addchar">新增</button></div><div class="msg">品項編輯頁可以選角色，首頁會出現角色數字卡，點一下只看那個角色。</div></div>
-  <div class="cd"><h3>購買來源</h3>${SRC.slice(0,-1).filter(x=>!(S.srcHide||[]).includes(x)).map(c=>`<div class="cr"><input value="${esc(c)}" ${GIFTS.includes(c)?'readonly style="color:var(--mu)"':`data-sr="${esc(c)}" maxlength="20" enterkeyhint="done"`}><button data-bd="${esc(c)}">刪除</button></div>`).join('')}${(S.srcX||[]).map((c,i)=>`<div class="cr"><input value="${esc(c)}" data-sr="${esc(c)}" maxlength="20" enterkeyhint="done"><button data-xd="${i}">刪除</button></div>`).join('')}<div class="cr"><input id="newsrc" placeholder="新增來源（例如：Yahoo拍賣）"><button id="addsrc">新增</button></div><div class="msg">名字可以直接點進去改，用這個來源的訂單和比價會一起改（「朋友送我」「寶寶買的」是固定的，不能改）。刪除後，已經用這個來源的訂單不受影響。比價「加一家」的平台也是用這份清單。${(S.srcHide||[]).length?'<button id="srcreset" class="chip">還原已刪除的內建來源</button>':''}</div></div>
+  <div class="cd"><h3>購買來源</h3>${SRC.slice(0,-1).filter(x=>!(S.srcHide||[]).includes(x)).map(c=>`<div class="cr"><input value="${esc(c)}" ${GIFTS.includes(c)?'readonly style="color:var(--mu)"':`data-sr="${esc(c)}" maxlength="20" enterkeyhint="done"`}><button data-bd="${esc(c)}">刪除</button></div>`).join('')}${(S.srcX||[]).map((c,i)=>`<div class="cr"><input value="${esc(c)}" data-sr="${esc(c)}" maxlength="20" enterkeyhint="done"><button data-xd="${i}">刪除</button></div>`).join('')}<div class="cr"><input id="newsrc" placeholder="新增來源（例如：Yahoo拍賣）"><button id="addsrc">新增</button></div><div class="msg">名字可以直接點進去改，用這個來源的訂單和比價會一起改（「寶寶」是固定的，不能改）。刪除後，已經用這個來源的訂單不受影響。比價「加一家」的平台也是用這份清單。${(S.srcHide||[]).length?'<button id="srcreset" class="chip">還原已刪除的內建來源</button>':''}</div></div>
   <div class="cd"><h3>商品圖</h3><button class="btn" id="bgall">✂️ 全部商品去背</button><div class="msg">替還沒去背的商品圖一次去背，櫃子會更好看。需要網路，張數多時請保持畫面開著。</div></div>
   <div class="cd"><h3>☁️ 雲端同步（你自己的私人 GitHub）</h3><div class="msg" style="margin:0 0 8px">${syncMsg()}</div>
     <div class="fr"><span>金鑰</span><input id="ghtok" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(GH().t)}"></div>
