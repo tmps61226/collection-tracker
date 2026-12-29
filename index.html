@@ -579,9 +579,9 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 /* v671：隱藏用的眼睛：這排有「預購」那類標籤時照舊在標籤那排右邊；整排都沒有時，標籤那排不留空，眼睛放在照片框右上角（去背圖右上角通常是空的）；整排都沒有「預購」那類標籤時，上面那排不留空；每排照片框高度跟著這排最高的圖（shfFit） */ /* v670：角色／款式／件數標籤不放櫃子，只在品名後面放「代喊」；照片框 1:0.92（往下滑時分類按鈕那排收起來，空出來的高度給照片）；日／韓圓圈不再往下超出照片框（不壓到品名）；滑動停下來時自動對齊到一排的開頭 */ /* v667：手機上櫃子一個畫面放 4 排。照片框 1:0.78（v669 從 0.7 放大，一個畫面還是 4 排）；金額：外幣訂單照舊兩行（上面灰色小字外幣原價、下面紅色加完所有費用的台幣）；台幣訂單只放一個加完所有費用的台幣（灰色）。其他照舊：上面「預購」、日／韓圓圈在照片左下角、兩行品名、角色款式標籤（放不下照舊換行）；隱藏用的眼睛移到「預購」那一排的右邊，不擋照片；層板之間的空隙縮小、層板變薄（不壓到上下兩排） */
 @media (max-width:600px){
 .cab.g1 .shf{padding:2px 0 2px;margin-bottom:7px}.cab.g1 .shf::after{height:5px;bottom:-6px}
-.cab.g1 .sc .bds{min-height:20px;margin:0 0 1px 1px;flex-wrap:wrap;gap:2px}.cab.g1 .shf:not(:has(.bds>*)) .bds{display:none}.cab.g1 .shf[style*="--bh"] .sc:not(.em)>.si{aspect-ratio:auto;height:var(--bh)}.cab.g1 .sc .dhn{display:inline-block;font:600 9px/13px -apple-system,system-ui,sans-serif;padding:0 4px;border-radius:7px;background:#ece6f5;color:#6a5a8e;margin-left:3px;vertical-align:1px;white-space:nowrap}.cab.g1 .sc .nm.nm2:has(.dhn){-webkit-line-clamp:3}.cab.g1 .sc .pcw{display:none!important}
+.cab.g1 .sc>.bds{position:absolute;top:0;left:1px;z-index:3;margin:0;min-height:0;max-width:calc(100% - 28px);flex-wrap:wrap;gap:2px}.cab.g1 .shf[style*="--bh"] .sc:not(.em)>.si{aspect-ratio:auto;height:var(--bh)}.cab.g1 .shf[style*="--ih"] .si>img{top:auto;bottom:0;height:min(100%,var(--ih))}.cab.g1 .sc .dhn{display:inline-block;font:600 9px/13px -apple-system,system-ui,sans-serif;padding:0 4px;border-radius:7px;background:#ece6f5;color:#6a5a8e;margin-left:3px;vertical-align:1px;white-space:nowrap}.cab.g1 .sc .nm.nm2:has(.dhn){-webkit-line-clamp:3}.cab.g1 .sc .pcw{display:none!important}
 .cab.g1 .sc .bd{font-size:9.5px;line-height:15px;padding:0 4px}
-.cab.g1 .si>.hb{top:0;right:0;width:22px;height:22px}.cab.g1 .shf:has(.bds>*) .si>.hb{top:-21px}
+.cab.g1 .si>.hb{top:0;right:0;width:22px;height:22px;z-index:3}
 .cab.g1 .sc>.hb svg{width:14px;height:14px}
 .cab.g1 .sc:not(.em)>.si{aspect-ratio:1/0.92}
 .cab.g1 .sc .edo{width:15px;height:15px;font-size:9px;bottom:calc(var(--edb,0px) + 1px)}
@@ -596,7 +596,7 @@ html:has(.cab.g1){scroll-snap-type:y proximity;scroll-padding-top:calc(env(safe-
 .cab.g1 .sc .pr.fx:not(:has(.tw)),.cab.g1 .sc .pr.fx .tw{color:#c4705c}
 .cab.g1 .sc .pr .tw.npt{font-size:10px}
 }
-.si>.hb{top:4px;right:4px} .dhn{display:none} .chh #chips{visibility:hidden;opacity:0} #chips{transition:opacity .18s} .bar,#fpn{transition:top .18s}</style></head><body>
+.si>.hb{top:4px;right:4px} .dhn{display:none} .pmk{display:inline-flex;align-items:center;justify-content:center;width:24px;height:16px;border-radius:8px;vertical-align:-3px}.pmk+*{margin-left:3px}.pmk svg{width:12px;height:12px}.pmk.h{background:#fde3ea;color:#e8798f}.pmk.h svg{fill:#e8798f}.pmk.g{background:#f1e7d8;color:#a07a4c} .avm{font-style:normal;font-size:.85em;margin-right:1px;opacity:.8} .pr .tw.npq{color:#a39a8e!important} .chh #chips{visibility:hidden;opacity:0} #chips{transition:opacity .18s} .bar,#fpn{transition:top .18s}</style></head><body>
 <div class="w">
   <div class="top"><button class="circ" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button><div><div class="ttl" id="ttl">收藏櫃</div><div class="dtr"><div class="dt" id="dt"></div><button type="button" class="hcol" id="hcol" aria-label="收起或展開上方資訊">▴</button></div></div><div class="tr"><button class="circ" id="cloud" aria-label="上傳到雲端" hidden></button><button class="circ" id="eye" aria-label="隱藏金額"></button></div></div>
   <div id="stats"></div>
@@ -624,7 +624,7 @@ html:has(.cab.g1){scroll-snap-type:y proximity;scroll-padding-top:calc(env(safe-
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v671・12/29';
+const APPV='v672・12/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1196,6 +1196,9 @@ const OPC=['JPY','KRW','USD','CNY','HKD','TWD'],opCur=(o,i)=>OPC.includes(i&&i.o
 const isNP=i=>!!(i&&i.np)&&!(+i.price>0),NPT='<span class="tw npt">忘記價格</span>';
 /* v584：送的（沒有價格）但有填原價：卡片照一般價格的樣子顯示原價，前面加「送」，例如「送¥272」下一行「NT$56」 */
 const gfOp=c=>{const o=c.o,it=o&&o.items[c.ix>=0?c.ix:o.items.length===1?0:-1];if(!it||!(+it.op>0))return '';const k=opCur(o,it),v=+it.op,r=opRate(k);return `<span class="gfa"><i class="gfi gfs">送</i>${CUR[k]||''}${Math.round(v).toLocaleString()}</span>${k!=='TWD'&&r>0?'<span class="tw"><i class="nt">NT$</i>'+Math.round(v*r).toLocaleString()+'</span>':''}`};
+/* v672：櫃子上的「寶寶買的」「送的」「忘記價格」「均」不寫中文：寶寶買的＝粉紅愛心、送的／朋友送的＝禮物盒（小圓角標籤）、忘記價格＝NT$ ?、均價＝金額前面一個 ≈ */
+const ICH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.6-4.7-9.3-9.3C1.4 7.6 3.8 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.2 0 5.6 3.1 4.3 6.7-1.7 4.6-9.3 9.3-9.3 9.3z"/></svg>',ICG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="17" height="11" rx="1.6"/><path d="M2.5 9.5h19M12 9.5v11M12 9.5C10.6 6 6.2 5 6.2 7.6 6.2 9 9 9.5 12 9.5zm0 0c1.4-3.5 5.8-4.5 5.8-1.9 0 1.4-2.8 1.9-5.8 1.9z"/></svg>';
+const cpS=c=>{if(c.gift){const bb=c.gift[1]==='寶寶買的',mk='<span class="pmk '+(bb?'h':'g')+'" role="img" aria-label="'+esc(c.gift[1])+'">'+(bb?ICH:ICG)+'</span>';if(!(c.price>0)){const op=gfOp(c);return op?op.replace('<i class="gfi gfs">送</i>',mk):mk}return mk+pp(c.o,c.price,0)}if(c.np)return '<span class="tw npq"><i class="nt">NT$</i> ?</span>';if(c.avgNT!=null&&!c.cu)return (c.grp&&c.gmc?'':money(c.o,c.price))+'<span class="tw"><i class="avm">≈</i><i class="nt">NT$</i>'+Math.round(c.avgNT).toLocaleString()+'</span>';return cp(c)};
 const gfP=c=>!(c.price>0)?(gfOp(c)||`<span class="tw" style="color:var(--mu);font-size:12px;white-space:nowrap">${c.gift[0]} ${c.gift[1]}</span>`):`<i class="gfi">${c.gift[0]}</i>`+pp(c.o,c.price,0);
 const cp=c=>c.gift?gfP(c):c.np?NPT:c.avgNT!=null&&!c.cu?/* v658：列表也顯示均價；同一格混了不同幣別時，原幣別金額加不起來，只顯示均價 */(c.grp&&c.gmc?'':money(c.o,c.price))+`<span class="tw"><i class="nt">NT$</i>${Math.round(c.avgNT).toLocaleString()}<i style="font-style:normal;font-size:10px;margin-left:2px">均</i></span>`:c.cu?`<span class="tw" style="color:var(--mu)">賣出 NT$${Math.round(c.sp).toLocaleString()}</span>`:c.grp&&c.twg!=null?gpp(c):pp(c.o,c.price,cTx(c));
 /* 合成一格的同名商品：台幣金額是每一筆各自換算後加總。不同幣別的訂單混在一起時只顯示台幣（以前會把日幣數字直接當台幣加進去） */
@@ -1297,10 +1300,19 @@ function edoFit(im){const si=im&&im.parentElement;if(!si||!si.classList||!si.cla
 const edoAll=()=>{const m=document.getElementById('main');if(!m)return;m.querySelectorAll('.si>img').forEach(im=>{if(im.complete)edoFit(im)});
   /* 想買那頁沒照片的卡：標籤一樣不超出白色卡片 */m.querySelectorAll('.stk .sc .si').forEach(si=>{if(si.querySelector('img')||!si.querySelector('.edo'))return;edoNo(si)})};
 document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='IMG')edoFit(t)},true);
-/* v671：手機櫃子每一排的照片框高度＝這一排最高的那張圖（不會每格上面都空一塊）；照片最寬到格子寬、最高到上限（這排沒有「預購」那類標籤時，上限多 21 點給照片）。每張圖的長寬比記在這支手機（imgRat），下次打開直接用，不會跳 */
-const RAT=(()=>{try{return new Map(JSON.parse(localStorage.getItem('imgRat')||'[]'))}catch(e){return new Map()}})();let RATT=0;const ratSave=()=>{clearTimeout(RATT);RATT=setTimeout(()=>{try{localStorage.setItem('imgRat',JSON.stringify([...RAT].slice(-5000)))}catch(e){}},1500)};
-const SHMQ=matchMedia('(max-width:600px)');
-function shfFit(shf){if(!shf||!shf.closest||!shf.closest('.cab.g1'))return;if(!SHMQ.matches){shf.style.removeProperty('--bh');return}const S=[...shf.querySelectorAll('.sc:not(.em)>.si')];if(!S.length)return;const W=S[0].clientWidth-4;if(!(W>0))return;const bd=!!shf.querySelector('.bds>*'),Hm=Math.round(W*0.92+(bd?0:21));let mx=0,unk=false;S.forEach(si=>{const im=si.querySelector('img');if(!im){mx=Math.max(mx,W*0.5);return}const k=im.getAttribute('data-ir');let r=k?RAT.get(k):null;if(r==null&&im.complete&&im.naturalWidth>3&&im.src!==BLANKIMG&&im.src!==MISSIMG){r=Math.round(im.naturalHeight/im.naturalWidth*1000)/1000;if(k){RAT.set(k,r);ratSave()}}if(r==null){unk=true;return}mx=Math.max(mx,Math.min(Hm,W*r))});const h=unk?Hm:Math.max(Math.round(W*0.5),Math.ceil(mx));if(shf.style.getPropertyValue('--bh')!==h+'px')shf.style.setProperty('--bh',h+'px')}
+/* v671／v672：手機櫃子每一排的照片框高度跟著這排的圖：照片最寬到格子寬、最高到上限。「預購」那類標籤和眼睛直接放在照片框的左上角／右上角；
+   每張圖記一張 12×12 的「哪裡有東西」小地圖（去背圖透明的地方是空的），算出標籤和眼睛底下真的沒有東西要多高，這排就多高，所以不會擋到圖、上面也不會白白空一塊。
+   長寬比和小地圖記在這支手機（imgRat2），下次打開直接用，不會跳 */
+const RAT=(()=>{try{return new Map(JSON.parse(localStorage.getItem('imgRat2')||'[]'))}catch(e){return new Map()}})();let RATT=0;const ratSave=()=>{clearTimeout(RATT);RATT=setTimeout(()=>{try{localStorage.setItem('imgRat2',JSON.stringify([...RAT].slice(-5000)))}catch(e){}},1500)};
+try{localStorage.removeItem('imgRat')}catch(e){}
+const SHMQ=matchMedia('(max-width:600px)'),MKN=12;
+const imMask=im=>{try{const cv=document.createElement('canvas');cv.width=MKN;cv.height=MKN;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,MKN,MKN);const d=g.getImageData(0,0,MKN,MKN).data;let o='';for(let i=0;i<MKN*MKN;i++)o+=d[i*4+3]>60?'1':'0';cv.width=cv.height=0;return o}catch(e){return null}};
+const imInfo=im=>{const k=im.getAttribute('data-ir');let e=k?RAT.get(k):im.__rm;if(e)return e;if(!(im.complete&&im.naturalWidth>3&&im.src!==BLANKIMG&&im.src!==MISSIMG))return null;e=[Math.round(im.naturalHeight/im.naturalWidth*1000)/1000,imMask(im)];if(k){RAT.set(k,e);ratSave()}else im.__rm=e;return e};
+function shfFit(shf){if(!shf||!shf.closest||!shf.closest('.cab.g1'))return;if(!SHMQ.matches){shf.style.removeProperty('--bh');shf.style.removeProperty('--ih');return}const S=[...shf.querySelectorAll('.sc:not(.em)>.si')];if(!S.length)return;const Wb=S[0].clientWidth,W=Wb-4;if(!(W>0))return;const Hm=Math.round(W*0.92+21);let mx=0,unk=false;
+ S.forEach(si=>{const sc=si.parentElement,bd=sc.querySelector(':scope>.bds'),hb=si.querySelector('.hb'),Z=[];if(bd&&bd.children.length)Z.push([0,bd.offsetWidth+3,bd.offsetHeight+3]);if(hb)Z.push([Wb-hb.offsetWidth-3,Wb,hb.offsetHeight+2]);
+  const im=si.querySelector('img');if(!im){mx=Math.max(mx,W*0.5+(Z.length?20:0));return}const e=imInfo(im);if(!e){unk=true;return}const r=e[0],m=e[1];let w,h;if(W*r<=Hm){w=W;h=W*r}else{h=Hm;w=Hm/r}const x0=2+(W-w)/2;let q=h;
+  Z.forEach(([a,b,zb])=>{for(let j=0;j<MKN;j++)for(let i=0;i<MKN;i++){if(m&&m[j*MKN+i]!=='1')continue;const c0=x0+i*w/MKN,c1=c0+w/MKN;if(c1<=a||c0>=b)continue;q=Math.max(q,zb+h-j*h/MKN)}});mx=Math.max(mx,q)});
+ const H=unk?Hm:Math.min(Hm+26,Math.max(Math.round(W*0.5),Math.ceil(mx)));if(shf.style.getPropertyValue('--bh')!==H+'px')shf.style.setProperty('--bh',H+'px');shf.style.setProperty('--ih',Hm+'px')}
 function shfAll(){const m=document.getElementById('main');if(m)m.querySelectorAll('.cab.g1 .shf').forEach(shfFit)}
 addEventListener('resize',()=>requestAnimationFrame(shfAll));
 document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.parentElement&&t.parentElement.classList.contains('si'))shfFit(t.closest('.shf'))},true);
@@ -1457,7 +1469,7 @@ function render(){QMG=0;try{cloudUI()}catch(e){}
   if(vw==='shelf'){
     const PR=shelfN();SHN=PR;const rows=[];for(let i=0;i<cells.length;i+=PR)rows.push(cells.slice(i,i+PR));
     const last=rows[rows.length-1];const fill=PR-last.length;
-    $('main').innerHTML=`<div class="cab g1" style="--sc:${PR}">${rows.map((r,ri)=>`<div class="shf"><div class="shr">${r.map(c=>`<div class="sc${c.hid?' hid':''}${fs!=='sold'&&(c.grp?c.grp.every(m=>m.tag==='已售出'):c.tag==='已售出')?' so':''}" data-id="${c.o.id}" data-ix="${c.ix}"${c.grp?` data-grp="${GRP.indexOf(c)}"`:''}><div class="bds">${cb(c)}${qsBd(c)}</div><div class="si">${c.img?`<img loading="lazy" decoding="async" ${IS(c.img,'t')} alt="">`:'<span style="font-size:11px;color:var(--mu)">無圖</span>'}${edO(c)}${c.grp?'':HB(c)}</div><div class="nm nm2">${nmW(edN(c.ed,shP(c).n))}${dhB(c)}</div>${shC(c)}<div class="pr${(c.grp?c.gmc||(c.o.cur||'TWD')!=='TWD':(c.o.cur||'TWD')!=='TWD')?' fx':''}">${qsPr(c,cp(c))}${qsTag(c)}</div></div>`).join('')}${ri===rows.length-1?Array.from({length:fill},(_,k)=>`<div class="sc em" ${k===0?'data-add="1"':''}>${k===0?'＋':''}</div>`).join(''):''}</div></div>`).join('')}${last.length===PR?'<div class="shf"><div class="shr"><div class="sc em" data-add="1">＋</div></div></div>':''}</div>`;
+    $('main').innerHTML=`<div class="cab g1" style="--sc:${PR}">${rows.map((r,ri)=>`<div class="shf"><div class="shr">${r.map(c=>`<div class="sc${c.hid?' hid':''}${fs!=='sold'&&(c.grp?c.grp.every(m=>m.tag==='已售出'):c.tag==='已售出')?' so':''}" data-id="${c.o.id}" data-ix="${c.ix}"${c.grp?` data-grp="${GRP.indexOf(c)}"`:''}><div class="bds">${cb(c)}${qsBd(c)}</div><div class="si">${c.img?`<img loading="lazy" decoding="async" ${IS(c.img,'t')} alt="">`:'<span style="font-size:11px;color:var(--mu)">無圖</span>'}${edO(c)}${c.grp?'':HB(c)}</div><div class="nm nm2">${nmW(edN(c.ed,shP(c).n))}${dhB(c)}</div>${shC(c)}<div class="pr${(c.grp?c.gmc||(c.o.cur||'TWD')!=='TWD':(c.o.cur||'TWD')!=='TWD')?' fx':''}">${qsPr(c,cpS(c))}${qsTag(c)}</div></div>`).join('')}${ri===rows.length-1?Array.from({length:fill},(_,k)=>`<div class="sc em" ${k===0?'data-add="1"':''}>${k===0?'＋':''}</div>`).join(''):''}</div></div>`).join('')}${last.length===PR?'<div class="shf"><div class="shr"><div class="sc em" data-add="1">＋</div></div></div>':''}</div>`;
     requestAnimationFrame(shfAll);return}
   $('main').innerHTML=vw==='grid'
    ?`<div class="cab g4 stk"><div class="shf"><div class="shr">${cells.map(c=>`<div class="sc${c.hid?' hid':''}${fs!=='sold'&&(c.grp?c.grp.every(m=>m.tag==='已售出'):c.tag==='已售出')?' so':''}" data-id="${c.o.id}" data-ix="${c.ix}"${c.grp?` data-grp="${GRP.indexOf(c)}"`:''}>${c.grp?'':HB(c)}<div class="bds">${cb(c)}${qsBd(c)}</div><div class="si">${c.img?`<img loading="lazy" decoding="async" ${IS(c.img,'t')} alt="">`:'<span style="font-size:11px;color:var(--mu)">無圖</span>'}${edO(c)}</div><div class="nm nm2">${nmW(edN(c.ed,shP(c).n))}</div>${shC(c)}<div class="pr">${qsPr(c,cp(c))}${qsTag(c)}</div></div>`).join('')}</div></div></div>`
