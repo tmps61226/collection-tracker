@@ -624,7 +624,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v673・12/29';
+const APPV='v674・12/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1198,7 +1198,7 @@ const isNP=i=>!!(i&&i.np)&&!(+i.price>0),NPT='<span class="tw npt">忘記價格<
 const gfOp=c=>{const o=c.o,it=o&&o.items[c.ix>=0?c.ix:o.items.length===1?0:-1];if(!it||!(+it.op>0))return '';const k=opCur(o,it),v=+it.op,r=opRate(k);return `<span class="gfa"><i class="gfi gfs">送</i>${CUR[k]||''}${Math.round(v).toLocaleString()}</span>${k!=='TWD'&&r>0?'<span class="tw"><i class="nt">NT$</i>'+Math.round(v*r).toLocaleString()+'</span>':''}`};
 /* v673：櫃子上不寫中文：寶寶買的（她男友）、朋友送的、送的 合併成同一個禮物盒小標籤；忘記價格＝NT$ ?；均價照舊寫「均」，字小一點。資料本身不動，列表和商品頁照舊 */
 const ICH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.6-4.7-9.3-9.3C1.4 7.6 3.8 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.2 0 5.6 3.1 4.3 6.7-1.7 4.6-9.3 9.3-9.3 9.3z"/></svg>',ICG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="17" height="11" rx="1.6"/><path d="M2.5 9.5h19M12 9.5v11M12 9.5C10.6 6 6.2 5 6.2 7.6 6.2 9 9 9.5 12 9.5zm0 0c1.4-3.5 5.8-4.5 5.8-1.9 0 1.4-2.8 1.9-5.8 1.9z"/></svg>';
-const cpS=c=>{if(c.gift===GFL)return cp(c);/* 品項標「送的」的（賣家附的贈品等）照原本顯示「🎁 送的」 */if(c.gift){const mk='<span class="pmk g" role="img" aria-label="送的">'+ICG+'</span>';if(!(c.price>0)){const op=gfOp(c);return op?op.replace('<i class="gfi gfs">送</i>',mk):mk}return mk+pp(c.o,c.price,0)}if(c.np)return '<span class="tw npq"><i class="nt">NT$</i> ?</span>';if(c.avgNT!=null&&!c.cu)return cp(c).replace('<i style="font-style:normal;font-size:10px;margin-left:2px">均</i>','<i class="avj">均</i>');return cp(c)};
+const cpS=c=>{/* v674：品項按「送的」的也用禮物盒圖示，不寫中文；有填定價的照舊顯示定價，前面的「送」字換成圖示 */if(c.gift){const mk='<span class="pmk g" role="img" aria-label="送的">'+ICG+'</span>';if(!(c.price>0)){const op=gfOp(c);return op?op.replace('<i class="gfi gfs">送</i>',mk):mk}return mk+pp(c.o,c.price,0)}if(c.np)return '<span class="tw npq"><i class="nt">NT$</i> ?</span>';if(c.avgNT!=null&&!c.cu)return cp(c).replace('<i style="font-style:normal;font-size:10px;margin-left:2px">均</i>','<i class="avj">均</i>');return cp(c)};
 const gfP=c=>!(c.price>0)?(gfOp(c)||`<span class="tw" style="color:var(--mu);font-size:12px;white-space:nowrap">${c.gift[0]} ${c.gift[1]}</span>`):`<i class="gfi">${c.gift[0]}</i>`+pp(c.o,c.price,0);
 const cp=c=>c.gift?gfP(c):c.np?NPT:c.avgNT!=null&&!c.cu?/* v658：列表也顯示均價；同一格混了不同幣別時，原幣別金額加不起來，只顯示均價 */(c.grp&&c.gmc?'':money(c.o,c.price))+`<span class="tw"><i class="nt">NT$</i>${Math.round(c.avgNT).toLocaleString()}<i style="font-style:normal;font-size:10px;margin-left:2px">均</i></span>`:c.cu?`<span class="tw" style="color:var(--mu)">賣出 NT$${Math.round(c.sp).toLocaleString()}</span>`:c.grp&&c.twg!=null?gpp(c):pp(c.o,c.price,cTx(c));
 /* 合成一格的同名商品：台幣金額是每一筆各自換算後加總。不同幣別的訂單混在一起時只顯示台幣（以前會把日幣數字直接當台幣加進去） */
