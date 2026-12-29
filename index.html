@@ -576,23 +576,23 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 /* v666：兩個提醒不固定（往下滑時讓出空間給櫃子）；標題列固定，往下滑時縮小 */
 /* v667：v666 把提醒改成跟著捲走時，留下了舊的 top（往下推一個標題列的高度），所以標題下面空一塊、提醒疊到篩選列上；改回原位 */ #arpk{position:relative;top:auto;z-index:1}
 .top.cmp{padding:0 0 3px}.top.cmp .circ{width:34px;height:34px}.top.cmp .circ svg{width:18px;height:18px}.top.cmp .ttl{font-size:19px;padding:0;line-height:1.2}.top.cmp .dt{font-size:11px;margin-top:0}.top.cmp .hcol{height:16px;line-height:16px;width:24px;font-size:9px}.top.cmp.hc{row-gap:0}
-/* v667：手機上櫃子一個畫面放 4 排。照片縮小一點；金額只放一個「加完所有費用的台幣」：有換算匯率的（外幣訂單）紅色，台幣訂單灰色（原本的外幣／商品價點進去或列表模式看）。其他照舊：上面「預購」、日／韓圓圈在照片左下角、兩行品名、角色款式標籤（放不下照舊換行）；隱藏用的眼睛移到「預購」那一排的右邊，不擋照片；層板之間的空隙縮小 */
+/* v667：手機上櫃子一個畫面放 4 排。照片縮小一點；金額：外幣訂單照舊兩行（上面灰色小字外幣原價、下面紅色加完所有費用的台幣）；台幣訂單只放一個加完所有費用的台幣（灰色）。其他照舊：上面「預購」、日／韓圓圈在照片左下角、兩行品名、角色款式標籤（放不下照舊換行）；隱藏用的眼睛移到「預購」那一排的右邊，不擋照片；層板之間的空隙縮小 */
 @media (max-width:600px){
-.cab.g1 .shf{padding:2px 0 1px;margin-bottom:3px}
-.cab.g1 .sc .bds{min-height:22px;margin:0 0 1px 1px}
+.cab.g1 .shf{padding:1px 0 1px;margin-bottom:2px}
+.cab.g1 .sc .bds{min-height:20px;margin:0 0 1px 1px}
 .cab.g1 .sc .bd{font-size:9.5px;line-height:15px;padding:0 5px}
-.cab.g1 .sc>.hb{top:0;right:0;width:23px;height:23px}
+.cab.g1 .sc>.hb{top:-1px;right:0;width:22px;height:22px}
 .cab.g1 .sc>.hb svg{width:14px;height:14px}
-.cab.g1 .sc:not(.em)>.si{aspect-ratio:1/0.64}
+.cab.g1 .sc:not(.em)>.si{aspect-ratio:1/0.6}
 .cab.g1 .sc .edo{width:15px;height:15px;font-size:9px;bottom:calc(var(--edb,0px) - 3px)}
-.cab.g1 .sc .nm.nm2{font-size:11px;line-height:1.12;padding:3px 1px 0}
+.cab.g1 .sc .nm.nm2{font-size:11px;line-height:1.08;padding:3px 1px 0}
 .cab.g1 .sc .pcw{margin:1px 0 0;line-height:1;display:flex;flex-wrap:wrap;justify-content:center;gap:1px 2px}
-.cab.g1 .sc .pcw>span{font-size:9px;line-height:12px;padding:0 3px;margin:0}
+.cab.g1 .sc .pcw>span{font-size:9px;line-height:11.5px;padding:0 3px;margin:0}
 .cab.g1 .sc .pr{font-size:13px;line-height:15px;padding:1px 0 0;color:var(--mu)}
-.cab.g1 .sc .pr:has(.tw){font-size:0;line-height:0}
-.cab.g1 .sc .pr:has(.tw)>:not(.tw):not(.cs){font-size:11px}
-.cab.g1 .sc .pr .tw{display:block;font-size:13px;line-height:15px;margin:0;color:var(--mu)}
-.cab.g1 .sc .pr.fx,.cab.g1 .sc .pr.fx .tw{color:#c4705c}
+.cab.g1 .sc .pr:not(.fx):has(.tw){font-size:0;line-height:0}.cab.g1 .sc .pr.fx:has(.tw){font-size:10.5px;line-height:11px;color:var(--mu)}
+.cab.g1 .sc .pr:not(.fx):has(.tw)>:not(.tw):not(.cs){font-size:11px}
+.cab.g1 .sc .pr .tw{display:block;font-size:13px;line-height:14px;margin:0;color:var(--mu)}
+.cab.g1 .sc .pr.fx:not(:has(.tw)),.cab.g1 .sc .pr.fx .tw{color:#c4705c}
 .cab.g1 .sc .pr .tw.npt{font-size:10px}
 }
 </style></head><body>
