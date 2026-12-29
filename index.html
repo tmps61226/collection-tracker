@@ -573,8 +573,9 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 .wmsel{font-size:14px;max-width:100%;padding:3px 6px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--tx)}
 .wmq{width:100%;box-sizing:border-box;margin:0 0 6px;padding:9px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font-size:16px}
 
-/* v665：標題列和兩個提醒不再固定在上面（往下滑時讓出空間給櫃子） */
-.top{position:relative}#arpk{position:relative}
+/* v666：兩個提醒不固定（往下滑時讓出空間給櫃子）；標題列固定，往下滑時縮小 */
+#arpk{position:relative}
+.top.cmp{padding:0 0 3px}.top.cmp .circ{width:34px;height:34px}.top.cmp .circ svg{width:18px;height:18px}.top.cmp .ttl{font-size:19px;padding:0;line-height:1.2}.top.cmp .dt{font-size:11px;margin-top:0}.top.cmp .hcol{height:16px;line-height:16px;width:24px;font-size:9px}.top.cmp.hc{row-gap:0}
 </style></head><body>
 <div class="w">
   <div class="top"><button class="circ" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button><div><div class="ttl" id="ttl">收藏櫃</div><div class="dtr"><div class="dt" id="dt"></div><button type="button" class="hcol" id="hcol" aria-label="收起或展開上方資訊">▴</button></div></div><div class="tr"><button class="circ" id="cloud" aria-label="上傳到雲端" hidden></button><button class="circ" id="eye" aria-label="隱藏金額"></button></div></div>
@@ -603,7 +604,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v665・12/29';
+const APPV='v666・12/29';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','朋友送我','寶寶買的','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -5065,7 +5066,8 @@ $('fpt').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(!
   try{localStorage.setItem('ct_hsw',$('hsw').checked?'1':'0')}catch(x){}render()});
 {const W0=document.querySelector('.w'),hb=$('hcol'),ap=()=>{hb.textContent=W0.classList.contains('col')?'▾':'▴'};try{if(localStorage.getItem('ct_col')!=='0')W0.classList.add('col')}catch(e){}ap();hb.addEventListener('click',()=>{W0.classList.toggle('col');ap();try{localStorage.setItem('ct_col',W0.classList.contains('col')?'1':'0')}catch(e){}})}
 {const SW=document.querySelector('.srw'),sb=$('sbtn'),qq=$('q');const sy=()=>{sb.classList.toggle('on',!!qq.value);if(qq.value)SW.classList.add('on')};sb.addEventListener('click',()=>{if(SW.classList.contains('on')&&!qq.value)SW.classList.remove('on');else{SW.classList.add('on');qq.focus()}sy()});qq.addEventListener('input',sy);qq.addEventListener('blur',()=>setTimeout(()=>{if(!qq.value){SW.classList.remove('on');sb.classList.remove('on')}},250))}
-{const tp=document.querySelector('.top'),ak=$('arpk'),ch=$('chips'),br=document.querySelector('.bar'),rt=document.documentElement.style,H=e=>e.getBoundingClientRect().height,sS=()=>{/* v665：往下滑時只固定分頁和工具列（標題、提醒跟著捲走，回到最上面就看得到），櫃子一個畫面放得下 3 排 */const b=H(ch),c=H(br);rt.setProperty('--s0','0px');rt.setProperty('--s1','0px');rt.setProperty('--s2',b+'px');rt.setProperty('--s3',(b+c)+'px')};sS();if(window.ResizeObserver){const ro=new ResizeObserver(sS);[tp,ak,ch,br].forEach(e=>ro.observe(e))}addEventListener('resize',sS);addEventListener('load',sS);setTimeout(sS,600)}
+{const tp=document.querySelector('.top'),ak=$('arpk'),ch=$('chips'),br=document.querySelector('.bar'),rt=document.documentElement.style,H=e=>e.getBoundingClientRect().height,sS=()=>{/* v666：標題列（Hangyodon＋件數）固定；往下滑時縮小（.cmp）。提醒跟著捲走。櫃子一個畫面放得下 3 排 */const a=H(tp),b=H(ch),c=H(br);rt.setProperty('--s0',a+'px');rt.setProperty('--s1',a+'px');rt.setProperty('--s2',(a+b)+'px');rt.setProperty('--s3',(a+b+c)+'px')};sS();if(window.ResizeObserver){const ro=new ResizeObserver(sS);[tp,ak,ch,br].forEach(e=>ro.observe(e))}addEventListener('resize',sS);addEventListener('load',sS);setTimeout(sS,600);
+  {let tk=0;const cm=()=>{tk=0;const y=scrollY;if(y>140&&!tp.classList.contains('cmp'))tp.classList.add('cmp');else if(y<40&&tp.classList.contains('cmp'))tp.classList.remove('cmp')};addEventListener('scroll',()=>{if(!tk){tk=1;requestAnimationFrame(cm)}},{passive:true})}}
 $('hsl').addEventListener('change',()=>{if($('hsl').checked)$('hsw').checked=false});$('hsw').addEventListener('change',()=>{if($('hsw').checked)$('hsl').checked=false});
 try{$('hsw').checked=localStorage.getItem('ct_hsw')!=='0'}catch(e){$('hsw').checked=true}
 $('hsw').addEventListener('change',()=>{try{localStorage.setItem('ct_hsw',$('hsw').checked?'1':'0')}catch(e){}});
