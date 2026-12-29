@@ -30,7 +30,7 @@ const S = d.settings || {};
 const items = Array.isArray(d.items) ? d.items : [];
 const RATES = Object.assign({ TWD: 1, JPY: .21, CNY: 4.5, KRW: .023, USD: 31, HKD: 4 }, S.rates || {});
 // 金額算法跟 App 一樣：併入的品項（mg）不算、運費＋二補＋服務費＋關稅－折扣、朋友送的總額是 0
-const GIFTS = ['寶寶', '朋友送我', '寶寶買的'];
+const GIFTS = ['朋友送我', '寶寶買的'];
 const sub = o => (o.items || []).reduce((a, i) => a + (i && !i.mg ? (+i.qty || 0) * (+i.price || 0) : 0), 0);
 const shipX = o => (+o.ship || 0) + (+o.supAmt || 0) + (+o.svc || 0) + (+o.duty || 0) - (+o.disc || 0);
 const total = o => GIFTS.includes(o.src) ? 0 : sub(o) + shipX(o);

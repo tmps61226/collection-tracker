@@ -194,7 +194,7 @@ function answer(q, d) {
   // 每月：預購還沒付的錢照預計到貨月份分（跟每月 1、16 號的 LINE 提醒同一套算法：併入的品項不算、加服務費／關稅、送的是 0）。按按鈕或打「每月」就回，回覆不吃每月免費額度
   if (/^(每月|每月要付|每個月|月份|每月付款|每月尾款)$/.test(k)) {
     const subM = o => o.items.reduce((a, i) => a + (i && !i.mg ? (+i.qty || 0) * (+i.price || 0) : 0), 0);
-    const totM = o => ['寶寶', '朋友送我', '寶寶買的'].includes(o.src) ? 0 : subM(o) + (+o.ship || 0) + (+o.supAmt || 0) + (+o.svc || 0) + (+o.duty || 0) - (+o.disc || 0);
+    const totM = o => ['朋友送我', '寶寶買的'].includes(o.src) ? 0 : subM(o) + (+o.ship || 0) + (+o.supAmt || 0) + (+o.svc || 0) + (+o.duty || 0) - (+o.disc || 0);
     const rateM = o => { const t = totM(o);
       if (+o.twPaid > 0 && t > 0) { let x = +o.twPaid; if (o.feeLater === '1') x += (+o.feeAmt > 0 ? +o.feeAmt : x * feeOf(o) / 100); return x / t; }
       if ((o.cur || 'TWD') === 'TWD') return 1 + (o.pm === 'card' ? feeOf(o) / 100 : 0);
