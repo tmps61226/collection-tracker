@@ -673,7 +673,7 @@ body:has(#vz.on) .bar{justify-content:flex-end}
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v683・12/30';
+const APPV='v684・12/30';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1408,7 +1408,8 @@ const HSE=()=>$('hs').checked&&$('fs').value!=='sold';
 /* visB＝不看「要賣的／只看打算賣／隱藏打算賣」的基本範圍（分類、隱藏、代買、標籤、角色）；上面那排頁籤的件數也用它算，才會跟畫面上看到的一致 */
 const vis=(o,it,fc,fpx)=>{if(PINX)return true;if(fMode)return visB(o,it,fc);if(($('hsl').checked||$('fs').value==='sell')&&!(it.sell&&sq(it)<(+it.qty||1)))return false;if($('hsw').checked&&!HT()&&!$('hsl').checked&&$('fs').value!=='sell'&&it.sell&&sq(it)<(+it.qty||1))return false;return visB(o,it,fc,fpx)};
 /* v590：fpx＝櫃子（只顯示漢頓分類）勾了「含代買」時，幫朋友買的不管分類都顯示。只有櫃子的清單和上面那排件數會傳 fpx；總投入等統計（scoped）不傳，算法不變 */
-const visB=(o,it,fc,fpx)=>{if(fMode)return ip(o,it)==='1'&&FLF[flTab]({o,it});/* v644：搜尋的時候，已併入買進商品的賣出紀錄也找得到（灰色，跟隱藏的一樣）；不搜尋時照舊收起來 */if((it.hide||(it.mg&&!QMG))&&!$('hh').checked)return false;if(kindF&&(it.kind||'')!==kindF)return false;if(charF&&(it.ch||'')!==charF)return false;const m=$('hp').value,p=ip(o,it)==='1';const owe=p&&fpdOf(o,it)==='0'&&got(o,it);if(p&&S.ahp!==false&&got(o,it)&&!owe&&!VISX&&!$('hh').checked)return false;if(m==='hide'&&p&&!owe)return false;if(m==='only')return p&&(fc==='all'||ic(o,it)===fc);if(fc==='all'&&(S.hid||[]).includes(ic(o,it)))return false;return fc==='all'||ic(o,it)===fc||(!!fpx&&p)||(fpx!==undefined&&HT()&&!!it.ch&&SHCH().includes(it.ch))};
+const visB=(o,it,fc,fpx)=>{if(fMode)return ip(o,it)==='1'&&FLF[flTab]({o,it});/* v644：搜尋的時候，已併入買進商品的賣出紀錄也找得到（灰色，跟隱藏的一樣）；不搜尋時照舊收起來 */if((it.hide||(it.mg&&!QMG))&&!$('hh').checked)return false;if(kindF&&(it.kind||'')!==kindF)return false;if(charF&&(it.ch||'')!==charF)return false;const m=$('hp').value,p=ip(o,it)==='1';const owe=p&&fpdOf(o,it)==='0'&&got(o,it);if(p&&S.ahp!==false&&got(o,it)&&!owe&&!VISX&&!$('hh').checked)return false;if(m==='hide'&&p&&!owe)return false;if(m==='only')return p&&(fc==='all'||ic(o,it)===fc);if(fc==='all'&&(S.hid||[]).includes(ic(o,it)))return false;return fc==='all'||ic(o,it)===fc||(!!fpx&&p)||(fpx!==undefined&&HT()&&!!it.ch&&SHCH().includes(it.ch))||(fpx!==undefined&&HT()&&o.status==='pre')};
+/* v684：櫃子也放所有「預購中」的，不管是不是漢頓分類（她說不然找不到）；到貨改成已到貨後就照原本的分類。只影響櫃子的清單和上面那排件數，總投入等統計不變 */
 /* v638：櫃子（只放漢頓分類）也放她選的角色（例如花小兔），選項在「篩選」裡；跟「含代買」一樣只影響櫃子的清單和上面那排件數，總投入等統計不變 */ const SHCH=()=>Array.isArray(S.shch)?S.shch:[];
 function scoped(fc){
   const out=[];items.forEach(o=>{const f=o.items.filter(i=>vis(o,i,fc));if(!f.length)return;if(f.length===o.items.length){out.push(o);return}
