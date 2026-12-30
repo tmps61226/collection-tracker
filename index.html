@@ -619,18 +619,19 @@ body:has(#vz.on) .bar{justify-content:flex-end}
 @media(min-width:601px){.zkg{grid-template-columns:repeat(8,minmax(0,1fr))}.zkg4{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .zkc{position:relative;background:#fff;border-radius:12px;overflow:hidden;cursor:pointer}
 /* v685：格子固定正方形，很長或很寬的照片縮進格子裡，不會把整排撐高 */
+/* v686：想買的格子原本用了 class「w」，跟整個 App 外框的 .w 撞名，被縮成一條看不到圖；改名 zwi */
 .zkc .zki,.zkcc .zki{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .zkc .zki{aspect-ratio:1}
 .zki img{position:absolute;left:4px;top:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain;display:block}
 .zkcc .zki img{left:0;top:0;width:100%;height:100%}
-.zkc.w{background:var(--tile)}.zkc.w .zki img{filter:grayscale(1);opacity:.4}
+.zkc.zwi{background:var(--tile)}.zkc.zwi .zki img{filter:grayscale(1);opacity:.4}
 .zkw{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:10px;font-style:normal;color:var(--mu)}
 .zkx{position:absolute;top:3px;right:4px;font:600 10px var(--num);font-style:normal;color:var(--mu);background:#fffc;border-radius:6px;padding:0 3px}
 .zkmore{display:block;margin:6px 0 0 auto;border:0;background:none;color:var(--mu);font-size:13px;padding:4px;cursor:pointer}
 .zksum{text-align:center;margin:2px 0 10px;font-size:13px;color:var(--mu)}.zksum b{font:600 26px var(--num);color:var(--tx);margin:0 3px 0 10px}.zksum b:first-child{margin-left:0}
 .zkno{display:block;font:11px var(--num);font-style:normal;color:var(--mu);padding:4px 6px 0}
 .zknm{font-size:11px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px 5px}
-.zkc.w .zknm,.zkc.w .zkno{color:var(--mu)}
+.zkc.zwi .zknm,.zkc.zwi .zkno{color:var(--mu)}
 .zkn0{font-size:11px;color:var(--mu)}
 .zkcard{border-radius:22px;padding:22px 14px 14px;box-shadow:0 4px 18px #3a2e1a1a;max-width:420px;margin:0 auto}
 .zkct{text-align:center;font:700 30px var(--ff),Georgia,serif;letter-spacing:3px}
@@ -647,7 +648,7 @@ body:has(#vz.on) .bar{justify-content:flex-end}
 .zkq{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#5fb8a2;color:#fff;font:600 12px/20px var(--num);text-align:center;font-style:normal}
 #zkpv img{display:block;width:100%;max-width:420px;margin:4px auto 10px;border-radius:16px;box-shadow:0 4px 18px #3a2e1a1a;-webkit-touch-callout:default}
 #zkpv p{text-align:center;color:var(--mu);font-size:13px;margin:0 0 12px}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .zkc{background:#34302b}:root:not([data-theme=light]) .zkc.w{background:var(--tile)}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .zkc{background:#34302b}:root:not([data-theme=light]) .zkc.zwi{background:var(--tile)}}
 </style></head><body>
 <div class="w">
   <div class="top"><button class="circ" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button><div><div class="ttl" id="ttl">收藏櫃</div><div class="dtr"><div class="dt" id="dt"></div><button type="button" class="hcol" id="hcol" aria-label="收起或展開上方資訊">▴</button></div></div><div class="tr"><button class="circ" id="cloud" aria-label="上傳到雲端" hidden></button><button class="circ" id="eye" aria-label="隱藏金額"></button></div></div>
@@ -676,7 +677,7 @@ body:has(#vz.on) .bar{justify-content:flex-end}
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v685・12/30';
+const APPV='v686・12/30';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1470,12 +1471,12 @@ function zkCat(D){const by={};ZKC.forEach(c=>by[c]=[]);D.own.concat(D.wish).forE
   const cs=ZKC.filter(c=>by[c].length);if(ZK.c!=='all'&&!cs.includes(ZK.c))ZK.c='all';
   const pv=matchMedia('(min-width:601px)').matches?16:10,one=ZK.c!=='all';
   const sec=c=>{const L=by[c].sort(zkNew),no=L.filter(e=>!e.w).length,nw=L.length-no,V=one?L:L.slice(0,pv);
-    return `<div class="zks"><div class="zkh"><b>${c}</b><span>${no} 款${nw?' · 想買 '+nw:''}</span></div><div class="zkg">${V.map(e=>`<div class="zkc${e.w?' w':''}" data-id="${e.o.id}" data-ix="${e.dx}"><div class="zki">${zkImg(e)}</div>${e.n>1?`<i class="zkx">×${e.n}</i>`:''}${e.w?'<i class="zkw">想買</i>':''}</div>`).join('')}</div>${!one&&L.length>pv?`<button type="button" class="zkmore" data-zk="c:${c}">看全部 ${L.length} ›</button>`:''}</div>`};
+    return `<div class="zks"><div class="zkh"><b>${c}</b><span>${no} 款${nw?' · 想買 '+nw:''}</span></div><div class="zkg">${V.map(e=>`<div class="zkc${e.w?' zwi':''}" data-id="${e.o.id}" data-ix="${e.dx}"><div class="zki">${zkImg(e)}</div>${e.n>1?`<i class="zkx">×${e.n}</i>`:''}${e.w?'<i class="zkw">想買</i>':''}</div>`).join('')}</div>${!one&&L.length>pv?`<button type="button" class="zkmore" data-zk="c:${c}">看全部 ${L.length} ›</button>`:''}</div>`};
   return `<div class="zkch">${['all',...cs].map(c=>`<button type="button" data-zk="c:${c}" class="${ZK.c===c?'on':''}">${c==='all'?'全部':c}</button>`).join('')}</div>`+(one?sec(ZK.c):cs.map(sec).join(''))}
 function zkNo(D){const yr=e=>(e.d||'').slice(0,4)||'—',A=D.own.concat(D.wish);
   const Y=[...new Set(A.map(yr))].sort((a,b)=>a==='—'?1:b==='—'?-1:b.localeCompare(a));if(!Y.includes(ZK.y))ZK.y=Y[0]||'';
   const w=Math.max(3,String(D.own.length).length),L=A.filter(e=>yr(e)===ZK.y).sort((a,b)=>(a.d||'').localeCompare(b.d||'')||zkT(a.o)-zkT(b.o)||(a.w||0)-(b.w||0)||a.ix-b.ix);
-  return `<div class="zksum"><b>${D.own.length.toLocaleString()}</b>款收藏${D.wish.length?`<b>${D.wish.length}</b>想買`:''}</div><div class="zkch">${Y.map(y=>`<button type="button" data-zk="y:${y}" class="${ZK.y===y?'on':''}">${y==='—'?'沒填日期':y}</button>`).join('')}</div><div class="zkg zkg4">${L.map(e=>`<div class="zkc${e.w?' w':''}" data-id="${e.o.id}" data-ix="${e.dx}"><i class="zkno">${e.w?'想買':'No.'+String(e.no).padStart(w,'0')}</i><div class="zki">${zkImg(e)}</div>${e.n>1?`<i class="zkx">×${e.n}</i>`:''}<div class="zknm">${esc(e.it.name||'未命名')}</div></div>`).join('')}</div>`}
+  return `<div class="zksum"><b>${D.own.length.toLocaleString()}</b>款收藏${D.wish.length?`<b>${D.wish.length}</b>想買`:''}</div><div class="zkch">${Y.map(y=>`<button type="button" data-zk="y:${y}" class="${ZK.y===y?'on':''}">${y==='—'?'沒填日期':y}</button>`).join('')}</div><div class="zkg zkg4">${L.map(e=>`<div class="zkc${e.w?' zwi':''}" data-id="${e.o.id}" data-ix="${e.dx}"><i class="zkno">${e.w?'想買':'No.'+String(e.no).padStart(w,'0')}</i><div class="zki">${zkImg(e)}</div>${e.n>1?`<i class="zkx">×${e.n}</i>`:''}<div class="zknm">${esc(e.it.name||'未命名')}</div></div>`).join('')}</div>`}
 function zkRand(D){const A=D.own.filter(e=>e.im),B=(A.length>=9?A:D.own).slice();for(let i=B.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[B[i],B[j]]=[B[j],B[i]]}return B.slice(0,9).map(e=>e.k)}
 function zkSel(D){const m=new Map(D.own.map(e=>[e.k,e]));let s=(ZK.sel||[]).filter(k=>m.has(k));if(!s.length){s=zkRand(D);ZK.sel=s;zkSave()}return s.map(k=>m.get(k))}
 const zkYM=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0')]};
