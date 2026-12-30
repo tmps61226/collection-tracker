@@ -614,11 +614,12 @@ body:has(#vz.on) .bar{justify-content:flex-end}
 .zkch button.on{background:#8fd3c0;color:#fff;font-weight:600}
 .zks{background:var(--card);border-radius:20px;padding:12px 10px 10px;margin:0 0 12px;box-shadow:0 2px 8px #3a2e1a0d}
 .zkh{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px 8px}.zkh b{font-size:17px}.zkh span{font-size:13px;color:var(--mu)}
-.zkg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.zkg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .zkg4{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(min-width:601px){.zkg{grid-template-columns:repeat(8,minmax(0,1fr))}.zkg4{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .zkc{position:relative;background:#fff;border-radius:12px;overflow:hidden;cursor:pointer}
 /* v685：格子固定正方形，很長或很寬的照片縮進格子裡，不會把整排撐高 */
+/* v687：分類一排改成 4 個（手機），每類先放 2 排 8 個 */
 /* v686：想買的格子原本用了 class「w」，跟整個 App 外框的 .w 撞名，被縮成一條看不到圖；改名 zwi */
 .zkc .zki,.zkcc .zki{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .zkc .zki{aspect-ratio:1}
@@ -677,7 +678,7 @@ body:has(#vz.on) .bar{justify-content:flex-end}
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v686・12/30';
+const APPV='v687・12/30';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1469,7 +1470,7 @@ const zkImg=e=>e.im?`<img loading="lazy" decoding="async" ${IS(e.im,'t')} alt=""
 const zkNew=(a,b)=>(b.d||'').localeCompare(a.d||'')||zkT(b.o)-zkT(a.o);
 function zkCat(D){const by={};ZKC.forEach(c=>by[c]=[]);D.own.concat(D.wish).forEach(e=>by[e.c].push(e));
   const cs=ZKC.filter(c=>by[c].length);if(ZK.c!=='all'&&!cs.includes(ZK.c))ZK.c='all';
-  const pv=matchMedia('(min-width:601px)').matches?16:10,one=ZK.c!=='all';
+  const pv=matchMedia('(min-width:601px)').matches?16:8,one=ZK.c!=='all';
   const sec=c=>{const L=by[c].sort(zkNew),no=L.filter(e=>!e.w).length,nw=L.length-no,V=one?L:L.slice(0,pv);
     return `<div class="zks"><div class="zkh"><b>${c}</b><span>${no} 款${nw?' · 想買 '+nw:''}</span></div><div class="zkg">${V.map(e=>`<div class="zkc${e.w?' zwi':''}" data-id="${e.o.id}" data-ix="${e.dx}"><div class="zki">${zkImg(e)}</div>${e.n>1?`<i class="zkx">×${e.n}</i>`:''}${e.w?'<i class="zkw">想買</i>':''}</div>`).join('')}</div>${!one&&L.length>pv?`<button type="button" class="zkmore" data-zk="c:${c}">看全部 ${L.length} ›</button>`:''}</div>`};
   return `<div class="zkch">${['all',...cs].map(c=>`<button type="button" data-zk="c:${c}" class="${ZK.c===c?'on':''}">${c==='all'?'全部':c}</button>`).join('')}</div>`+(one?sec(ZK.c):cs.map(sec).join(''))}
