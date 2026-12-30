@@ -650,10 +650,11 @@ body:has(#vz.on) .bar{justify-content:flex-end}
 #zkpv img{display:block;width:100%;max-width:420px;margin:4px auto 10px;border-radius:16px;box-shadow:0 4px 18px #3a2e1a1a;-webkit-touch-callout:default}
 #zkpv p{text-align:center;color:var(--mu);font-size:13px;margin:0 0 12px}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .zkc{background:#34302b}:root:not([data-theme=light]) .zkc.zwi{background:var(--tile)}}
+/* v689：圖 58（她說 68 太大）、金額放大到 19；字再往右 6、價錢往左 8，中間少留白，每格高度不變（她 12/31 選的） */
 /* v688：手機上的列表變緊湊：圖、字、標籤、價錢都小一點，一格大約少一半高；資訊一樣都在 */
 @media(max-width:600px){
-.list .row{gap:10px;padding:8px 10px}
-.list .row .im{width:50px;height:50px;border-radius:12px}
+.list .row{gap:10px;padding:8px 10px 8px 6px}
+.list .row .im{width:58px;height:58px;border-radius:12px}
 .list .row .nm{font-size:14.5px;line-height:1.3}
 .list .row .edt{font-size:10px;line-height:1.5;padding:0 5px;vertical-align:1px}
 .list .row small{font-size:11px;line-height:1.35;margin-top:2px}
@@ -662,8 +663,9 @@ body:has(#vz.on) .bar{justify-content:flex-end}
 .list .row .mt .bds{row-gap:2px}
 .list .row .fch{margin-top:3px;gap:3px}
 .list .row .fch button,.list .row .fch .fs,.list .row .fch .fn{font-size:10.5px;padding:2px 7px;border-radius:10px}
-.list .row .pr{font-size:16px}
-.list .row .pr .tw{font-size:12px}
+.list .row .pr{font-size:19px}
+.list .row .pr .tw{font-size:13px}
+.list .row .mt{margin-left:6px}.list .row .pr{margin-right:8px}
 .list .row .hb{width:24px;height:24px}
 .list .row .hb svg{width:14px;height:14px}
 }
@@ -695,7 +697,7 @@ body:has(#vz.on) .bar{justify-content:flex-end}
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v688・12/30';
+const APPV='v689・12/31';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
