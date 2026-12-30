@@ -628,7 +628,7 @@ body:has(.mo.show,.sheet.show,#arp.show,#cr[style*=flex]) :is(.top,#arpk,.chips,
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v680・12/29';
+const APPV='v681・12/30';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -3246,9 +3246,16 @@ function applyCfgRaw(raw){try{const j=JSON.parse(decodeURIComponent(escape(atob(
 /* 雲端最新的版本，是不是「這支裝置上次同步的那一版」？
    背景程式（Gmail／Track.TW 包裹通知）只會改 pkg-inbox.json，那不是別的裝置改了資料：上次同步之後如果只多了 pkg-inbox.json 的修改，
    就當成同一版（把同步記號往前挪），不要跳「雲端有較新的資料」。只要動到 data.json 或圖片，就照舊當成雲端比較新 */
+/* v681：這支手機自己傳上去的版本（最近 20 次）。上傳時雲端其實收到了、但手機沒收到回覆或來不及記下（網路斷一下、app 被關掉），
+   之後背景的包裹通知又在上面加了一版，手機就會以為「雲端被別台改過」而跳「兩邊都改過」。現在會認出那是自己傳的，直接接上 */
+const mineGet=()=>{try{const a=JSON.parse(lsGet('syncMine')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}};
+const mineAdd=h=>{try{const a=mineGet().filter(x=>x!==h);a.unshift(h);lsSet('syncMine',JSON.stringify(a.slice(0,20)))}catch(e){}};
+const pkgOnly=c=>!!c&&(c.status==='identical'||(c.status==='ahead'&&(+c.total_commits||0)<=200&&Array.isArray(c.files)&&c.files.length<300&&c.files.every(f=>f&&f.filename==='pkg-inbox.json')));
 async function headSame(head){if(shaKnown(head))return true;const base=lsGet('syncSha');if(!base||!head)return false;
   try{const c=await ghj('/compare/'+base+'...'+head);
     if(c&&c.status==='ahead'&&(+c.total_commits||0)<=200&&Array.isArray(c.files)&&c.files.length&&c.files.length<300&&c.files.every(f=>f&&f.filename==='pkg-inbox.json')){lsSet('syncSha',head);return true}}catch(e){}
+  const own=[lsGet('syncPend'),...mineGet()].filter((x,i,A)=>x&&x!==base&&A.indexOf(x)===i).slice(0,4);
+  for(const m of own){try{if(m===head){lsSet('syncSha',head);lsSet('syncPend','');return true}const c=await ghj('/compare/'+m+'...'+head);if(pkgOnly(c)){lsSet('syncSha',head);lsSet('syncPend','');return true}}catch(e){}}
   return false}
 let _lpP=null;
 /* 同一時間只跑一個；別人（例如讀包裹通知）可以等它跑完再動手 */
@@ -3318,7 +3325,7 @@ async function syncUpIn(auto){
     await pool(need,4,async n=>{const r=await ghj('/git/blobs','POST',{content:await imgPay(imgs[n]),encoding:'base64'});tree.push({path:'img/'+n,mode:'100644',type:'blob',sha:r.sha});tt('上傳圖片 '+(++done)+'/'+need.length+'…',0)});
     const bl=await ghj('/git/blobs','POST',{content:b64(json),encoding:'base64'});tree.push({path:'data.json',mode:'100644',type:'blob',sha:bl.sha});
     const nt=await ghj('/git/trees','POST',{base_tree:base,tree}),cm=await ghj('/git/commits','POST',{message:(rescueUp?'RESCUE upload (not saved on phone) ':'sync ')+new Date().toISOString(),tree:nt.sha,parents:[head]});
-    lsSet('syncPend',cm.sha);await ghj('/git/refs/heads/'+br,'PATCH',{sha:cm.sha});
+    lsSet('syncPend',cm.sha);mineAdd(cm.sha);await ghj('/git/refs/heads/'+br,'PATCH',{sha:cm.sha});
     /* 只有「上傳的版本＝手機裡現在的版本」而且倉庫、金鑰沒換過，才算同步完成 */
     const gNow=GH(),sameRepo=gNow.r===g.r&&gNow.t===g.t;let mNow=null;try{mNow=await kvGetS(K.meta)}catch(e){}
     const same=!rescueUp&&MUTREV===rev0&&MUTREV===COMMITREV&&SAVEST==='ok'&&BASEREV===base0&&REPGEN===rg0&&((mNow&&mNow.rev)||0)===base0;
