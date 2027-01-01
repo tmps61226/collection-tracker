@@ -86,7 +86,8 @@ const sec = (title, L, f) => L.length ? [
 // 結單日：想買的商品，每一家各自的結單日（it.qs[].e）；這筆自己的賣家那一家記在 it.qe（被砍單的那一家不算）
 const dOK = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 const CURS = { TWD: 'NT$', JPY: '¥', CNY: 'CN¥', KRW: '₩', USD: 'US$', HKD: 'HK$' };
-const cut = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; };
+// 2027/1/1：以前用 slice 切字，遇到表情符號會切成半個字（壞掉的字元），LINE 就整則拒收（HTTP 400）。改成一個字一個字算
+const cut = (t, n) => { const a = [...String(t || '')]; return a.length > n ? a.slice(0, n).join('') + '…' : a.join(''); };
 const qp = (c, p) => (+p > 0 ? '（' + (CURS[c] || '') + Math.round(+p).toLocaleString('en-US') + '）' : '');
 const ends = [];
 for (const o of items) {
@@ -167,12 +168,15 @@ const msg = {
     body: { type: 'box', layout: 'vertical', paddingTop: '4px', contents: body } }
 };
 
+// 保險：送出前把任何落單的半個表情符號拿掉（不然 LINE 會整則拒收）
+const fixU = v => typeof v === 'string' ? v.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '') : v;
+Object.assign(msg, JSON.parse(JSON.stringify(msg), (k, v) => fixU(v)));
 if (DRY) { console.log(JSON.stringify(msg, null, 1)); process.exit(0); }
 const r = await fetch('https://api.line.me/v2/bot/message/push', {
   method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + LINE_TOKEN },
   body: JSON.stringify({ to: LINE_USER, messages: [msg] })
 });
-if (!r.ok) { const t = await r.text(); console.log('LINE 傳送失敗（HTTP ' + r.status + '）' + (/quota|limit/i.test(t) ? '：這個月的免費訊息額度用完了' : r.status === 401 ? '：LINE_TOKEN 不對或過期' : r.status === 400 ? '：LINE_USER 不對，或還沒把官方帳號加為好友' : '')); process.exit(1); }
+if (!r.ok) { const t = await r.text(); console.log('LINE 傳送失敗（HTTP ' + r.status + '）' + (/quota|limit/i.test(t) ? '：這個月的免費訊息額度用完了' : r.status === 401 ? '：LINE_TOKEN 不對或過期' : r.status === 400 ? '：LINE 說訊息有問題（下一行是 LINE 的原話）；如果是 to 不對，才是 LINE_USER 不對或還沒把官方帳號加為好友' : '')); if (r.status === 400) console.log('LINE 回覆：' + t.slice(0, 400)); process.exit(1); }
 console.log('已傳送提醒');
 // 告訴排程：今天傳過了，當天後面的時間就不用再傳
 if (env('GITHUB_OUTPUT')) { const fs = await import('node:fs'); fs.appendFileSync(env('GITHUB_OUTPUT'), 'sent=1\n'); }
