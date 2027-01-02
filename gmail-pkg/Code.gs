@@ -80,7 +80,7 @@ function collect_() {
       if (!body) { try { body = m.getPlainBody(); } catch (e) { } }
       if (/apple\.com/i.test(from)) { try { plain = m.getPlainBody(); } catch (e) { } }   /* Apple 出貨信的物流單號只在純文字版裡 */
       var ev = parseMail(from, m.getSubject() || '', norm(body), m.getDate().toISOString(), m.getId(), plain);
-      if (ev) out.push(ev);
+      if (Array.isArray(ev)) ev.forEach(function (e) { out.push(e); }); else if (ev) out.push(ev);
     });
   });
   return out;
@@ -148,6 +148,12 @@ function parseMail(from, subject, text, dateISO, id, plain) {
   else if (/apple\.com/i.test(from)) ev = parseApple_(sub, t, String(plain || ''));
   if (!ev || !ev.no || !ev.ev) return null;
   ev.id = String(id); ev.at = dateISO;
+  if (ev.nos && ev.nos.length > 1) {
+    var nos = ev.nos, codes = ev.codes || [];
+    delete ev.nos; delete ev.codes;
+    return nos.map(function (no, i) { var e = JSON.parse(JSON.stringify(ev)); e.no = no; e.code = codes[i] || ''; if (!e.code) delete e.code; if (i) e.id = ev.id + '#' + i; return e; });
+  }
+  delete ev.nos; delete ev.codes;
   return ev;
 }
 
@@ -201,10 +207,11 @@ function parseShopee_(sub, t) {
   t = t.replace(/\*/g, '');
   var ev = { src: 'shopee', side: 'buy' }, m;
   if (/代收款繳款證明/.test(sub)) {
-    if (!(m = t.match(/蝦皮訂單編號\s*[：:][\s\t]*([0-9A-Z]{10,})/))) return null;
-    ev.no = m[1]; ev.ev = 'picked';
+    if (!(m = t.match(/蝦皮訂單編號\s*[：:][\s\t]*([0-9A-Z]{10,}(?:[\s\t]*[，,、][\s\t]*[0-9A-Z]{10,})*)/))) return null;
+    /* 2027/1/2：一次取好幾個包裹時，一封信會寫好幾個訂單編號（用「，」隔開）；以前只算第一筆，現在每一筆都算已取件 */
+    ev.nos = m[1].split(/[\s\t]*[，,、][\s\t]*/); ev.no = ev.nos[0]; ev.ev = 'picked';
     if ((m = t.match(/取件店名\s*[：:][\s\t]*([^\t\n]+)/))) ev.place = m[1].trim().slice(0, 60);
-    if ((m = t.match(/包裹配送碼\s*[：:][\s\t]*([0-9A-Z]{8,})/))) ev.code = m[1];
+    if ((m = t.match(/包裹配送碼\s*[：:][\s\t]*([0-9A-Z]{8,}(?:[\s\t]*[，,、][\s\t]*[0-9A-Z]{8,})*)/))) { ev.codes = m[1].split(/[\s\t]*[，,、][\s\t]*/); ev.code = ev.codes[0]; }
     if ((m = t.match(/取件完成時間\s*[：:][\s\t]*(\d{4}-\d{2}-\d{2})/))) ev.d = m[1];
     return ev;
   }
@@ -213,6 +220,8 @@ function parseShopee_(sub, t) {
   /* 「您的款項已確認」：剛下單付款、賣家還沒出貨 → 先建一個「待出貨」的包裹。
      這封信的主旨沒有訂單編號，從內文的「訂單編號:」或「訂單#…」找（其他信照舊，一定要主旨有 #編號 才算） */
   var paid = /款項已確認|付款已確認/.test(sub);
+  /* 2027/1/2：貨到付款的訂單不會有「款項已確認」，只會寄「您的貨到付款訂單#…已被確認」→ 也當成新訂單（待出貨），付款方式記貨到付款 */
+  var cod = /貨到付款/.test(sub) && /已被確認|已確認|已通過/.test(sub);
   m = sub.match(/#\s*([0-9A-Z]{10,})/) || (paid && (t.match(/訂單編號\s*[：:][\s\t]*#?\s*([0-9A-Z]{10,})/) || t.match(/訂單\s*#\s*([0-9A-Z]{10,})/)));
   if (!m) return null;
   ev.no = m[1];
@@ -223,6 +232,11 @@ function parseShopee_(sub, t) {
     if (od) ev.od = ymd_(od[1], od[2], od[3]);
     /* 只記取件的門市名稱（○○店／○○門市）；宅配的住址、收件人、電話都不記 */
     if (ad) { var st = ad[1].trim().match(/^(.{2,30}?(?:店|門市))(?:\s|$)/); if (st && !/[市縣區路街巷號樓]/.test(st[1].replace(/門市$/, ''))) ev.place = st[1].trim(); }
+  }
+  else if (cod) {
+    ev.ev = 'new'; ev.pay = '貨到付款';
+    var od2 = t.match(/訂單日期\s*[：:][\s\t]*(\d{1,2})-(\d{1,2})-(\d{4})/);
+    if (od2) ev.od = ymd_(od2[3], od2[2], od2[1]);
   }
   else if (/已送達|已完成|已取件/.test(sub)) ev.ev = 'picked';
   else if (/已出貨|已寄出|出貨通知/.test(sub)) ev.ev = 'ship';

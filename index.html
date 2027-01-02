@@ -701,7 +701,7 @@ body:has(#vz.on) .bar{justify-content:flex-end}
 
 <script>
 /* 畫面上顯示的版本：每次更新正式版就改這裡（版本號加 1，例如 v473 → v474；日期改成更新那天），方便確認有沒有更新到 */
-const APPV='v696・1/2';
+const APPV='v698・1/2';
 
 const SRC=['LINE社群','蝦皮','露天拍賣','FB','團購','噗浪','書店','電商','賣貨便','日本代購','門市／實體店','日本現場','朋友幫買','其他'];
 const CUR={TWD:'NT$',JPY:'¥',CNY:'CN¥',KRW:'₩',USD:'US$',HKD:'HK$'},CURN={TWD:'台幣',JPY:'日幣',CNY:'人民幣',KRW:'韓圜',USD:'美金',HKD:'港幣'};
@@ -1590,7 +1590,8 @@ function render(){QMG=0;try{cloudUI()}catch(e){}
     if(W&&(cutShow?!o.cut:(o.cut&&!o.cut.w)))return false;
     if(HSE()&&o.status==='sold')return false;
     if(!q)return true;
-    const h=[(o.gjb?'給寄編 ':'')+o.items.map(i=>i.name+' '+(i.cat||'')+' '+(i.note||'')+' '+(i.ed||'')+' '+(i.sty||'')+(Array.isArray(i.qs)?' '+i.qs.map(q=>q&&q.s||'').join(' '):'')).join(' '),o.seller,o.src,o.cat,o.note].join(' ').toLowerCase();return h.includes(q)||STAL.some(([re,al])=>re.test(h)&&al.some(w=>w.includes(q)))};
+    const h=[(o.gjb?'給寄編 ':'')+o.items.map(i=>i.name+' '+(i.cat||'')+' '+(i.note||'')+' '+(i.ed||'')+' '+(i.sty||'')+(Array.isArray(i.qs)?' '+i.qs.map(q=>q&&q.s||'').join(' '):'')).join(' '),o.seller,o.src,o.cat].join(' ').toLowerCase();return h.includes(q)||STAL.some(([re,al])=>re.test(h)&&al.some(w=>w.includes(q)))};
+  /* v697：搜尋不看整筆訂單的備註（她 1/2 說的：訂單備註寫了「貼紙」，整筆不是貼紙的東西都跑出來）；商品自己的備註照樣會搜 */
   /* v615：搜尋時，一筆訂單裡只顯示「自己」符合關鍵字的品項（名稱、分類、備註、版本、比價的賣家）。
      關鍵字只對到整筆的資料（賣家、來源、訂單備註），沒有任何一項自己對到時，才整筆都顯示（例如搜賣家名字 → 列出跟那家買的全部） */
   const qI=(o,i)=>{if(!q)return true;const t=((i.name||'')+' '+(ic(o,i)||'')+' '+(i.note||'')+' '+(i.ed||'')+' '+(i.sty||'')+(Array.isArray(i.qs)?' '+i.qs.map(x=>x&&x.s||'').join(' '):'')).toLowerCase();return t.includes(q)||STAL.some(([re,al])=>re.test(t)&&al.some(w=>w.includes(q)))};
@@ -4988,7 +4989,8 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
     if(e.src==='tracktw'){if(!p)return;if(RK[e.ev]===undefined){lastUp(p,e);return}}/* Track.TW 的貨態只更新已有的包裹（用包裹 id 或單號對），對不到就不管；異常／退回之類只更新文字、不動進度 */
     if(e.ev==='unclaimed'){if(p&&!/還沒取貨/.test(p.note||'')){p.note=((p.note||'')+' ⚠ 買家還沒取貨').trim();nUp++}return}
     const st=RK[e.ev];if(st===undefined)return;
-    if(!p){if(st===3&&!e.link&&!e.force)return;/* 清單裡沒有這個包裹、信又是「已取件」：不用補建（除非對得到收藏櫃的預購） */
+    if(!p){if(st===3&&!e.link&&!e.force){seen.delete(e.id);return}/* 清單裡沒有這個包裹、信又是「已取件」：不用補建（除非對得到收藏櫃的預購）。
+      v698：這封先不算「讀過」——之後妳手動加了同一個訂單編號的包裹，下次讀通知時就會補成已取件（以前讀過就不再看，包裹一直停在已到店） */
       p=opt.shot?{id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ono:e.ono||'',st:0,kind:e.side==='sell'?'cus':'mine',links:[],carrier:e.carrier||'其他',trk:e.trk||e.ono||e.code||'',name:'',shop:'',place:'',due:'',note:'',ts:Date.now()}:{id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ono:e.no,auto:1,st:0,kind:e.side==='sell'&&!pkJi(e)?'cus':'mine',links:[],carrier:e.src==='shopee'?'蝦皮店到店':pkOldSrc(e)?'7-11':(e.carrier&&PK_CAR[e.carrier]!==undefined?e.carrier:'其他'),trk:pkOldSrc(e)?e.no:str(e.trk||'',40),name:'',shop:'',place:'',due:'',note:'',ts:Date.now()};A.unshift(p);nNew++;if(!opt.shot&&pkJi(e)){p.ji=1;p.name='寄編（還沒合併）';p.shop='寄編（賣貨便）';p.note=pkJiNote(e.amt)}}
     if(!p.ono&&!opt.shot&&e.src!=='tracktw')p.ono=e.no;if(opt.shot&&e.ono&&!p.ono)p.ono=e.ono;
     const nm=(Array.isArray(e.items)?e.items:[]).filter(i=>i&&i.n).map(i=>str(i.n,60)+(+i.q>1?' ×'+(+i.q):'')).join('、');
@@ -5011,6 +5013,7 @@ async function pkApply(L,opt){opt=opt||{};if(!writable(true))return 0;
     if(st>(+p.st||0)){p.st=st;p.ts=Date.now();if(st===2)nArr++;if(st===3){p.doneAt=ymd(e.d)||ymd(e.at)||today();nGot++;got.push(p)}else if(nNew===0||st>0)nUp++}
     if(st===2&&st0<2&&!p.due&&pkEst(p,ymd(e.lastAt)||ymd(e.d)||(!opt.shot&&e.at?iso(new Date(e.at)):'')))nUp++});
   const LO=[];got.forEach(p=>(p.links||[]).forEach(id=>{const o=items.find(x=>x.id===id);if(o&&o.status==='pre')LO.push([o,p])}));
+  {const old=new Set(Array.isArray(S.pkSeen)?S.pkSeen:[]);if(!(nNew||nArr||nGot||nUp||LO.length)&&[...seen].every(id=>old.has(id)))return 0}/* v698：什麼都沒變（例如只有還對不到包裹的已取件信）就不存檔，不然每次讀通知都會多一版 */
   const keep=new Set(L.map(e=>e&&e.id)),sid=LO.length?await putPrev():null;if(LO.length&&!sid)return snapFail()?0:0;
   S.pkgs=A;if(!opt.shot)S.pkSeen=[...seen].filter(id=>keep.has(id));LO.forEach(([o,p])=>{o.status='have';o.recvDate=p.doneAt||today();o.items.forEach(i=>delete i.got)});/* 預購中看不到收貨日，留著的都是舊的（例如之前誤判取件又改回來），用這次取件的日子 */
   const msg=(opt.shot?'📦 包裹截圖：':'📦 Gmail 包裹通知：')+[nNew?'新增 '+nNew+' 個':'',nArr?nArr+' 個到店':'',nGot?nGot+' 個已取件':'',LO.length?LO.length+' 筆預購改成已到貨':''].filter(Boolean).join('、');
